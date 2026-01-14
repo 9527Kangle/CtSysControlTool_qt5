@@ -1,0 +1,192 @@
+#include "mw.h"
+
+#include "mainapp.h"
+#include "config.h"
+// #include "globalconfig.h"
+#include <QTranslator>
+#include <QLocale>
+#include <QFile>
+#include <QSettings>
+#include <QFontDatabase>
+// #include <QQuickWindow>
+#include <QProcess>
+#include <QQuickStyle>
+// #include <unistd.h>
+#include "commio.h"
+
+static void loadLanguage();
+static void initSettings();
+
+int main(int argc, char *argv[])
+{
+    // chdir("~");
+    // DEBUG:强制使用软件渲染，牺牲 GPU 性能换取显示稳定
+    // QQuickWindow::setGraphicsApi(QSGRendererInterface::Software);
+
+    // QApplication a(argc, argv);
+    MainApp a(argc, argv);
+
+    // 设置为 Fusion 风格
+    QQuickStyle::setStyle("Fusion");
+
+    /**Information */
+    qInfo().noquote() << (
+                        " ██████████      █████ █████    █████\n"         
+                        "░░███░░░░███    ░░███ ░░███    ░░███\n"          
+                        " ░███   ░░███    ░░███ ███      ░███\n"          
+                        " ░███    ░███     ░░█████       ░███\n"          
+                        " ░███    ░███      ███░███      ░███\n"          
+                        " ░███    ███      ███ ░░███     ░███      █\n"   
+                        " ██████████   ██ █████ █████ ██ ███████████ ██\n"
+                        "░░░░░░░░░░   ░░ ░░░░░ ░░░░░ ░░ ░░░░░░░░░░░ ░░\n")
+                      << "Project:    " << CMAKE_BUILD_PRONAME "\n"
+                      << "Build.time: " << CMAKE_BUILD_DATE " " CMAKE_BUILD_TIME "\n"
+                      << "Version:    " << CMAKE_BUILD_VERSION "\n"
+                      << "-----------------------------------------------\n";
+
+    /**Load font */
+    QString fontRes = ":/res/font/HarmonyOS_Sans_Regular.ttf";
+    int fontId = QFontDatabase::addApplicationFont(fontRes);
+    if (-1 == fontId)
+    {
+        qWarning() << "Failed to load custom font from: " << fontRes;
+    }
+    else
+    {
+        QStringList families = QFontDatabase::applicationFontFamilies(fontId);
+        if (!families.isEmpty())
+        {
+            qInfo() << "Custom font loaded. Family: " << families.first();
+            QApplication::setFont(QFont(families.first()/*, 10*/));
+        }
+    }
+
+    /**Style Sheet */
+    QFile f(":/res/qss/root.css");
+    if (f.open(QFile::ReadOnly))
+    {
+        QString qss = QLatin1String(f.readAll());
+        a.getInst()->setStyleSheet(qss);
+    }
+#if 0
+    /**Parsing yaml*/
+    GlobalConfig::setupInst("config.yaml");
+    bool _debug = GlobalConfig::getInst()["sys"]["debug"].as<bool>();
+    qWarning() << _debug;
+#endif
+
+    /**Init Settings */
+    initSettings();
+
+    /**Load language */
+    loadLanguage();
+    
+
+    CommIO::setup("", "", "", "");
+
+    MW w;
+    a.setMainWidget(&w);
+    w.show();
+
+    
+
+    return a.exec();
+}
+
+static void loadLanguage()
+{
+    QSettings settings;
+    QString _locale_name;
+    const QStringList uiLanguages = QLocale::system().uiLanguages();
+    for (const QString &locale : uiLanguages) {
+        qDebug() << locale;
+        const QString baseName = QString(":/i18n/CtSysControlTool_qt5_%1.qm").arg(QLocale(locale).name());
+        QFile f(baseName);
+        _locale_name = QLocale(locale).name();
+        if (f.exists())
+        {
+            qWarning() << "select locale: " << _locale_name;
+            break;
+        }
+        qWarning() << QString("QM %1 不存在!").arg(baseName);
+    }
+    if (!settings.contains("language"))
+        settings.setValue("language", _locale_name);
+    QString localeCode = settings.value("language", _locale_name).toString();
+
+    static QTranslator *appTranslator = new QTranslator(qApp);
+
+    // 尝试加载新翻译文件
+    // 文件名格式: appname_localeCode.qm
+    QString qmFileName = QString("CtSysControlTool_qt5_%1.qm").arg(localeCode);
+    if (appTranslator->load(":/i18n/" + qmFileName)) {
+        // 安装新翻译
+        qApp->installTranslator(appTranslator);
+        qDebug() << "Language switched to:" << localeCode;
+    } else {
+        // 无法找到或加载新的 QM 文件，保持当前语言环境
+        qCritical() << "Error: Could not load translation file for" << localeCode;
+        // 确保没有安装空的翻译器
+        if (appTranslator) {
+            qApp->removeTranslator(appTranslator);
+        }
+    }
+}
+
+static void initSettings()
+{
+    // 必须在 QSettings 实例创建之前设置
+    QCoreApplication::setOrganizationName("DXL");
+    QCoreApplication::setApplicationName("CTSysControlTool");
+    
+    QSettings::setDefaultFormat(QSettings::IniFormat);
+    QSettings::setPath(QSettings::IniFormat, 
+        QSettings::UserScope,
+        QCoreApplication::applicationDirPath()
+    );
+
+    QSettings settings;
+    auto __setDefaultValue = [&](const QString &key, const QVariant &value)
+    {
+        if (!settings.contains(key)) 
+                settings.setValue(key, value);
+    };
+    
+    __setDefaultValue("TLS_start_nm", 1300.f);
+    __setDefaultValue("TLS_stop_nm", 1350.f);
+    __setDefaultValue("TLS_speed_nm_s", 50.f);
+    __setDefaultValue("comm_net_ip_TLS", "127.0.0.1");
+    // __setDefaultValue("comm_net_ip_DAC", "127.0.0.1");
+    // __setDefaultValue("comm_net_ip_DAC", 9001);
+    __setDefaultValue("comm_net_port_TLS", 9001);
+    __setDefaultValue("comm_com_OPE", "");
+    __setDefaultValue("comm_com_ECA", "");
+    __setDefaultValue("comm_com_baut_OPE", 115200);
+    __setDefaultValue("comm_com_baut_ECA", 115200);
+    __setDefaultValue("measureDistance_m", 1.f);             // 测量距离
+    __setDefaultValue("spatialAccuracy_index", 0);              // 空间精度索引
+    __setDefaultValue("refractivity", 0);                       // 折射率
+    __setDefaultValue("lightSourceOpticalPower", 0);            // 光源光功率
+    __setDefaultValue("measurementMode_index", 0);              // 测量模式索引
+    __setDefaultValue("numberOfCyclesOfMeasurement", 1);        // 测量循环次数
+    __setDefaultValue("cyclicMeasurementInterval_min", 1.f);    // 测量循环间隔
+    __setDefaultValue("savePath", "");                          // 保存路径
+    __setDefaultValue("DAC_AcquisitionSize", 1024);             // 采集尺寸MB
+    __setDefaultValue("DAC_REFVOL", 3);                         // 参考电压
+    __setDefaultValue("DAC_SampleFreq", 1);                     // 采样频率
+    __setDefaultValue("DAC_REFCLK", 1);                         // 参考时钟
+    __setDefaultValue("DAC_TriggerMode", 1);                    // 触发模式
+    // __setDefaultValue("", 1024);         // 采集尺寸MB
+
+}
+
+
+// #include <QApplication>
+
+// int main(int argc, char *argv[])
+// {
+//     QApplication a(argc, argv);
+//     MW w;
+//     w.show();
+//     return a.exec();
+// }

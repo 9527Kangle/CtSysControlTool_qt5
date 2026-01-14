@@ -1,0 +1,7 @@
+#pragma once
+
+#define CMAKE_BUILD_DATE        "@CMAKE_BUILD_DATE@"
+#define CMAKE_BUILD_TIME        "@CMAKE_BUILD_TIME@"
+#define CMAKE_BUILD_VERSION     "@PROJECT_VERSION@"
+#define CMAKE_BUILD_PRONAME     "@PROJECT_NAME@"
+#define CMAKE_BUILD_TYPE        "@CMAKE_BUILD_TYPE@"

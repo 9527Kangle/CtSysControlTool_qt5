@@ -1,0 +1,531 @@
+#include "halconfig.h"
+#include "ui_halconfig.h"
+#include "commio.h"
+#include <QSettings>
+#include <regex>
+
+HalConfig::HalConfig(QWidget *parent)
+    : QWidget(parent)
+    , ui(new Ui::HalConfig)
+{
+    ui->setupUi(this);
+
+    QStringList comList;
+    comList << tr("not selected");
+
+    QMap<QString,QString> allPorts = SerialCusClient::listAllPorts();
+    for (const auto& key : allPorts.keys())
+    {
+        comList << QString("%1:%2").arg(key).arg(allPorts.value(key));
+    }
+
+    ui->comboBox_4->addItems(comList);
+    ui->comboBox_6->addItems(comList);
+
+    /**Load settings */
+    QSettings settings;
+
+    // IP ADDR
+    QString comm_net_ip_TLS = settings.value("comm_net_ip_TLS", "127.0.0.1").toString();
+    // QString comm_net_ip_DAC = settings.value("comm_net_ip_DAC", "127.0.0.1").toString();
+    uint comm_net_port_TLS  = settings.value("comm_net_port_TLS", 9001).toUInt();
+    // uint comm_net_port_ECA  = settings.value("comm_net_port_ECA", 9002).toUInt();
+    ui->lineEdit->setText(comm_net_ip_TLS);
+    // ui->lineEdit_10->setText(comm_net_ip_DAC);
+    ui->lineEdit_8->setText(QString("%1").arg(comm_net_port_TLS));
+    // ui->lineEdit_9->setText(QString("%1").arg(comm_net_port_ECA));
+
+    // COM选择
+    QString comm_com_OPE = settings.value("comm_com_OPE", "").toString();
+    QString comm_com_ECA = settings.value("comm_com_ECA", "").toString();
+
+    if (!allPorts.contains(comm_com_OPE))
+    {
+        comm_com_OPE = "";
+    }
+
+    if (!allPorts.contains(comm_com_ECA) || comm_com_OPE == comm_com_ECA)
+    {
+        comm_com_ECA = "";
+    }
+
+    for (int i = 0; i < comList.size(); ++i)
+    {
+        auto& _ = comList[i];
+        if (_.split(':')[0] == comm_com_OPE)
+        {
+            ui->comboBox_4->setCurrentIndex(i);
+            break;
+        }
+    }
+
+    for (int i = 0; i < comList.size(); ++i)
+    {
+        auto& _ = comList[i];
+        if (_.split(':')[0] == comm_com_ECA)
+        {
+            ui->comboBox_6->setCurrentIndex(i);
+            break;
+        }
+    }
+
+    // 波特率
+    uint comm_com_baut_OPE = settings.value("comm_com_baut_OPE", 115200).toUInt();
+    uint comm_com_baut_ECA = settings.value("comm_com_baut_ECA", 115200).toUInt();
+
+    ui->lineEdit_3->setText(QString("%1").arg(comm_com_baut_OPE));
+    ui->lineEdit_11->setText(QString("%1").arg(comm_com_baut_ECA));
+
+    // IP改变
+
+    connect(ui->lineEdit, &QLineEdit::textChanged, this, [&](const QString &text){
+        static const std::regex IP_REGEX(R"(^(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$)");
+        std::smatch match;
+        std::string _stdNewAddr = text.toStdString();
+        if (!std::regex_match(_stdNewAddr, match, IP_REGEX))
+        {
+            return;
+        }
+        // saveSetting();
+        QSettings settings;
+        settings.setValue("comm_net_ip_TLS", text);
+        _commio_reconnect();
+    });
+
+    // connect(ui->lineEdit_10, &QLineEdit::textChanged, this, [&](const QString &text){
+    //     static const std::regex IP_REGEX(R"(^(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$)");
+    //     std::smatch match;
+    //     std::string _stdNewAddr = text.toStdString();
+    //     if (!std::regex_match(_stdNewAddr, match, IP_REGEX))
+    //     {
+    //         return;
+    //     }
+    //     // saveSetting();
+    //     QSettings settings;
+    //     settings.setValue("comm_net_ip_DAC", text);
+    //     _commio_reconnect();
+    // });
+
+    connect(ui->lineEdit_8, &QLineEdit::textChanged, this, [&](const QString &text){
+        bool ok;
+        uint _val = text.toUInt(&ok);
+        if (!ok)
+            return ;
+        // saveSetting();
+        QSettings settings;
+        settings.setValue("comm_net_port_TLS", _val);
+        _commio_reconnect();
+    });
+
+    // connect(ui->lineEdit_9, &QLineEdit::textChanged, this, [&](const QString &text){
+    //     bool ok;
+    //     uint _val = text.toUInt(&ok);
+    //     if (!ok)
+    //         return ;
+    //     // saveSetting();
+    //     QSettings settings;
+    //     settings.setValue("comm_net_port_ECA", _val);
+    //     _commio_reconnect();
+    // });
+
+    /**串口选择互斥信号槽处理 */
+    connect(ui->comboBox_4, &QComboBox::currentTextChanged, this, [&](const QString &text){
+        QString _other = ui->comboBox_6->currentText();
+        QString _me = text;
+        if (_other.contains(':') && _me.contains(':'))
+        {
+            if (_other.split(':')[0] == _me.split(':')[0])
+            {
+                ui->comboBox_4->setCurrentIndex(0);
+                return ;
+            }
+        }
+        // saveSetting();
+        if (!_me.contains(':'))
+            _me = "";
+        else
+            _me = _me.split(':')[0];
+        QSettings settings;
+        settings.setValue("comm_com_OPE", _me);
+        _commio_reconnect();
+    });
+
+    connect(ui->comboBox_6, &QComboBox::currentTextChanged, this, [&](const QString &text){
+        QString _other = ui->comboBox_4->currentText();
+        QString _me = text;
+        if (_other.contains(':') && _me.contains(':'))
+        {
+            if (_other.split(':')[0] == _me.split(':')[0])
+            {
+                ui->comboBox_6->setCurrentIndex(0);
+                return ;
+            }
+        }
+        // saveSetting();
+        QSettings settings;
+        if (!_me.contains(':'))
+            _me = "";
+        else
+            _me = _me.split(':')[0];
+        settings.setValue("comm_com_ECA", _me);
+        _commio_reconnect();
+    });
+
+    /**波特率改变 */
+    connect(ui->lineEdit_3, &QLineEdit::textChanged, this, [&](const QString &text){
+        bool ok;
+        uint _val = text.toUInt(&ok);
+        if (!ok)
+        {
+            qWarning() << "请输入有效值!";
+            return ;
+        }
+        // saveSetting();
+        QSettings settings;
+        settings.setValue("comm_com_baut_OPE", _val);
+        _commio_reconnect();
+    });
+
+    connect(ui->lineEdit_11, &QLineEdit::textChanged, this, [&](const QString &text){
+        bool ok;
+        uint _val = text.toUInt(&ok);
+        if (!ok)
+        {
+            qWarning() << "请输入有效值!";
+            return ;
+        }
+        // saveSetting();
+        QSettings settings;
+        settings.setValue("comm_com_baut_ECA", _val);
+        _commio_reconnect();
+    });
+
+    _commio_reconnect();
+
+    // 可调谐光源
+    double TLS_start_nm = settings.value("TLS_start_nm", 1300.f).toDouble();
+    double TLS_stop_nm = settings.value("TLS_stop_nm", 1350.f).toDouble();
+    double TLS_speed_nm_s = settings.value("TLS_speed_nm_s", 50.f).toDouble();
+    
+    ui->lineEdit_5->setText(QString("%1").arg(TLS_start_nm));
+    ui->lineEdit_6->setText(QString("%1").arg(TLS_stop_nm));
+    ui->lineEdit_7->setText(QString("%1").arg(TLS_speed_nm_s));
+
+    connect(ui->lineEdit_5, &QLineEdit::textChanged, this, [&](const QString &text){
+        bool ok;
+        double _val = text.toDouble(&ok);
+        if (!ok)
+        {
+            qWarning() << "请输入有效值!";
+            return ;
+        }
+        // saveSetting();
+        QSettings settings;
+        settings.setValue("TLS_start_nm", _val);
+    });
+    connect(ui->lineEdit_6, &QLineEdit::textChanged, this, [&](const QString &text){
+        bool ok;
+        double _val = text.toDouble(&ok);
+        if (!ok)
+        {
+            qWarning() << "请输入有效值!";
+            return ;
+        }
+        // saveSetting();
+        QSettings settings;
+        settings.setValue("TLS_stop_nm", _val);
+    });
+    connect(ui->lineEdit_7, &QLineEdit::textChanged, this, [&](const QString &text){
+        bool ok;
+        double _val = text.toDouble(&ok);
+        if (!ok)
+        {
+            qWarning() << "请输入有效值!";
+            return ;
+        }
+        // saveSetting();
+        QSettings settings;
+        settings.setValue("TLS_speed_nm_s", _val);
+    });
+
+    // 通信测试进度
+    _setGroupBoxColor(ui->groupBox_5, "white");
+    _setGroupBoxColor(ui->groupBox_6, "white");
+    _setGroupBoxColor(ui->groupBox_7, "white");
+    _setGroupBoxColor(ui->groupBox_8, "white");
+    ui->progressBar->setRange(0, 100);
+    ui->progressBar->setValue(0);
+    connect(CommIO::INST(), &CommIO::signalCheckCommRate, this, 
+    [&](quint64 maskBits, bool end){
+        int _rate = 0;
+        if (maskBits & CommIO::SetQueryMaskBits::Q_TLS_IDN)
+        {
+            _rate += 25;
+            _setGroupBoxColor(ui->groupBox_5, "green");
+        }
+        else if (end)
+        {
+            _setGroupBoxColor(ui->groupBox_5, "red");
+        }
+
+        if (maskBits & CommIO::SetQueryMaskBits::Q_DAC_OK)
+        {
+            _rate += 25;
+            _setGroupBoxColor(ui->groupBox_6, "green");
+        }
+        else if (end)
+        {
+            _setGroupBoxColor(ui->groupBox_6, "red");
+        }
+
+        if (maskBits & CommIO::SetQueryMaskBits::Q_OPE_INFO)
+        {
+            _rate += 25;
+            _setGroupBoxColor(ui->groupBox_7, "green");
+        }
+        else if (end)
+        {
+            _setGroupBoxColor(ui->groupBox_7, "red");
+        }
+
+        if (maskBits & CommIO::SetQueryMaskBits::Q_ECA_INFO)
+        {
+            _rate += 25;
+            _setGroupBoxColor(ui->groupBox_8, "green");
+        }
+        else if (end)
+        {
+            _setGroupBoxColor(ui->groupBox_8, "red");
+        }
+
+        ui->progressBar->setValue(_rate);
+
+        if (end)
+        {
+            ui->pushButton->setDisabled(false);
+        }
+    });
+
+    connect(ui->pushButton, &QPushButton::clicked, this, [&](){
+        _setGroupBoxColor(ui->groupBox_5, "white");
+        _setGroupBoxColor(ui->groupBox_6, "white");
+        _setGroupBoxColor(ui->groupBox_7, "white");
+        _setGroupBoxColor(ui->groupBox_8, "white");
+        ui->progressBar->setValue(0);
+        if (CommIO::INST()->checkComm())
+        {
+            ui->pushButton->setDisabled(true);
+        }
+    });
+
+    ui->progressBar->hide();
+    // ui->pushButton->hide();
+
+    //------- 数据采集卡 -------
+    quint64 DAC_AcquisitionSize = settings.value("DAC_AcquisitionSize").toUInt();
+    int DAC_REFVOL = settings.value("DAC_REFVOL").toInt();
+    int DAC_SampleFreq = settings.value("DAC_SampleFreq").toInt();
+    int DAC_REFCLK = settings.value("DAC_REFCLK").toInt();
+    int DAC_TriggerMode = settings.value("DAC_TriggerMode").toInt();
+
+    switch (DAC_SampleFreq)
+    {
+    case 1: ui->radioButton_14->setChecked(true); break;
+    case 2: ui->radioButton_13->setChecked(true); break;
+    case 3: ui->radioButton_12->setChecked(true); break;
+    case 4: ui->radioButton_11->setChecked(true); break;
+    default: Q_ASSERT(0); break;
+    }
+
+    auto DAC_SampleFreq_Slot = [&](bool checked){
+        int _val = 0;
+        if (ui->radioButton_14->isChecked()) {
+            _val = 1;
+        }
+        else if (ui->radioButton_13->isChecked()) {
+            _val = 2;
+        }
+        else if (ui->radioButton_12->isChecked()) {
+            _val = 3;
+        }
+        else if (ui->radioButton_11->isChecked()) {
+            _val = 4;
+        }
+        else 
+            return ;
+        
+        QSettings settings;
+        settings.setValue("DAC_SampleFreq", _val);
+    };
+    connect(ui->radioButton_14, &QRadioButton::clicked, this, DAC_SampleFreq_Slot);
+    connect(ui->radioButton_13, &QRadioButton::clicked, this, DAC_SampleFreq_Slot);
+    connect(ui->radioButton_12, &QRadioButton::clicked, this, DAC_SampleFreq_Slot);
+    connect(ui->radioButton_11, &QRadioButton::clicked, this, DAC_SampleFreq_Slot);
+
+    switch (DAC_REFVOL)
+    {
+    case 1: ui->radioButton_6->setChecked(true); break;
+    case 2: ui->radioButton_10->setChecked(true); break;
+    case 3: ui->radioButton_7->setChecked(true); break;
+    case 4: ui->radioButton_8->setChecked(true); break;
+    default: Q_ASSERT(0); break;
+    }
+
+    auto DAC_REFVOL_Slot = [&](bool checked){
+        int _val = 0;
+        if (ui->radioButton_6->isChecked()) {
+            _val = 1;
+        }
+        else if (ui->radioButton_10->isChecked()) {
+            _val = 2;
+        }
+        else if (ui->radioButton_7->isChecked()) {
+            _val = 3;
+        }
+        else if (ui->radioButton_8->isChecked()) {
+            _val = 4;
+        }
+        else 
+            return ;
+        
+        QSettings settings;
+        settings.setValue("DAC_REFVOL", _val);
+    };
+    connect(ui->radioButton_6, &QRadioButton::clicked, this, DAC_REFVOL_Slot);
+    connect(ui->radioButton_10, &QRadioButton::clicked, this, DAC_REFVOL_Slot);
+    connect(ui->radioButton_7, &QRadioButton::clicked, this, DAC_REFVOL_Slot);
+    connect(ui->radioButton_8, &QRadioButton::clicked, this, DAC_REFVOL_Slot);
+
+    switch (DAC_REFCLK)
+    {
+    case 1: ui->radioButton->setChecked(true); break;
+    case 2: ui->radioButton_2->setChecked(true); break;
+    default: Q_ASSERT(0); break;
+    }
+
+    auto DAC_REFCLK_Slot = [&](bool checked){
+        int _val = 0;
+        if (ui->radioButton->isChecked()) {
+            _val = 1;
+        }
+        else if (ui->radioButton_2->isChecked()) {
+            _val = 2;
+        }
+        else 
+            return ;
+        
+        QSettings settings;
+        settings.setValue("DAC_REFCLK", _val);
+    };
+    connect(ui->radioButton, &QRadioButton::clicked, this, DAC_REFCLK_Slot);
+    connect(ui->radioButton_2, &QRadioButton::clicked, this, DAC_REFCLK_Slot);
+
+    switch (DAC_TriggerMode)
+    {
+    case 1: ui->radioButton_3->setChecked(true); break;
+    case 2: ui->radioButton_4->setChecked(true); break;
+    default: Q_ASSERT(0); break;
+    }
+
+    auto DAC_TriggerMode_Slot = [&](bool checked){
+        int _val = 0;
+        if (ui->radioButton_3->isChecked()) {
+            _val = 1;
+        }
+        else if (ui->radioButton_4->isChecked()) {
+            _val = 2;
+        }
+        else 
+            return ;
+        
+        QSettings settings;
+        settings.setValue("DAC_TriggerMode", _val);
+    };
+    connect(ui->radioButton_3, &QRadioButton::clicked, this, DAC_TriggerMode_Slot);
+    connect(ui->radioButton_4, &QRadioButton::clicked, this, DAC_TriggerMode_Slot);
+
+    ui->lineEdit_2->setText(QString("%1").arg(DAC_AcquisitionSize));
+    connect(ui->lineEdit_2, &QLineEdit::textChanged, this, [&](const QString &text){
+        bool ok;
+        quint64 _val = text.toUInt(&ok);
+        if (!ok)
+            return ;
+        QSettings settings;
+        settings.setValue("DAC_AcquisitionSize", _val);
+    });
+}
+
+HalConfig::~HalConfig()
+{
+    delete ui;
+}
+
+void HalConfig::_setGroupBoxColor(QGroupBox* box, QString colorName) 
+{
+    QString style = QString(
+        "QGroupBox {"
+        "   border: 1px solid %1;"
+        "   margin-top: 0.5em;"
+        "}"
+        "QGroupBox::title {"
+        "   subcontrol-origin: margin;"
+        "   left: 10px;"
+        "}"
+    ).arg(colorName);
+    
+    box->setStyleSheet(style);
+};
+
+void HalConfig::_commio_reconnect()
+{
+    if (ui->comboBox_6->currentText().contains(":") && 
+        ui->comboBox_4->currentText().contains(":")) {
+        CommIO::INST()->reconnect(
+            ui->lineEdit->text(), ui->lineEdit_8->text().toUInt(),
+            /*ui->lineEdit_10->text(), ui->lineEdit_9->text().toUInt(),*/
+            ui->comboBox_6->currentText().split(':')[0], ui->lineEdit_3->text().toUInt(),
+            ui->comboBox_4->currentText().split(':')[0], ui->lineEdit_11->text().toUInt()
+        );
+        // _setGroupBoxColor(ui->groupBox_5, "white");
+        // _setGroupBoxColor(ui->groupBox_6, "white");
+        // _setGroupBoxColor(ui->groupBox_7, "white");
+        // _setGroupBoxColor(ui->groupBox_8, "white");
+        // ui->progressBar->setValue(0);
+        // if (CommIO::INST()->checkComm())
+        // {
+        //     ui->pushButton->setDisabled(true);
+        // }
+    }
+}
+
+// void HalConfig::saveSetting()
+// {
+//     QSettings settings;
+//     bool ok;
+
+//     QString _ = ui->comboBox_4->currentText();
+//     if (!_.contains(':'))
+//         _ = "";
+//     else
+//         _ = _.split(':')[0];
+//     settings.setValue("comm_com_OPE", _);
+
+//     _ = ui->comboBox_6->currentText();
+//     if (!_.contains(':'))
+//         _ = "";
+//     else
+//         _ = _.split(':')[0];
+//     settings.setValue("comm_com_ECA", _);
+
+//     uint _uint = ui->lineEdit_3->text().toUInt(&ok);
+//     if (ok)
+//     {
+//         settings.setValue("comm_com_baut_OPE", _uint);
+//     }
+
+//     _uint = ui->lineEdit_11->text().toUInt(&ok);
+//     if (ok)
+//     {
+//         settings.setValue("comm_com_baut_ECA", _uint);
+//     }
+// }

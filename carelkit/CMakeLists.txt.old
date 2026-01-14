@@ -1,0 +1,29 @@
+cmake_minimum_required(VERSION 3.10)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets Core)
+
+aux_source_directory(. SRCS)
+
+add_library(carelkit
+    ${SRCS}
+)
+
+# target_link_options(carelkit
+#     PRIVATE -g2 -Wall -std++=c17
+# )
+
+# target_compile_definitions(carelkit
+#     PRIVATE 
+#         -DXXX
+# )
+
+target_include_directories(carelkit
+    PRIVATE .
+)
+
+# target_link_libraries(carelkit
+
+# )

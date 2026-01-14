@@ -1,0 +1,124 @@
+cmake_minimum_required(VERSION 3.5)
+
+project(CtSysControlTool_qt5 LANGUAGES CXX)
+
+# 在 project 之后添加
+if(MSVC)
+    # 强制编译器以 UTF-8 编码读取源文件并输出日志
+    add_compile_options("$<$<C_COMPILER_ID:MSVC>:/utf-8>")
+    add_compile_options("$<$<CXX_COMPILER_ID:MSVC>:/utf-8>")
+endif()
+
+set(CMAKE_INCLUDE_CURRENT_DIR ON)
+
+set(CMAKE_AUTOUIC ON)
+set(CMAKE_AUTOMOC ON)
+set(CMAKE_AUTORCC ON)
+
+if(WIN32)
+set(ENABLE_SIMU ON)
+elseif(UNIX)
+set(ENABLE_SIMU OFF)
+endif()
+
+set(CMAKE_CXX_STANDARD 11)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+find_package(Qt5 COMPONENTS Widgets LinguistTools SerialPort Network QuickControls2 REQUIRED)
+
+set(TS_FILES CtSysControlTool_qt5_zh_CN.ts)
+qt5_create_translation(QM_FILES ${CMAKE_CURRENT_SOURCE_DIR} ${TS_FILES})
+# 仅生成编译规则（从 .ts 生成 .qm）
+# qt5_add_translation(QM_FILES ${TS_FILES})
+
+string(TIMESTAMP CMAKE_BUILD_DATE "%Y-%m-%d")
+string(TIMESTAMP CMAKE_BUILD_TIME "%H:%M:%S")
+
+configure_file(
+    config.h.in
+    config.h
+)
+
+set(CARELKIT_SOURCES
+    carelkit/mutiChWrFile.cpp
+    carelkit/mutiChWrFile.h
+    carelkit/mempool.cpp
+    carelkit/mempool.h
+    carelkit/carelkit.h
+)
+
+if(ENABLE_SIMU)
+set(XDMA_SIMU_SOURCES
+    xdma_simu/xdma.cpp
+)
+endif()
+
+# add_definitions(
+#     -DQT_NO_PRINTER
+# )
+
+add_executable(CtSysControlTool_qt5
+  main.cpp
+  mw.cpp
+  mw.h
+  mw.ui
+  # ${TS_FILES}
+  ${CMAKE_BINARY_DIR}/config.h
+
+  ${CARELKIT_SOURCES}
+  ${XDMA_SIMU_SOURCES}
+
+  ctrldisplay.h ctrldisplay.cpp
+  configuration.h configuration.cpp
+
+  resultarea.h resultarea.cpp
+  statusarea.h statusarea.cpp
+  ctrlarea.h ctrlarea.cpp ctrlarea.ui
+  mainapp.h mainapp.cpp
+  iconhelper.h iconhelper.cpp
+  halconfig.h halconfig.cpp halconfig.ui
+  dialogabout.h dialogabout.cpp dialogabout.ui
+  # qmltest.h qmltest.cpp qmltest.ui
+  # qcustomplot/qcustomplot.cpp qcustomplot/qcustomplot.h
+  commio.h commio.cpp
+  commio_xdma.h commio_xdma.cpp
+  scpi.h scpi.cpp
+  
+  res.qrc
+  ${QM_FILES}
+)
+
+target_link_libraries(CtSysControlTool_qt5 
+  PRIVATE Qt5::Widgets
+  PRIVATE Qt5::SerialPort
+  PRIVATE Qt5::Network
+  PRIVATE Qt5::QuickControls2
+)
+
+target_include_directories(CtSysControlTool_qt5
+    PRIVATE ${CMAKE_BINARY_DIR}/
+    # PRIVATE qcustomplot/
+    PRIVATE carelkit/
+    # PRIVATE qcustomplot/
+)
+
+if(ENABLE_SIMU)
+    target_link_directories(CtSysControlTool_qt5
+        PRIVATE xdma_simu/
+    )
+    target_include_directories(CtSysControlTool_qt5
+        PRIVATE xdma_simu/
+    )
+else()
+    target_link_directories(CtSysControlTool_qt5
+        PRIVATE xdma/
+    )
+    target_link_libraries(CtSysControlTool_qt5
+        PRIVATE xdma_lib
+    )
+    target_include_directories(CtSysControlTool_qt5
+        PRIVATE xdma/
+    )
+endif()
+
+

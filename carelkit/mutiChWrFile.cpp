@@ -1,0 +1,372 @@
+#include "./mutiChWrFile.h"
+#include <QDebug>
+#include <QThread>
+#include <QFileInfo>
+#include <QDir>
+#include <QIODevice>
+__CARELKIT_NAMESPCE_BEGIN
+
+struct MemPoolBlock
+{
+    QByteArray *data;
+    QAtomicInteger<bool> busy{false};
+    // int debug_cnt{0};
+
+    MemPoolBlock(quint64 reserveSize = 0) : data{new QByteArray}
+    {
+        if (reserveSize)
+            data->reserve(reserveSize);
+        data->resize(0);
+        clearBusy();
+    }
+
+    virtual ~MemPoolBlock()
+    {
+        delete data;
+    }
+
+    bool checkBusy()
+    {
+        return busy.loadAcquire();
+    }
+
+    void setBusy()
+    {
+        busy.storeRelease(true);
+    }
+
+    void clearBusy()
+    {
+        busy.storeRelease(false);
+    }
+
+    MemPoolBlock(const MemPoolBlock&) = delete;
+    MemPoolBlock(MemPoolBlock&&) = delete;
+};
+
+QVector<MemPoolBlock*> MCWF::memPoolAvailble;
+
+MCWF::MCWF(
+    std::function<QString(quint64 ch, quint64 idx)> nameMaker,
+    quint64 channelNum, quint64 cellBytes) : QObject{},
+        curNameMaker{nameMaker}, 
+        curCellBytes{cellBytes}, curChannelNum{channelNum},
+        dataQueueWc{new QWaitCondition}
+{   
+    if (!memPoolAvailble.size())
+    {
+        for (quint64 i = 0; i < MEMPOOLBLOCK_NUMBER; ++i)
+        {
+            memPoolAvailble.push_back(new MemPoolBlock(MEMPOOLBLOCK_MIN_SIZE));
+            totalFileSizeList.push_back(0);
+            totalFileSizeLastList.push_back(0);
+        }
+    }
+
+    for (int i = 0; i < channelNum; ++i)
+    {
+        files.push_back(nullptr);
+    }
+
+    thrWork = new QThread;
+    moveToThread(thrWork);
+    connect(thrWork, &QThread::started, this, &MCWF::doWork);
+    thrWork->start();
+}
+
+MCWF::~MCWF()
+{
+    stopFlag.storeRelease(true);
+    thrWork->quit();
+    thrWork->wait();
+    for (auto& b : memPoolAvailble)
+    {
+        delete b;
+    }
+}
+
+
+/// @brief 获取可用的内存块并同时设置Busy
+/// @return !nullptr - 内存块, nullptr - 无可用
+MemPoolBlock* MCWF::getBlockAvailbleWithSetBusy()
+{
+    for (const auto& b : memPoolAvailble)
+    {
+        if (!b->checkBusy())
+        {
+            b->setBusy();
+            return b;
+        }
+    }
+    return nullptr;
+}
+
+/// @brief 获取可用的内存块数量
+/// @return 内存块数量
+quint64 MCWF::getBlockAvailbleCount()
+{
+    quint64 _cnt = 0;
+    for (const auto& b : memPoolAvailble)
+    {
+        if (!b->checkBusy())
+        {
+            ++_cnt;
+        }
+    }
+    return _cnt;
+}
+
+/// @brief 检查是否所有的内存块都可用
+/// @return true - 是, false - 否
+bool MCWF::checkBlockIsAllEmpty()
+{
+    for (const auto& b : memPoolAvailble)
+    {
+        if (b->checkBusy())
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool MCWF::write(const QByteArray& data, qint64 chReloc)
+{
+    QMutexLocker _(&dataQueueMtx);
+
+    if (!data.size())
+        return false;
+
+    MemPoolBlock *block = getBlockAvailbleWithSetBusy();
+    if (!block)
+    {
+        qWarning() << "failed to getBlockAvailbleWithSetBusy.";
+        return false;
+    }
+
+    if (-1 != chReloc)
+    {
+        curChannel = chReloc;
+    }
+
+    ///! 这里遵循写时复制原则, 因此不会发生实际的数据copy!
+    *block->data = data;
+
+    // totalFileSize += data.size();
+    dataQueue.enqueue(block);
+    dataQueueWc->wakeAll();
+
+    return true;
+}
+
+bool MCWF::write(const void *data, quint64 size, qint64 chReloc)
+{
+    QMutexLocker _(&dataQueueMtx);
+
+    if (!size)
+        return false;
+
+    MemPoolBlock *block = getBlockAvailbleWithSetBusy();
+    if (!block)
+    {
+        return false;
+    }
+
+    if (-1 != chReloc)
+    {
+        curChannel = chReloc;
+    }
+
+#if 0
+    QByteArray _x = QByteArray::fromRawData(static_cast<const char *>(data), size);
+    *block->data = _x;
+    block->data->detach(); //!这里触发深拷贝
+#else
+    block->data = new QByteArray(static_cast<const char *>(data), size); //!这样也会直接深拷贝!
+#endif
+    // totalFileSize += size;
+    dataQueue.enqueue(block);
+
+    return true;
+}
+
+void MCWF::reset()
+{
+    resetFlag.storeRelease(true);
+}
+
+quint64 MCWF::getTotalSize(quint64 channelIndex)
+{
+    QMutexLocker _(&dataQueueMtx);
+    return totalFileSizeList[channelIndex];
+}
+
+void MCWF::testTruncFinal(quint64 channelIndex, quint64 size)
+{
+    QFile *f = files[channelIndex];
+    if (f->size() > (qint64)size)
+        f->resize(size);
+}
+
+void MCWF::doWork()
+{
+    ///@closure: 关闭所有文件
+    auto _fileCloseAll = [&]()
+    {
+        for (auto& f : files)
+        {
+            if (f)
+            {
+                f->close();
+                delete f;
+                f = nullptr;
+            }
+        }
+    };
+
+    qInfo() << "doWork RUNNing..";
+
+    while (!stopFlag.loadAcquire())
+    {
+        QMutexLocker _(&dataQueueMtx);
+
+        if (resetFlag.loadAcquire())
+        {
+            qDebug() << "多通道写.重置!";
+            resetFlag.storeRelease(false);
+            _fileCloseAll();
+            curChannel = 0;
+            curIndex = 0;
+            curCellFileName = "";
+            for (int i = 0; i < curChannelNum; ++i)
+            {
+                totalFileSizeList[i] = 0;
+                totalFileSizeLastList[i] = 0;
+            }
+        }
+
+        // 等待数据
+        if (dataQueue.isEmpty())
+        {
+            if (!dataQueueWc->wait(&dataQueueMtx, 100))
+            {
+                continue;
+            }
+        }
+
+        /**取队列 
+         * 每次block取出后自动更换channel
+        */
+        MemPoolBlock *block = dataQueue.dequeue();
+        QByteArray *data = block->data;
+        quint64 _dataSize = data->size();
+        if (!data)
+        {
+            continue;
+        }
+
+        // 写完data
+        while (data->size() > 0)
+        {
+            QFile *f = files[curChannel];
+            if (!f)
+            {
+                // 创建文件
+                QString _nameWithPath = curNameMaker(curChannel, curIndex);
+                QFileInfo info(_nameWithPath);
+                QString dirPath = info.path();
+                QDir dir;
+                if (!dir.mkpath(dirPath))
+                {
+                    qCritical() << QString("创建目录%1失败!").arg(dirPath);
+                    QThread::msleep(100);
+                    continue;
+                }
+
+                f = new QFile(_nameWithPath);
+                files[curChannel] = f;
+                if (!f->open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Unbuffered))
+                {
+                    qCritical() << "open failed";
+                    delete f;
+                    files[curChannel] = nullptr;
+                    QThread::msleep(100);
+                    continue;
+                }
+            }
+
+            quint64 _diff = curCellBytes - f->size();
+
+            // 0 表示无限大
+            // 或者当前文件还写得下完整data
+            if (!curCellBytes || _diff > data->size())
+            {
+                f->write(*data);
+                break;
+            }
+
+            f->write(*data, _diff);
+            data->mid(_diff);
+            f->close();
+            delete f;
+            // 标记为空，这样下次会自动创建新文件
+            files[curChannel] = nullptr; 
+            curIndex++;
+        }
+
+        block->clearBusy();
+        totalFileSizeList[curChannel] += _dataSize;
+        if ((totalFileSizeList[curChannel] - \
+            totalFileSizeLastList[curChannel]) >= (10 * MB))
+        {
+            totalFileSizeLastList[curChannel] = totalFileSizeList[curChannel];
+            qDebug() << QString("[多通道写]通道 %1 已写入 %2 MB")
+                .arg(curChannel)
+                .arg(totalFileSizeList[curChannel] / MB);
+        }
+        
+
+        // 自动更换channel
+        if (++curChannel >= curChannelNum)
+        {
+            curChannel = 0;
+        }
+    }
+
+    qWarning() << "QThread stopped!";
+    _fileCloseAll();
+    // thrWork->bindableObjectName
+}
+
+/**
+ * @brief 生成指定长度的随机字节数据（二进制）
+ * @param length 要生成的字节长度
+ * @return 随机字节数组
+ */
+QByteArray MCWF::generateRandomBytes(int length)
+{
+    if (length <= 0) {
+        return QByteArray(); // 长度非法时返回空数组
+    }
+
+    QByteArray randomData;
+    randomData.resize(length);
+
+    // 使用系统安全的随机数种子初始化生成器（Qt 6.0+）
+    QRandomGenerator* generator = QRandomGenerator::system();
+    if (!generator) {
+        // 降级使用全局生成器（兼容性兜底）
+        generator = QRandomGenerator::global();
+    }
+
+    // 填充随机字节
+    generator->fillRange(reinterpret_cast<quint32*>(randomData.data()), 
+                         (length + sizeof(quint32) - 1) / sizeof(quint32));
+
+    // 截断到精确长度（防止填充时超出）
+    randomData.truncate(length);
+
+    return randomData;
+}
+
+__CARELKIT_NAMESPCE_END

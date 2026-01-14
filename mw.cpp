@@ -1,0 +1,154 @@
+#include "mw.h"
+#include "./ui_mw.h"
+#include "config.h"
+#include <QTabBar>
+#include <QMouseEvent>
+#include <QInputDialog>
+#include <QMessageBox>
+#include <QHBoxLayout>
+#include <QTranslator>
+#include <QSettings>
+#include <QFile>
+#include <QProcess>
+#include <QThread>
+#include "ctrldisplay.h"
+#include "configuration.h"
+#include "dialogabout.h"
+#include "commio.h"
+
+MW::MW(QWidget *parent)
+    : QMainWindow(parent)
+    , ui(new Ui::MW)
+{
+    ui->setupUi(this);
+
+    // title
+    setWindowTitle(tr("CTSysControlTool"));
+
+    // protected icon
+    ui->tabWidget->setTabIcon(1, QIcon(":/res/icons/LOCKUP.ICO"));
+
+    // 给tabBar安装拦截器
+    if (QTabBar *tabBar = ui->tabWidget->findChild<QTabBar *>())
+    {
+        tabBar->installEventFilter(this);
+    }
+    
+    // 添加tabWidget内容
+    ctrlDisplay = new CtrlDisplay;
+    QHBoxLayout *hbox = new QHBoxLayout(ui->tabWidget->widget(0));
+    hbox->setContentsMargins(0, 0, 0, 0);
+    hbox->addWidget(ctrlDisplay);
+
+    configuration = new Configuration;
+    QHBoxLayout *hbox2 = new QHBoxLayout(ui->tabWidget->widget(1));
+    hbox2->setContentsMargins(0, 0, 0, 0);
+    hbox2->addWidget(configuration);
+
+    connect(ui->actionAbout, &QAction::triggered, this, [&](){
+        if (!about)
+        {
+            about = new DialogAbout;
+        }
+        about->exec(); // 模态展示
+    });
+    connect(ctrlDisplay, &CtrlDisplay::signal_btnStartClicked, this, [&](bool start){
+        ui->tabWidget->setTabEnabled(1, !start);
+    });
+}
+
+MW::~MW()
+{
+    delete ui;
+}
+
+bool MW::eventFilter(QObject *watched, QEvent *event)
+{
+    QTabBar *tabBar = ui->tabWidget->findChild<QTabBar *>();
+    if (watched == tabBar && event->type() == QEvent::MouseButtonPress)
+    {
+        QMouseEvent *mouseEvent = static_cast<QMouseEvent *>(event);
+        int targetIndex = tabBar->tabAt(mouseEvent->pos());
+        if (PROTECTED_TAB_INDEX == targetIndex)
+        {
+            if (targetIndex == ui->tabWidget->currentIndex())
+            {
+               goto __end;
+            }
+            bool ok;
+            QString text;
+            if (!authorized)
+            {
+                text = QInputDialog::getText(this, 
+                    tr("Authentication"), 
+                    tr("Enter the administrator password to access this page:"),
+                    QLineEdit::Password,
+                    PROTECTED_TAB_PASSWD /** @todo 替换成空 */, &ok);
+            }
+            if (authorized || (ok && PROTECTED_TAB_PASSWD == text))
+            {
+                if (!authorized)
+                {
+                    authorized = true;
+                    ui->tabWidget->setTabIcon(1, QIcon());
+                }
+                ui->tabWidget->setCurrentIndex(targetIndex);
+            }
+            else
+            {
+                if (ok)
+                {
+                    QMessageBox::warning(this, tr("ERROR"), tr("Incorrect password~!"));
+                }
+            }
+
+            return true;
+        }
+    }
+__end:
+    return QMainWindow::eventFilter(watched, event);
+}
+
+void MW::on_actionChinese_triggered()
+{
+    QSettings settings;
+    settings.setValue("language", "zh_CN");
+    settings.sync();
+    restartApplication();
+}
+
+
+void MW::on_actionEnglish_triggered()
+{
+    QSettings settings;
+    settings.setValue("language", "en_US");
+    settings.sync();
+    restartApplication();
+}
+
+void MW::restartApplication()
+{
+    // 获取当前应用程序的可执行文件路径
+    QString applicationPath = QCoreApplication::applicationFilePath();
+    
+    // TODO 准备参数（如果有的话，通常是空的）
+    QStringList arguments; 
+
+    // 启动新实例（Start Detached）
+    // QProcess::startDetached 会启动一个新的独立进程，然后立即返回。
+    // 这保证了当前进程可以安全退出而不影响新进程。
+    if (QProcess::startDetached(applicationPath, arguments)) 
+    {
+        qDebug() << "Successfully started new application instance.";
+    } 
+    else 
+    {
+        qDebug() << "ERROR: Failed to start new application instance!";
+    }
+
+    // QThread::msleep(100);
+
+    // 退出当前应用程序实例
+    // Qt 事件循环会立即停止，程序关闭。
+    QCoreApplication::quit();
+}

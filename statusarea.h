@@ -1,0 +1,46 @@
+#ifndef STATUSAREA_H
+#define STATUSAREA_H
+
+#include <QWidget>
+#include <QListWidget>
+#include <QLabel>
+#include <QMouseEvent>
+#include <QPushButton>
+#include <QList>
+
+/// @class 记录项
+/// @todo 
+class RecordItem : public QWidget
+{
+public:
+    RecordItem(const QString& msg);
+};
+
+/// @class 状态区域
+class StatusArea : public QWidget
+{
+    Q_OBJECT
+public:
+    explicit StatusArea(QWidget *parent = nullptr);
+
+private:
+    QListWidget *statusList;
+    QLabel *statusIndicator;
+    QPushButton *btnMax;
+    bool isMax{false};
+    QList<RecordItem*> recordList;
+
+    void addItem(const QString& msg);
+
+protected:
+    void resizeEvent(QResizeEvent *event) override;
+    bool eventFilter(QObject *obj, QEvent *event) override;
+
+signals:
+    void clickedWhenMin(bool isMax);
+
+private slots:
+    void btnMaxClicked(bool checked);
+};
+
+#endif // STATUSAREA_H

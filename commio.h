@@ -1,0 +1,217 @@
+#ifndef COMMIO_H
+#define COMMIO_H
+
+#include <QObject>
+#include <QRecursiveMutex>
+#include <QTcpSocket>
+#include <QSerialPort>
+#include <QMap>
+#include "commio_xdma.h"
+
+class QThread;
+class QTcpSocket;
+class ScpiEngine;
+// class QSerialPort;
+
+/// @class SCPI客户端
+class ScpiClient : public QObject
+{
+    Q_OBJECT
+public:
+
+    explicit ScpiClient();
+    ~ScpiClient();
+    void reconnect(const QString& addr);
+    void reconnect();
+    // bool getLast(QString& resp);
+    // bool getLast();
+    
+private:
+    QThread *_thread;
+    QTcpSocket *tcpSocket;
+    QRecursiveMutex rmutex;
+    bool addrChangedFlag{false};
+    QString newAddr;
+    // bool sendOkLast;
+    // QString responseLast;
+
+
+private slots:
+    void initInThread(void);
+    void checkConnection();
+    void onConnected();
+    void onDisconnected();
+    void onErrorOccurred(QAbstractSocket::SocketError err);
+
+public slots:
+    void slotSendCommand(const QString& cmd, int msec, int readyReadMsec);
+
+signals:
+    void signalSendCmdResp(bool ok, const QString& resp);
+
+};
+
+/// @class 串口自定义程控客户端 
+class SerialCusClient : public QObject
+{
+    Q_OBJECT
+public:
+    explicit SerialCusClient(QObject *parent = nullptr);
+    ~SerialCusClient();
+    bool reopen(const QString& dev, quint32 baut);
+    bool reopen();
+    void close();
+    bool sendCommand(const QString& cmd);
+
+    static QMap<QString,QString> listAllPorts();
+
+private:
+    // QThread *_thread;
+    QSerialPort *port;
+    QByteArray dataBuffer;
+
+signals:
+    void signalCommandQueue(const QString& cmd);
+
+private slots:
+    void initInThread(void);
+    void slotReadyRead();
+    void slotError(const QSerialPort::SerialPortError& err);
+};
+
+class TLS_IDNHandler;
+// class DAC_IDNHandler;
+class TLS_WavSweStarHandler;
+class TLS_WavSweStopHandler;
+class TLS_WavSweSpeHandler;
+class TLS_PowStatHandler;
+class CommIO : public QObject
+{
+    friend class TLS_IDNHandler;
+    // friend class DAC_IDNHandler;
+    friend class TLS_WavSweStarHandler;
+    friend class TLS_WavSweStopHandler;
+    friend class TLS_WavSweSpeHandler;
+    friend class TLS_PowStatHandler;
+    Q_OBJECT
+public:
+
+    /// @brief FSM步骤
+    enum FSM_STEP : int 
+    {
+        IDLE,
+        CHECKCOMM,          ///< 通信检查
+        SET_SER,            ///< 下发设置
+        SET_NET,
+        START,
+        DATAHANDLE,         ///< 数据处理
+        REST_INTERVAL,      ///< 组间歇
+    };
+
+    enum SetQueryMaskBits : int
+    {
+        Q_TLS_IDN = 1 << 0,
+        Q_DAC_OK = 1 << 1,
+        Q_OPE_INFO = 1 << 2,
+        Q_ECA_INFO = 1 << 3,
+        Q_TLS_START = 1 << 4,
+        Q_TLS_STOP = 1 << 5,
+        Q_TLS_SPEED = 1 << 6,
+        // S_DAC_SAMPLINGRATE = 1 << 7,
+        // S_DAC_REFVOL = 1 << 8,
+        // S_DAC_TERMFREQ = 1 << 9,
+        S_TLS_SWEEP_TRIGGER = 1 << 10,
+        S_OPE_ALL = 1 << 11,
+        Q_OPE_ALL = 1 << 12,
+        S_OPE_SAVEALL = 1 << 13,
+        Q_TLS_PWR_START = 1 << 14,
+    };
+
+    // enum COMM_DEV : int
+    // {
+    //     NET_TLS,            ///< 可调谐光源
+    //     NET_DAC,            ///< 数据采集卡
+    //     SERIAL_OPE,         ///< 光程编码器
+    //     SERIAL_ECA,         ///< 电控衰减器
+    // };
+
+    static CommIO *setup(
+        const QString& ipTunableLaserSource,
+        const QString& ipDataAcquisitionCard,
+        const QString& serialOpticalPathEncoder,
+        const QString& serialElectronicControlAttenuator
+    );
+
+    static CommIO *INST() { return _inst; }
+
+    void testSend()
+    {
+        // QString rcv = scpiCliTLS->sendCommand("*IDN?");
+        emit signalSendCommandNetTLS("WAVelength?");
+    };
+
+    void start();
+    void stop();
+    bool checkComm();
+    void reconnect(
+        const QString& tlsIp, uint tlsPort,
+        /*const QString& dacIp, uint dacPort,*/
+        const QString& opeCom, uint opeBaud,
+        const QString& ecaCom, uint ecaBaud
+    );
+
+private:
+    
+
+    static CommIO *_inst;
+    FSM_STEP step{IDLE};
+    bool startFlag{false};
+    bool checkCommFlag{false};
+    bool restartFlag{false};
+    int curCycleCount{0};
+    quint64 queryMask{0};
+    QMap<int, QVariant> queryMaskArgs;
+
+    /// @brief 构造
+    /// @param ipTunableLaserSource ip 可调谐光源
+    /// @param ipDataAcquisitionCard ip 数据采集卡
+    /// @param serialOpticalPathEncoder 串口 光程编码器
+    /// @param serialElectronicControlAttenuator 串口 电控衰减器
+    explicit CommIO(
+        const QString& ipTunableLaserSource,
+        const QString& ipDataAcquisitionCard,
+        const QString& serialOpticalPathEncoder,
+        const QString& serialElectronicControlAttenuator
+    );
+    CommIO(const CommIO&) = delete;
+    CommIO(CommIO&&) = delete;
+
+    ScpiClient *scpiCliTLS;
+    // ScpiClient *scpiCliDAC;
+    SerialCusClient *serCusCliOPE;
+    SerialCusClient *serCusCliECA;
+    ScpiEngine *engineTLS;
+    // ScpiEngine *engineDAC;
+    XDMAClient *DACCli;
+
+    bool sendCommandQuerySerial();
+
+    void clearQueryBits(quint64 bits);
+    void clearQueryBits(quint64 bits, const QVariant& arg);
+    bool checkQueryBits(quint64 bits);
+
+
+private slots:
+    void fsm();
+
+signals:
+    void signalSendCommandNetTLS(const QString& cmd, int msec = 1000, int readyReadMsec = 3000);
+    // void signalSendCommandNetDAC(const QString& cmd, int msec = 1000, int readyReadMsec = 3000);
+    /// @brief 通信检查进度
+    /// @param maskBits 参见Q_TLS_IDN | Q_DAC_IDN | Q_OPE_INFO | Q_ECA_INFO
+    /// @param timeout 是否超时
+    void signalCheckCommRate(quint64 maskBits, bool end);
+    void signalFsm2Idle(FSM_STEP lastStep);
+};
+
+#endif // COMMIO_H

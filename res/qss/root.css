@@ -1,0 +1,27 @@
+.IconfontBtn {
+    background:none;
+    border-style:none;
+    color:#b31e75;
+}
+
+.IconfontBtn:checked, .IconfontBtn:hover {
+    color:#2605cb;
+}
+
+QGroupBox::title {
+    /* border-color: #b31e75;
+    margin-top: 1ex; */
+    font-weight: 900;
+    color: #5b5c5f;
+}
+
+/* QPushButton#pushButton {
+    border-radius: 8px;
+    border: 2px solid #388E3C;
+    font-size: 22px;
+    padding: 10px 20px;
+}
+
+QPushButton#pushButton:checked {
+    border-color: #b40d0d;
+} */

@@ -1,0 +1,17 @@
+<RCC>
+    <qresource prefix="/">
+        <file>res/icons/LOCKUP.ICO</file>
+        <file>res/qss/root.css</file>
+        <file>res/font/icon.ttf</file>
+        <file>res/icons/STARTUP.ICO</file>
+        <file>res/icons/dxl.ico</file>
+        <file>res/font/HarmonyOS_Sans_Regular.ttf</file>
+        <file>res/icons/ARROW8B.ICO</file>
+        <file>res/icons/ARROW8A.ICO</file>
+        <file>res/qml/qmlts.qml</file>
+        <file>res/imgs/schematic.png</file>
+    </qresource>
+    <qresource prefix="/i18n">
+        <file>CtSysControlTool_qt5_zh_CN.qm</file>
+    </qresource>
+</RCC>
