@@ -182,6 +182,12 @@ bool MCWF::write(const void *data, quint64 size, qint64 chReloc)
     *block->data = _x;
     block->data->detach(); //!这里触发深拷贝
 #else
+    // 释放旧的data
+    if (block->data)
+    {
+        delete block->data;
+        block->data = nullptr;
+    }
     block->data = new QByteArray(static_cast<const char *>(data), size); //!这样也会直接深拷贝!
 #endif
     // totalFileSize += size;

@@ -62,7 +62,6 @@ add_executable(CtSysControlTool_qt5
   mw.cpp
   mw.h
   mw.ui
-  # ${TS_FILES}
   ${CMAKE_BINARY_DIR}/config.h
 
   ${CARELKIT_SOURCES}
@@ -85,6 +84,7 @@ add_executable(CtSysControlTool_qt5
   scpi.h scpi.cpp
   
   res.qrc
+  ${TS_FILES}
   ${QM_FILES}
 )
 

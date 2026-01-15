@@ -56,6 +56,10 @@ MW::MW(QWidget *parent)
         ui->tabWidget->setTabEnabled(1, !start);
     });
 
+    connect(CommIO::INST(), &CommIO::signalFsm2Idle, this, [&](CommIO::FSM_STEP lastStep){
+        ui->tabWidget->setTabEnabled(1, true);
+    });
+
     connect(CommIO::INST(), &CommIO::signalFsmStep, this,
     [&](CommIO::FSM_STEP newStep, CommIO::FSM_STEP oldStep, quint64 curCycle)
     {

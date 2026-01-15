@@ -10,7 +10,7 @@
 #include <QRandomGenerator>
 __CARELKIT_NAMESPCE_BEGIN
 
-#define MEMPOOLBLOCK_NUMBER         200
+#define MEMPOOLBLOCK_NUMBER         50//200
 #define MEMPOOLBLOCK_MIN_SIZE       (32 * MB)
 
 struct MemPoolBlock;

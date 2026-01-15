@@ -87,7 +87,7 @@
         <location filename="ctrlarea.ui" line="379"/>
         <location filename="ctrlarea.cpp" line="161"/>
         <source>START</source>
-        <translation type="unfinished">开始</translation>
+        <translation>开始</translation>
     </message>
     <message>
         <location filename="ctrlarea.ui" line="74"/>
@@ -110,32 +110,32 @@
     <message>
         <location filename="dialogabout.ui" line="32"/>
         <source>About</source>
-        <translation type="unfinished">关于</translation>
+        <translation>关于</translation>
     </message>
     <message>
         <location filename="dialogabout.ui" line="102"/>
         <source>CTSysControlTool</source>
-        <translation type="unfinished">连续测量系统控制工具</translation>
+        <translation>连续测量系统控制工具</translation>
     </message>
     <message>
         <location filename="dialogabout.ui" line="144"/>
         <source>d.x.l.</source>
-        <translation type="unfinished">独小乐</translation>
+        <translation>独小乐</translation>
     </message>
     <message>
         <location filename="dialogabout.ui" line="171"/>
         <source>Version: </source>
-        <translation type="unfinished">版本:</translation>
+        <translation>版本:</translation>
     </message>
     <message>
         <location filename="dialogabout.ui" line="181"/>
         <source>Auther: </source>
-        <translation type="unfinished">作者:</translation>
+        <translation>作者:</translation>
     </message>
     <message>
         <location filename="dialogabout.ui" line="217"/>
         <source>Date: </source>
-        <translation type="unfinished">日期:</translation>
+        <translation>日期:</translation>
     </message>
 </context>
 <context>
@@ -175,13 +175,13 @@
         <location filename="halconfig.ui" line="35"/>
         <location filename="halconfig.ui" line="127"/>
         <source>COM</source>
-        <translation type="unfinished"></translation>
+        <translation>端口</translation>
     </message>
     <message>
         <location filename="halconfig.ui" line="45"/>
         <location filename="halconfig.ui" line="137"/>
         <source>Baud rate</source>
-        <translation type="unfinished"></translation>
+        <translation>波特率</translation>
     </message>
     <message>
         <location filename="halconfig.ui" line="52"/>
@@ -192,17 +192,17 @@
     <message>
         <location filename="halconfig.ui" line="71"/>
         <source>ip</source>
-        <translation type="unfinished"></translation>
+        <translation>地址</translation>
     </message>
     <message>
         <location filename="halconfig.ui" line="78"/>
         <source>port</source>
-        <translation type="unfinished"></translation>
+        <translation>端口</translation>
     </message>
     <message>
         <location filename="halconfig.ui" line="29"/>
         <source>Electronically controlled attenuator</source>
-        <translation type="unfinished">电控衰减器</translation>
+        <translation>电控衰减器</translation>
     </message>
     <message>
         <location filename="halconfig.ui" line="85"/>
@@ -212,7 +212,7 @@
     <message>
         <location filename="halconfig.ui" line="101"/>
         <source>Index(Fixed)</source>
-        <translation type="unfinished"></translation>
+        <translation>索引(不可修改)</translation>
     </message>
     <message>
         <location filename="halconfig.ui" line="111"/>
@@ -222,57 +222,57 @@
     <message>
         <location filename="halconfig.ui" line="169"/>
         <source>Connectivity test</source>
-        <translation type="unfinished"></translation>
+        <translation>通信测试</translation>
     </message>
     <message>
         <location filename="halconfig.ui" line="256"/>
         <source>Termination frequency</source>
-        <translation type="unfinished">终止频率</translation>
+        <translation>终止频率</translation>
     </message>
     <message>
         <location filename="halconfig.ui" line="263"/>
         <source>Starting frequency</source>
-        <translation type="unfinished">起始频率</translation>
+        <translation>起始频率</translation>
     </message>
     <message>
         <location filename="halconfig.ui" line="270"/>
         <source>Sweep frequency speed</source>
-        <translation type="unfinished">扫频速度</translation>
+        <translation>扫频速度</translation>
     </message>
     <message>
         <location filename="halconfig.ui" line="289"/>
         <source>Internal</source>
-        <translation type="unfinished"></translation>
+        <translation>内部时钟</translation>
     </message>
     <message>
         <location filename="halconfig.ui" line="299"/>
         <source>External</source>
-        <translation type="unfinished"></translation>
+        <translation>外部时钟</translation>
     </message>
     <message>
         <location filename="halconfig.ui" line="322"/>
         <source>Reference clock:</source>
-        <translation type="unfinished"></translation>
+        <translation>参考时钟</translation>
     </message>
     <message>
         <location filename="halconfig.ui" line="329"/>
         <source>Reference voltage:</source>
-        <translation type="unfinished"></translation>
+        <translation>参考电压</translation>
     </message>
     <message>
         <location filename="halconfig.ui" line="336"/>
         <source>Trigger mode:</source>
-        <translation type="unfinished"></translation>
+        <translation>触发模式</translation>
     </message>
     <message>
         <location filename="halconfig.ui" line="346"/>
         <source>Immediately</source>
-        <translation type="unfinished"></translation>
+        <translation>立即触发</translation>
     </message>
     <message>
         <location filename="halconfig.ui" line="356"/>
         <source>External trigger</source>
-        <translation type="unfinished"></translation>
+        <translation>外部触发</translation>
     </message>
     <message>
         <location filename="halconfig.ui" line="382"/>
@@ -322,12 +322,12 @@
     <message>
         <location filename="halconfig.ui" line="479"/>
         <source>Sampling freq:</source>
-        <translation type="unfinished"></translation>
+        <translation>采样频率</translation>
     </message>
     <message>
         <location filename="halconfig.ui" line="486"/>
         <source>Acquisition size:</source>
-        <translation type="unfinished"></translation>
+        <translation>采集数据大小(每轮)</translation>
     </message>
     <message>
         <source>Sampling rate
@@ -345,17 +345,17 @@
     <message>
         <location filename="halconfig.ui" line="522"/>
         <source>Configuration file</source>
-        <translation type="unfinished">配置文件</translation>
+        <translation>配置文件</translation>
     </message>
     <message>
         <location filename="halconfig.ui" line="534"/>
         <source>Import</source>
-        <translation type="unfinished">导入</translation>
+        <translation>导入</translation>
     </message>
     <message>
         <location filename="halconfig.ui" line="564"/>
         <source>Export</source>
-        <translation type="unfinished">导出</translation>
+        <translation>导出</translation>
     </message>
     <message>
         <location filename="halconfig.cpp" line="14"/>

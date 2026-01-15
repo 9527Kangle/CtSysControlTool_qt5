@@ -7,7 +7,7 @@
 XDMAClient::XDMAClient() : QObject{nullptr}
 {
     // 内存池
-    mempool = new carelkit::Mempool(100, DMA_SIZE);
+    mempool = new carelkit::Mempool(1, DMA_SIZE);
 
     // 多通道写(此处6通道合并为1通道, 不分片)
     mcwf = new carelkit::MCWF([](quint64 ch, quint64 idx)->QString{
