@@ -24,12 +24,14 @@ endif()
 set(CMAKE_CXX_STANDARD 11)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(Qt5 COMPONENTS Widgets LinguistTools SerialPort Network QuickControls2 REQUIRED)
+find_package(Qt5 REQUIRED COMPONENTS Widgets LinguistTools SerialPort Network QuickControls2)
 
 set(TS_FILES CtSysControlTool_qt5_zh_CN.ts)
-qt5_create_translation(QM_FILES ${CMAKE_CURRENT_SOURCE_DIR} ${TS_FILES})
+# qt5_create_translation(QM_FILES ${CMAKE_CURRENT_SOURCE_DIR} ${TS_FILES})
 # 仅生成编译规则（从 .ts 生成 .qm）
-# qt5_add_translation(QM_FILES ${TS_FILES})
+qt5_add_translation(QM_FILES ${TS_FILES})
+# message(STATUS "QM_FILES = ${QM_FILES}")
+# add_custom_target(translations ALL DEPENDS ${QM_FILES})
 
 string(TIMESTAMP CMAKE_BUILD_DATE "%Y-%m-%d")
 string(TIMESTAMP CMAKE_BUILD_TIME "%H:%M:%S")
@@ -84,7 +86,7 @@ add_executable(CtSysControlTool_qt5
   scpi.h scpi.cpp
   
   res.qrc
-  ${TS_FILES}
+  # ${TS_FILES}
   ${QM_FILES}
 )
 

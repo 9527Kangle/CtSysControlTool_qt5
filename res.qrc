@@ -12,6 +12,6 @@
         <file>res/imgs/schematic.png</file>
     </qresource>
     <qresource prefix="/i18n">
-        <file>CtSysControlTool_qt5_zh_CN.qm</file>
+        <file>CtSysControlTool_qt5_zh_CN.ts</file>
     </qresource>
 </RCC>

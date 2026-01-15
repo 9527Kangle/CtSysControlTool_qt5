@@ -100,7 +100,7 @@ static void loadLanguage()
     const QStringList uiLanguages = QLocale::system().uiLanguages();
     for (const QString &locale : uiLanguages) {
         qDebug() << locale;
-        const QString baseName = QString(":/i18n/CtSysControlTool_qt5_%1.qm").arg(QLocale(locale).name());
+        const QString baseName = QString(":/i18n/CtSysControlTool_qt5_%1.ts").arg(QLocale(locale).name());
         QFile f(baseName);
         _locale_name = QLocale(locale).name();
         if (f.exists())
@@ -108,7 +108,7 @@ static void loadLanguage()
             qWarning() << "select locale: " << _locale_name;
             break;
         }
-        qWarning() << QString("QM %1 不存在!").arg(baseName);
+        qWarning() << QString("TS %1 不存在!").arg(baseName);
     }
     if (!settings.contains("language"))
         settings.setValue("language", _locale_name);
@@ -119,7 +119,8 @@ static void loadLanguage()
     // 尝试加载新翻译文件
     // 文件名格式: appname_localeCode.qm
     QString qmFileName = QString("CtSysControlTool_qt5_%1.qm").arg(localeCode);
-    if (appTranslator->load(":/i18n/" + qmFileName)) {
+    // if (appTranslator->load(":/i18n/" + qmFileName)) {
+    if (appTranslator->load(qmFileName)) {
         // 安装新翻译
         qApp->installTranslator(appTranslator);
         qDebug() << "Language switched to:" << localeCode;
