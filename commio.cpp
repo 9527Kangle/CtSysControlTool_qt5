@@ -137,10 +137,10 @@ void ScpiClient::onErrorOccurred(QAbstractSocket::SocketError err)
     addrChangedFlag = true;
 }
 
-void ScpiClient::slotSendCommand(const QString& cmd, int msec, int readyReadMsec)
+void ScpiClient::slotSendCommand(const QString& cmd, int delayMs, int msec, int readyReadMsec)
 {
 //     qDebug() << "W--- slotSendCommand: " << msec << " " << readyReadMsec;
-    QThread::msleep(500); // ts
+    
     // 自动开头添加CMD, 并且将*?去掉这里是方便处理
 #define __RETURN_WITH_OK(s, _ok) do { \
     QString _s = s; \
@@ -163,6 +163,9 @@ void ScpiClient::slotSendCommand(const QString& cmd, int msec, int readyReadMsec
     // SCPI 命令通常需要以换行符（\n）或回车换行符（\r\n）结束
     QByteArray data = (cmd + "\n").toUtf8();
 
+    if (delayMs > 0)
+        QThread::msleep(delayMs);
+
     // 写入数据
     qint64 bytesWr = tcpSocket->write(data);
     if (-1 == bytesWr)
@@ -181,7 +184,7 @@ void ScpiClient::slotSendCommand(const QString& cmd, int msec, int readyReadMsec
 
     // 如果命令是查询 (*IDN?), 则等待响应
     if (cmd.endsWith('?'))
-    {qWarning() << "---avs";
+    {
         if (!tcpSocket->waitForReadyRead(readyReadMsec))
         {
             qCritical() << "等待ready read失败";

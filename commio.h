@@ -208,7 +208,8 @@ private slots:
     void fsm();
 
 signals:
-    void signalSendCommandNetTLS(const QString& cmd, int msec = 1000, int readyReadMsec = 8000);
+    void signalSendCommandNetTLS(const QString& cmd, 
+        int delayMs = 500, int msec = 1000, int readyReadMsec = 3000);
     // void signalSendCommandNetDAC(const QString& cmd, int msec = 1000, int readyReadMsec = 3000);
     /// @brief 通信检查进度
     /// @param maskBits 参见Q_TLS_IDN | Q_DAC_IDN | Q_OPE_INFO | Q_ECA_INFO
