@@ -11,6 +11,7 @@
 #include <QFile>
 #include <QProcess>
 #include <QThread>
+#include <QScrollArea>
 #include "ctrldisplay.h"
 #include "configuration.h"
 #include "dialogabout.h"
@@ -21,6 +22,8 @@ MW::MW(QWidget *parent)
     , ui(new Ui::MW)
 {
     ui->setupUi(this);
+    // setMinimumWidth(1000);
+    setMinimumSize(1000, 800);
 
     // title
     setWindowTitle(tr("CTSysControlTool"));
@@ -40,10 +43,28 @@ MW::MW(QWidget *parent)
     hbox->setContentsMargins(0, 0, 0, 0);
     hbox->addWidget(ctrlDisplay);
 
+    
+
     configuration = new Configuration;
+    // c(ui->tabWidget->widget(1));
+    // hbox2->setContentsMargins(0, 0, 0, 0);
+    // hbox2->addWidget(configuration);
+    configuration->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+
+    scrollArea = new QScrollArea();
+
+    scrollArea->setWidget(configuration);
+    // 禁用横向滚动条，开启纵向滚动条
+    scrollArea->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    scrollArea->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    // 宽度自适应
+    scrollArea->setWidgetResizable(true);
+    scrollArea->viewport()->installEventFilter(this);
+
+
     QHBoxLayout *hbox2 = new QHBoxLayout(ui->tabWidget->widget(1));
     hbox2->setContentsMargins(0, 0, 0, 0);
-    hbox2->addWidget(configuration);
+    hbox2->addWidget(scrollArea);
 
     connect(ui->actionAbout, &QAction::triggered, this, [&](){
         if (!about)
@@ -67,6 +88,9 @@ MW::MW(QWidget *parent)
     });
 }
 
+
+
+
 MW::~MW()
 {
     delete ui;
@@ -74,6 +98,13 @@ MW::~MW()
 
 bool MW::eventFilter(QObject *watched, QEvent *event)
 {
+
+    if (watched == scrollArea->viewport() && event->type() == QEvent::Resize)
+    {
+        configuration->setMinimumWidth(
+            scrollArea->viewport()->width());
+    }
+
     QTabBar *tabBar = ui->tabWidget->findChild<QTabBar *>();
     if (watched == tabBar && event->type() == QEvent::MouseButtonPress)
     {

@@ -11,6 +11,7 @@ class QTranslator;
 class Configuration;
 class CtrlDisplay;
 class DialogAbout;
+class QScrollArea;
 
 class MW : public QMainWindow
 {
@@ -22,6 +23,7 @@ public:
 
 private:
     Ui::MW *ui;
+    QScrollArea *scrollArea;
     CtrlDisplay *ctrlDisplay;
     Configuration *configuration;
     QTranslator *appTranslator{nullptr};

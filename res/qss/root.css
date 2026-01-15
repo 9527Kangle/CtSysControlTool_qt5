@@ -103,6 +103,30 @@ QRadioButton::indicator::checked {
     background: qradialgradient(cx:0.5, cy:0.5, radius:0.5, fx:0.5, fy:0.5, stop:0 #005fb8, stop:0.6 #005fb8, stop:0.7 #ffffff);
 }
 
+/* 彻底隐藏横向滚动条 */
+QScrollBar:horizontal {
+    height: 0px;
+    background: transparent;
+}
+
+/* 纵向滚动条样式 (适配 VS Code 亮色风格) */
+QScrollBar:vertical {
+    border: none;
+    background: #f3f3f3; /* 亮色背景 */
+    width: 10px;
+    margin: 0px 0px 0px 0px;
+}
+
+QScrollBar::handle:vertical {
+    background: #cdcdcd; /* 滑块颜色 */
+    min-height: 20px;
+    border-radius: 5px;
+}
+
+QScrollBar::handle:vertical:hover {
+    background: #a6a6a6; /* 悬停颜色 */
+}
+
 /* --- 状态栏 --- */
 QLabel#statusIndicator {
     font-size: 13px;
