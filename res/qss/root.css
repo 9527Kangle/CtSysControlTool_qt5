@@ -1,32 +1,118 @@
-.IconfontBtn {
-    background:none;
-    border-style:none;
-    color:#b31e75;
+/* --- 全局基础设置 --- */
+QWidget {
+    font-family: "Microsoft YaHei", "Segoe UI", sans-serif;
+    font-size: 16px;
+    background-color: #ffffff; /* 主背景纯白 */
+    color: #3b3b3b; /* 标准文本深灰 */
 }
 
-.IconfontBtn:checked, .IconfontBtn:hover {
-    color:#2605cb;
+/* --- 顶部选项卡 (TabWidget) --- */
+QTabWidget::pane {
+    border: 1px solid #e5e5e5;
+    background-color: #ffffff;
+    top: -1px;
+}
+
+QTabBar::tab {
+    background: #f3f3f3;
+    border: 1px solid #e5e5e5;
+    padding: 8px 20px;
+    color: #616161;
+}
+
+QTabBar::tab:hover {
+    background: #eeeeee;
+}
+
+QTabBar::tab:selected {
+    background: #ffffff;
+    border-bottom: 2px solid #005fb8; /* 经典的蓝色激活条 */
+    color: #000000;
+}
+
+/* --- 分组框 (GroupBox) --- */
+QGroupBox {
+    border: 1px solid #dcdcdc;
+    border-radius: 4px;
+    margin-top: 30px;
+    background-color: #f8f8f8; /* 浅灰色背景区分区域 */
 }
 
 QGroupBox::title {
-    /* border-color: #b31e75;
-    margin-top: 1ex; */
-    font-weight: 900;
-    color: #5b5c5f;
-}
-
-QLabel#statusIndicator {
-    font-size: 16px;
-    color: #333333;
+    subcontrol-origin: margin;
+    subcontrol-position: top left;
+    left: 12px;
+    padding: 2px 5px;
     font-weight: bold;
-};
-/* QPushButton#pushButton {
-    border-radius: 8px;
-    border: 2px solid #388E3C;
-    font-size: 22px;
-    padding: 10px 20px;
+    color: #005fb8;
 }
 
-QPushButton#pushButton:checked {
-    border-color: #b40d0d;
-} */
+/* --- 输入框与组合框 (LineEdit/ComboBox) --- */
+QLineEdit, QComboBox, QSpinBox {
+    border: 1px solid #cecece;
+    border-radius: 2px;
+    padding: 4px 8px;
+    background: #ffffff;
+    color: #3b3b3b;
+}
+
+QLineEdit:focus, QComboBox:focus {
+    border: 1px solid #005fb8; /* 聚焦时显示蓝色边框 */
+}
+
+/* --- 按钮 (PushButtons) --- */
+/* 普通按钮：白色背景，浅灰边框 */
+QPushButton {
+    background-color: #eeeeee;
+    border: 1px solid #d5d5d5;
+    border-radius: 2px;
+    padding: 5px 15px;
+    color: #3b3b3b;
+}
+
+QPushButton:hover {
+    background-color: #e5e5e5;
+}
+
+/* 底部“导入/导出”按钮 (Primary风格) */
+QPushButton#pushButton_5, QPushButton#pushButton_6 {
+    background-color: #005fb8;
+    color: #ffffff;
+    border: none;
+}
+
+QPushButton#pushButton_5:hover, QPushButton#pushButton_6:hover {
+    background-color: #004a8f;
+}
+
+/* --- 单选框 (RadioButton) --- */
+QRadioButton::indicator {
+    width: 16px;
+    height: 16px;
+}
+
+QRadioButton::indicator::unchecked {
+    border: 1px solid #c8c8c8;
+    border-radius: 9px;
+    background: #ffffff;
+}
+
+QRadioButton::indicator::checked {
+    border: 1px solid #005fb8;
+    border-radius: 9px;
+    background: qradialgradient(cx:0.5, cy:0.5, radius:0.5, fx:0.5, fy:0.5, stop:0 #005fb8, stop:0.6 #005fb8, stop:0.7 #ffffff);
+}
+
+/* --- 状态栏 --- */
+QLabel#statusIndicator {
+    font-size: 13px;
+    color: #424242;
+    background: transparent;
+}
+
+/* 图标按钮 */
+.IconfontBtn {
+    background: none;
+    border: none;
+    color: #005fb8;
+}

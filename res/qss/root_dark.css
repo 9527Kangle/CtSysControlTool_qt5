@@ -1,0 +1,136 @@
+
+/* --- 全局基础设置 --- */
+QWidget {
+    font-family: "Microsoft YaHei", "Segoe UI", sans-serif;
+    font-size: 14px;
+    background-color: #1e1e1e; /* VS Code 主背景 */
+    color: #cccccc; /* 标准文本色 */
+}
+
+/* --- 顶部选项卡 (TabWidget) --- */
+QTabWidget::pane {
+    border: 1px solid #333333;
+    background-color: #1e1e1e;
+    top: -1px;
+}
+
+QTabBar::tab {
+    background: #2d2d2d;
+    border: 1px solid #1e1e1e;
+    padding: 10px 20px;
+    color: #969696;
+}
+
+QTabBar::tab:hover {
+    background: #323232;
+    color: #e1e1e1;
+}
+
+QTabBar::tab:selected {
+    background: #1e1e1e;
+    border-bottom: 2px solid #007acc; /* VS Code 蓝色激活条 */
+    color: #ffffff;
+    font-weight: bold;
+}
+
+/* --- 分组框 (GroupBox) --- */
+QGroupBox {
+    border: 1px solid #333333;
+    border-radius: 4px;
+    margin-top: 35px;
+    background-color: #252526; /* 略浅的深灰作为容器 */
+}
+
+QGroupBox::title {
+    subcontrol-origin: margin;
+    subcontrol-position: top left;
+    left: 15px;
+    padding: 5px;
+    font-weight: bold;
+    color: #007acc;
+}
+
+/* --- 输入框与组合框 (LineEdit/ComboBox) --- */
+QLineEdit, QComboBox, QSpinBox {
+    border: 1px solid #3c3c3c;
+    border-radius: 2px;
+    padding: 4px 8px;
+    background: #3c3c3c; /* 典型的输入框深色 */
+    color: #ffffff;
+    min-height: 22px;
+}
+
+QLineEdit:focus, QComboBox:focus {
+    border: 1px solid #007acc; /* 获取焦点时变为蓝色 */
+}
+
+/* 下拉框箭头美化 */
+QComboBox::drop-down {
+    border: none;
+    width: 20px;
+}
+
+/* --- 按钮 (PushButtons) --- */
+/* 普通按钮 */
+QPushButton {
+    background-color: #333333;
+    border: 1px solid #444444;
+    border-radius: 2px;
+    padding: 6px 15px;
+    color: #cccccc;
+}
+
+QPushButton:hover {
+    background-color: #444444;
+}
+
+/* 底部“导入/导出”按钮 (Accent风格) */
+QPushButton#pushButton_5, QPushButton#pushButton_6 {
+    background-color: #0e639c; /* VS Code 蓝色按钮 */
+    color: #ffffff;
+    border: none;
+}
+
+QPushButton#pushButton_5:hover, QPushButton#pushButton_6:hover {
+    background-color: #1177bb;
+}
+
+/* --- 单选框 (RadioButton) --- */
+QRadioButton {
+    color: #cccccc;
+}
+
+QRadioButton::indicator {
+    width: 18px;
+    height: 18px;
+}
+
+QRadioButton::indicator::unchecked {
+    border: 1px solid #666666;
+    border-radius: 9px;
+    background: #1e1e1e;
+}
+
+QRadioButton::indicator::checked {
+    border: 1px solid #007acc;
+    border-radius: 9px;
+    background: qradialgradient(cx:0.5, cy:0.5, radius:0.5, fx:0.5, fy:0.5, stop:0 #007acc, stop:0.6 #007acc, stop:0.7 #1e1e1e);
+}
+
+/* --- 状态栏与标签 --- */
+QLabel#statusIndicator {
+    font-size: 13px;
+    color: #007acc;
+}
+
+/* 图标按钮风格 */
+.IconfontBtn {
+    background: none;
+    border: none;
+    color: #cccccc;
+}
+
+.IconfontBtn:hover {
+    color: #007acc;
+}
+

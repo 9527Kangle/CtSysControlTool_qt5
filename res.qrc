@@ -6,6 +6,8 @@
         <file>res/icons/STARTUP.ICO</file>
         <file>res/icons/dxl.ico</file>
         <file>res/font/HarmonyOS_Sans_Regular.ttf</file>
+        <file>res/font/HarmonyOS_SansSC_Regular.ttf</file>
+        <file>res/font/HarmonyOS_SansSC_Light.ttf</file>
         <file>res/icons/ARROW8B.ICO</file>
         <file>res/icons/ARROW8A.ICO</file>
         <file>res/qml/qmlts.qml</file>
