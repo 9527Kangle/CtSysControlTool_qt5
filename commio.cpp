@@ -643,6 +643,9 @@ void CommIO::fsm()
     FSM_STEP _last_step = step;
     switch (step)
     {
+        case UNINIT:
+            step = CHECKCOMM;
+            break;
         case IDLE:
             if (startFlag || checkCommFlag)
             {
@@ -897,8 +900,30 @@ void CommIO::fsm()
             break;
     }
 
-    if (step == IDLE && _last_step != step)
+    if (_last_step != step)
     {
-        emit signalFsm2Idle(_last_step);
+        if (step == IDLE && !startFlag)
+        {
+            emit signalFsm2Idle(_last_step);
+        }
+
+        emit signalFsmStep(step, _last_step, curCycleCount + 1);
     }
+}
+
+QString CommIO::StepToString(FSM_STEP step)
+{
+    static const QMap<FSM_STEP, QString> FsmStepStringMap = {
+        {UNINIT, "未初始化"},
+        {IDLE, "待机"},
+        {CHECKCOMM, "通信检查"},
+        {SET_SER, "OPE&ECA设置"},
+        {SET_NET, "TLS&DAC设置"},
+        {START, "启动采集&扫描触发"},
+        {DATAHANDLE, "数据处理"},
+        {REST_INTERVAL, "组间歇"},
+    };
+
+    Q_ASSERT(FsmStepStringMap.contains(step));
+    return FsmStepStringMap[step];
 }

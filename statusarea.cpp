@@ -1,11 +1,19 @@
-#include "statusarea.h"
+﻿#include "statusarea.h"
 #include "iconhelper.h"
 #include <QHBoxLayout>
+#include "commio.h"
+#include <QTimer>
 
 RecordItem::RecordItem(const QString& msg)
 {
     QLabel *tsLabel = new QLabel(msg, this);
+    // tsLabel->setWordWrap(true);
 
+    QHBoxLayout *layout = new QHBoxLayout(this);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->addWidget(tsLabel);
+
+    setLayout(layout);
 }
 
 StatusArea::StatusArea(QWidget *parent)
@@ -16,14 +24,15 @@ StatusArea::StatusArea(QWidget *parent)
     statusList = new QListWidget;
 
     // 状态指示
-    statusIndicator = new QLabel(tr("Ready"));
-    statusIndicator->setAlignment(Qt::AlignmentFlag::AlignHCenter | Qt::AlignmentFlag::AlignTop);
-    statusIndicator->setWordWrap(true);
+    // statusIndicator = new QLabel(tr("Ready"));
+    // statusIndicator->setObjectName("statusIndicator");
+    // statusIndicator->setAlignment(Qt::AlignmentFlag::AlignLeft | Qt::AlignmentFlag::AlignVCenter);
+    // statusIndicator->setWordWrap(true);
 
     hbox->addWidget(statusList);
-    hbox->addWidget(statusIndicator);
-    hbox->setStretch(0, 85);
-    hbox->setStretch(1, 15);
+    // hbox->addWidget(statusIndicator);
+    // hbox->setStretch(0, 80);
+    // hbox->setStretch(1, 20);
 
     installEventFilter(this);
 
@@ -34,16 +43,51 @@ StatusArea::StatusArea(QWidget *parent)
     btnMax->move(statusList->width() - btnMax->width() - btn_margin - 18, 
                     btn_margin);
     IconHelper::setIcon(btnMax, QChar(0xE616), 21);
-    // connect(statusList, &QListWidget::customContextMenuRequested, )
+#if 0
+    lbMax = new QLabel("展开", this);
+    lbMax->setAlignment(Qt::AlignLeft);
+    lbMax->setFixedSize(30, 20);
 
+    QHBoxLayout *_wh = new QHBoxLayout();
+    _wh->setContentsMargins(0,0,0,0);
+    wMax = new QWidget();
+    wMax->setLayout(_wh);
+    wMax->setFixedSize(50, 20);
+    _wh->addWidget(btnMax);
+    _wh->addWidget(lbMax);
+    wMax->raise();
+    int btn_margin = 1;
+    wMax->move(statusList->width() - wMax->width() - btn_margin - 18 - 30, 
+                    btn_margin);
+#endif
     connect(btnMax, &QPushButton::clicked, this, &StatusArea::btnMaxClicked);
 
+    //TODO test
+    QTimer *ts = new QTimer(this);
+    ts->setSingleShot(true);
+    ts->start(1000);
+    connect(ts, &QTimer::timeout, this, [&](){
+        btnMax->setChecked(true);
+        btnMaxClicked(true);
+    });
+    
+
     // debug
-    for (int i = 0; i < 100; ++i)
+    // for (int i = 0; i < 100; ++i)
+    // {
+    //     addItem(QString("test string %1").arg(i))
+    //     ;
+    // } 
+
+    connect(CommIO::INST(), &CommIO::signalFsmStep, this,
+    [&](CommIO::FSM_STEP newStep, CommIO::FSM_STEP oldStep, quint64 curCycle)
     {
-        addItem(QString("test string %1").arg(i))
-        ;
-    } 
+        // QString _t = QString("第 %1 组循环\n%2")
+        //              .arg(curCycle)
+        //              .arg(CommIO::StepToString(newStep));
+        // statusIndicator->setText(_t);
+        addItem(QString("TODO 第 %1 组循环 %2").arg(curCycle).arg(CommIO::StepToString(newStep)));
+    });
 }   
 
 void StatusArea::btnMaxClicked(bool checked)
@@ -51,6 +95,7 @@ void StatusArea::btnMaxClicked(bool checked)
     Q_UNUSED(checked);
     isMax = !isMax;
     IconHelper::setIcon(btnMax, isMax ? QChar(0xE61A) : QChar(0xE616), 21);
+    // lbMax->setText(checked ? "折叠" : "展开");
     emit clickedWhenMin(isMax);
 }
 

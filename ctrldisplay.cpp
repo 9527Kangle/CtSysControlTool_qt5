@@ -37,15 +37,15 @@ CtrlDisplay::CtrlDisplay(QWidget *parent)
     vbox->setContentsMargins(0,0,0,0);
     vbox->addWidget(resultArea);
     vbox->addWidget(statusArea);
-    vbox->setStretch(0, 85);
-    vbox->setStretch(1, 15);
+    vbox->setStretch(0, 80);
+    vbox->setStretch(1, 20);
 
     splitter->addWidget(widgetLeft);
     splitter->addWidget(ctrlArea);
 
     // 设置比例
     QList<int> sizes;
-    sizes << 500 << 200;
+    sizes << 600 << 100;
     splitter->setSizes(sizes);
 
     setStatusMax(false);

@@ -15,6 +15,11 @@ QGroupBox::title {
     color: #5b5c5f;
 }
 
+QLabel#statusIndicator {
+    font-size: 16px;
+    color: #333333;
+    font-weight: bold;
+};
 /* QPushButton#pushButton {
     border-radius: 8px;
     border: 2px solid #388E3C;

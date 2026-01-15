@@ -1,4 +1,4 @@
-#include "ctrlarea.h"
+﻿#include "ctrlarea.h"
 #include "ui_ctrlarea.h"
 #include <QSettings>
 #include <QDir>
@@ -13,17 +13,17 @@ CtrlArea::CtrlArea(QWidget *parent)
     ui->setupUi(this);
     loadSettings();
     
-    connect(ui->lineEdit, SIGNAL(&QLineEdit::textChanged), this, SLOT(&CtrlArea::saveSettings));
-    connect(ui->comboBox_2, SIGNAL(&QComboBox::currentIndexChanged), this, SLOT(&CtrlArea::saveSettings));
-    connect(ui->lineEdit_3, SIGNAL(&QLineEdit::textChanged), this, SLOT(&CtrlArea::saveSettings));
-    connect(ui->lineEdit_4, SIGNAL(&QLineEdit::textChanged), this, SLOT(&CtrlArea::saveSettings));
-    connect(ui->comboBox, SIGNAL(&QComboBox::currentIndexChanged), this, SLOT(&CtrlArea::saveSettings));
-    connect(ui->lineEdit_6, SIGNAL(&QLineEdit::textChanged), this, SLOT(&CtrlArea::saveSettings));
-    connect(ui->lineEdit_7, SIGNAL(&QLineEdit::textChanged), this, SLOT(&CtrlArea::saveSettings));
-    connect(ui->lineEdit_8, SIGNAL(&QLineEdit::textChanged), this, SLOT(&CtrlArea::saveSettings));
+    connect(ui->lineEdit, &QLineEdit::textChanged, this, &CtrlArea::saveSettings);
+    connect(ui->comboBox_2, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &CtrlArea::saveSettings);
+    connect(ui->lineEdit_3, &QLineEdit::textChanged, this, &CtrlArea::saveSettings);
+    connect(ui->lineEdit_4, &QLineEdit::textChanged, this, &CtrlArea::saveSettings);
+    connect(ui->comboBox, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &CtrlArea::saveSettings);
+    connect(ui->lineEdit_6, &QLineEdit::textChanged, this, &CtrlArea::saveSettings);
+    connect(ui->lineEdit_7, &QLineEdit::textChanged, this, &CtrlArea::saveSettings);
+    connect(ui->lineEdit_8, &QLineEdit::textChanged, this, &CtrlArea::saveSettings);
 
-    connect(ui->toolButton, SIGNAL(&QToolButton::clicked), this, SLOT(&CtrlArea::selectSavePath));
-    connect(ui->pushButton, SIGNAL(&QPushButton::clicked), this, SLOT(&CtrlArea::btnStartClicked));
+    connect(ui->toolButton, &QToolButton::clicked, this, &CtrlArea::selectSavePath);
+    connect(ui->pushButton, &QPushButton::clicked, this, &CtrlArea::btnStartClicked);
 
     // connect(ui->pushButton, &QPushButton::clicked, this, [&](bool checked){
     //     if (checked)

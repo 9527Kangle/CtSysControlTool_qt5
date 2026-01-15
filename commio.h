@@ -99,6 +99,7 @@ public:
     /// @brief FSM步骤
     enum FSM_STEP : int 
     {
+        UNINIT,
         IDLE,
         CHECKCOMM,          ///< 通信检查
         SET_SER,            ///< 下发设置
@@ -107,6 +108,8 @@ public:
         DATAHANDLE,         ///< 数据处理
         REST_INTERVAL,      ///< 组间歇
     };
+    /// @brief Step转字符串
+    static QString StepToString(FSM_STEP step);
 
     enum SetQueryMaskBits : int
     {
@@ -164,7 +167,7 @@ private:
     
 
     static CommIO *_inst;
-    FSM_STEP step{IDLE};
+    FSM_STEP step{UNINIT};
     bool startFlag{false};
     bool checkCommFlag{false};
     bool restartFlag{false};
@@ -212,6 +215,12 @@ signals:
     /// @param timeout 是否超时
     void signalCheckCommRate(quint64 maskBits, bool end);
     void signalFsm2Idle(FSM_STEP lastStep);
+
+    /// @brief 状态机Step事件
+    /// @param newStep 新Step
+    /// @param oldStep 上一个Step
+    /// @param curCycle 当前轮次
+    void signalFsmStep(FSM_STEP newStep, FSM_STEP oldStep, quint64 curCycle);
 };
 
 #endif // COMMIO_H

@@ -21,12 +21,20 @@ class StatusArea : public QWidget
 {
     Q_OBJECT
 public:
+    // enum StatusEnum
+    // {
+    //     StatusIdle, 
+    //     Status
+    // };
     explicit StatusArea(QWidget *parent = nullptr);
+
 
 private:
     QListWidget *statusList;
-    QLabel *statusIndicator;
+    // QLabel *statusIndicator;
+    // QWidget *wMax;
     QPushButton *btnMax;
+    // QLabel *lbMax;
     bool isMax{false};
     QList<RecordItem*> recordList;
 

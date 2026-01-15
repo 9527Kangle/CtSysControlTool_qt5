@@ -55,6 +55,12 @@ MW::MW(QWidget *parent)
     connect(ctrlDisplay, &CtrlDisplay::signal_btnStartClicked, this, [&](bool start){
         ui->tabWidget->setTabEnabled(1, !start);
     });
+
+    connect(CommIO::INST(), &CommIO::signalFsmStep, this,
+    [&](CommIO::FSM_STEP newStep, CommIO::FSM_STEP oldStep, quint64 curCycle)
+    {
+        ui->statusbar->showMessage(QString("第 %1 组循环 %2").arg(curCycle).arg(CommIO::StepToString(newStep)));
+    });
 }
 
 MW::~MW()
