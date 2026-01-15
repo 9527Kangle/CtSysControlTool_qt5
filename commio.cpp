@@ -139,7 +139,8 @@ void ScpiClient::onErrorOccurred(QAbstractSocket::SocketError err)
 
 void ScpiClient::slotSendCommand(const QString& cmd, int msec, int readyReadMsec)
 {
-    // qDebug() << "Worker thread id:" << QThread::currentThreadId();
+//     qDebug() << "W--- slotSendCommand: " << msec << " " << readyReadMsec;
+    QThread::msleep(500); // ts
     // 自动开头添加CMD, 并且将*?去掉这里是方便处理
 #define __RETURN_WITH_OK(s, _ok) do { \
     QString _s = s; \
@@ -176,9 +177,11 @@ void ScpiClient::slotSendCommand(const QString& cmd, int msec, int readyReadMsec
         __RETURN_WITH_OK("", false);
     }
 
+    qWarning() << ">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>" << cmd;
+
     // 如果命令是查询 (*IDN?), 则等待响应
     if (cmd.endsWith('?'))
-    {
+    {qWarning() << "---avs";
         if (!tcpSocket->waitForReadyRead(readyReadMsec))
         {
             qCritical() << "等待ready read失败";
@@ -187,7 +190,8 @@ void ScpiClient::slotSendCommand(const QString& cmd, int msec, int readyReadMsec
         QByteArray response = tcpSocket->readAll();
         // 清理响应字符串中的 SCPI 终止符 (\n 或 \r\n)
         QString result = QString::fromUtf8(response).trimmed(); 
-        qDebug() << "Received Response:" << result;
+//        qDebug() << "Received Response:" << result;
+        qWarning() << "<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<" << result;
         __RETURN_WITH_OK(result, true);
     }
 
@@ -468,7 +472,7 @@ CommIO::CommIO(
     connect(serCusCliECA, &SerialCusClient::signalCommandQueue, this, [&](const QString& cmd){
         qDebug() << "ECA Serial RCV Command: " << cmd;
         static const QMap<QString,std::function<void(QStringList)>> patterns = {
-            { "MEMS-VOA-SM_VER(\.+)_SN(\.+)_C(\.+)", 
+            { "\.*VOA\.*_VER(\.+)_SN(\.+)_C(\.+)", //"MEMS-VOA-SM_VER(\.+)_SN(\.+)_C(\.+)",
                 [&](QStringList _list){
                     qDebug() << QString("ECA Ver: %1 Sn: %2 C: %3").arg(_list[1])
                                                                    .arg(_list[2])
@@ -635,7 +639,7 @@ void CommIO::fsm()
         return elapsedTimer.elapsed() - _timer_record;
     };
 
-    auto _check_timeout_time_recorder = [&](qint64 diffMs = 3000)->bool
+    auto _check_timeout_time_recorder = [&](qint64 diffMs = 5000)->bool
     {
         return (elapsedTimer.elapsed() - _timer_record) >= diffMs;
     };
@@ -786,6 +790,9 @@ void CommIO::fsm()
             if (_check_timeout_time_recorder())
             {
                 qCritical() << "下发设置参数to net 超时";
+                qCritical() << "Q_TLS_START: " << checkQueryBits(Q_TLS_START);
+                qCritical() << "Q_TLS_STOP: " << checkQueryBits(Q_TLS_STOP);
+                qCritical() << "Q_TLS_SPEED: " << checkQueryBits(Q_TLS_SPEED);
                 startFlag = false;
                 step = IDLE;
                 break;
