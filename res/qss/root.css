@@ -41,7 +41,7 @@ QGroupBox {
 QGroupBox::title {
     subcontrol-origin: margin;
     subcontrol-position: top left;
-    left: 12px;
+    /* left: 12px; */
     padding: 2px 5px;
     font-weight: bold;
     color: #005fb8;
@@ -134,9 +134,21 @@ QLabel#statusIndicator {
     background: transparent;
 }
 
-/* 图标按钮 */
+/* 基础颜色设置 */
 .IconfontBtn {
-    background: none;
     border: none;
-    color: #005fb8;
+    padding: 0;
+    /* background: black; */
+    border: none;
+    color: #005fb8; /* 默认颜色：VS Code 亮色蓝 */
+}
+
+/* 悬停时的颜色变化 */
+.IconfontBtn:hover {
+    color: #007acc; /* 悬停时变浅或变深 */
+}
+
+/* 按下时的颜色变化 */
+.IconfontBtn:pressed {
+    color: #004a8f;
 }

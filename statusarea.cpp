@@ -36,13 +36,14 @@ StatusArea::StatusArea(QWidget *parent)
 
     installEventFilter(this);
 
-    btnMax = new QPushButton(this);
-    btnMax->setFixedSize(20, 20);
+    btnMax = new QPushButton(tr("Expand"), this);
+    // btnMax->setFixedSize(20, 20);
+    // btnMax->setFixedSize(60, 60);
     btnMax->raise();
     int btn_margin = 1;
     btnMax->move(statusList->width() - btnMax->width() - btn_margin - 18, 
                     btn_margin);
-    IconHelper::setIcon(btnMax, QChar(0xE616), 21);
+    // IconHelper::setIcon(btnMax, QChar(0xE616), 21);
 #if 0
     lbMax = new QLabel("展开", this);
     lbMax->setAlignment(Qt::AlignLeft);
@@ -94,7 +95,12 @@ void StatusArea::btnMaxClicked(bool checked)
 {
     Q_UNUSED(checked);
     isMax = !isMax;
-    IconHelper::setIcon(btnMax, isMax ? QChar(0xE61A) : QChar(0xE616), 21);
+    if (isMax)
+        btnMax->setText(QString("⬇️%1").arg(tr("Fold")));
+    else
+        btnMax->setText(QString("⬆️%1").arg(tr("Expand")));
+    
+    // IconHelper::setIcon(btnMax, isMax ? QChar(0xE61A) : QChar(0xE616), 21);
     // lbMax->setText(checked ? "折叠" : "展开");
     emit clickedWhenMin(isMax);
 }
