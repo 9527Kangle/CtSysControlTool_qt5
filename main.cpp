@@ -175,7 +175,7 @@ static void initSettings(bool force)
     __setDefaultValue("DAC_REFCLK", 1);                         // 参考时钟
     __setDefaultValue("DAC_TriggerMode", 1);                    // 触发模式
     // __setDefaultValue("", 1024);         // 采集尺寸MB
-    __setDefaultValue("comm_netIf_TLS", "");                    // LAN网口TLS
+    // __setDefaultValue("comm_netIf_TLS", "");                    // LAN网口TLS
     __setDefaultValue("comm_net_ipLocal_TLS", "192.168.1.222");
     __setDefaultValue("comm_net_ip_TLS", "192.168.1.122");
     __setDefaultValue("comm_net_port_TLS", 5001);

@@ -252,28 +252,31 @@ HalConfig::HalConfig(QWidget *parent)
     });
 
     // 网口加载
-    QString comm_netIf_TLS = settings.value("comm_netIf_TLS", "").toString();
-    QStringList _nil = getNetInterfaces();
+    // QString comm_netIf_TLS = settings.value("comm_netIf_TLS", "").toString();
+    QStringList _nil;
+    _nil << tr("not select");
+    _nil << getNetInterfaces();
     ui->comboBox_5->addItems(_nil);
-    if (!_nil.contains(comm_netIf_TLS))
-    {
-        comm_netIf_TLS = "";
-    }
-    for (int i = 0; i < _nil.size(); ++i)
-    {
-        auto& _ = _nil[i];
-        if (_ == comm_netIf_TLS)
-        {
-            ui->comboBox_5->setCurrentIndex(i);
-            break;
-        }
-    }
-    connect(ui->comboBox_5, &QComboBox::currentTextChanged, this, [&](const QString &text)
-    {
-        QSettings settings;
-        settings.setValue("comm_netIf_TLS", text);
-        _commio_reconnect();
-    });
+    ui->comboBox_5->setCurrentIndex(0); // 固定未选择！！
+    // if (!_nil.contains(comm_netIf_TLS))
+    // {
+    //     comm_netIf_TLS = "";
+    // }
+    // for (int i = 0; i < _nil.size(); ++i)
+    // {
+    //     auto& _ = _nil[i];
+    //     if (_ == comm_netIf_TLS)
+    //     {
+    //         ui->comboBox_5->setCurrentIndex(i);
+    //         break;
+    //     }
+    // }
+    // connect(ui->comboBox_5, &QComboBox::currentTextChanged, this, [&](const QString &text)
+    // {
+    //     QSettings settings;
+    //     settings.setValue("comm_netIf_TLS", text);
+    //     _commio_reconnect();
+    // });
 
     // 本地IP加载
     QString comm_net_ipLocal_TLS = settings.value("comm_net_ipLocal_TLS", "").toString();
@@ -539,7 +542,8 @@ void HalConfig::_setGroupBoxColor(QGroupBox* box, QString colorName)
 void HalConfig::_commio_reconnect()
 {
     if (ui->comboBox_6->currentText().contains(":") && 
-        ui->comboBox_4->currentText().contains(":")) {
+        ui->comboBox_4->currentText().contains(":") &&
+        ui->comboBox_5->currentIndex() != 0) {
         CommIO::INST()->reconnect(ui->comboBox_5->currentText(), ui->lineEdit_4->text(),
             ui->lineEdit->text(), ui->lineEdit_8->text().toUInt(),
             /*ui->lineEdit_10->text(), ui->lineEdit_9->text().toUInt(),*/
