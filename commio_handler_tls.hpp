@@ -107,6 +107,35 @@ public:
     }
 };
 
+/// @brief :POW
+class TLS_PowHandler : public IScpiHandler
+{
+public:
+    QString handle(CommIO* io, const ScpiCommand &cmd, ScpiError &err) override
+    {
+        qDebug() << cmd.parameters;
+        if (cmd.isQuery || cmd.parameters.size() != 1) {
+            err = ScpiError::InvalidCommand;
+            return {};
+        }
+
+        if (!io->queryMaskArgs.count(CommIO::Q_TLS_POW)) {
+            err = ScpiError::ExecutionError;
+            return {};
+        }
+
+        if (cmd.parameters[0].toDouble() != io->queryMaskArgs[CommIO::Q_TLS_POW].toDouble()) {
+            err = ScpiError::InvalidCommand;
+            return {};
+        }
+
+        io->queryMask |= CommIO::Q_TLS_POW;
+
+        err = ScpiError::NoError;
+        return {};
+    }
+};
+
 /// @brief :POW:STAT
 class TLS_PowStatHandler : public IScpiHandler
 {

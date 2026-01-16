@@ -9,6 +9,7 @@
 #include <QElapsedTimer>
 #include <regex>
 #include <QHostAddress>
+#include <QProcess>
 #include "./commio_handler_tls.hpp"
 // #include "./commio_handler_dac.hpp"
 
@@ -391,6 +392,7 @@ CommIO::CommIO(
     engineTLS->registerCommand(":WAV:SWE:STAR", new TLS_WavSweStarHandler);
     engineTLS->registerCommand(":WAV:SWE:STOP", new TLS_WavSweStopHandler);
     engineTLS->registerCommand(":WAV:SWE:SPE", new TLS_WavSweSpeHandler);
+    engineTLS->registerCommand(":POW", new TLS_PowHandler);
     engineTLS->registerCommand(":POW:STAT", new TLS_PowStatHandler);
     // qDebug() << engineTLS->processLine("IDN 123");
     // qDebug() << engineTLS->processLine("WAVelength 5 PM");
@@ -594,10 +596,17 @@ bool CommIO::checkComm()
 }
 
 void CommIO::reconnect(
-        const QString& tlsIp, uint tlsPort,
+        const QString& tlsNetIf, const QString& tlsIpLocal,
+        const QString& tlsIp, uint tlsPort, 
         const QString& opeCom, uint opeBaud,
         const QString& ecaCom, uint ecaBaud)
 {
+    // 格式: ifconfig eth0 192.168.1.100 netmask 255.255.255.0 up
+    QString cmd = QString("ifconfig %1 %2 netmask %3 up")
+                .arg(tlsNetIf).arg(tlsIpLocal).arg("255.255.255.0");
+    qWarning() << "###命令:" << cmd;
+    QProcess::execute(cmd);
+
     scpiCliTLS->reconnect(QString("%1:%2").arg(tlsIp).arg(tlsPort));
     // scpiCliDAC->reconnect(QString("%1:%2").arg(dacIp).arg(dacPort));
     serCusCliOPE->close();
@@ -683,7 +692,7 @@ void CommIO::fsm()
                     break;
                 }
             }
-            if (_check_timeout_time_recorder())
+            if (_check_timeout_time_recorder(3000))
             {
                 qCritical() << "下发查询IDN, 验证通讯 超时";
                 startFlag = false;
@@ -735,7 +744,7 @@ void CommIO::fsm()
                 step = IDLE;
                 break;
             }
-            if (_check_timeout_time_recorder())
+            if (_check_timeout_time_recorder(3000))
             {
                 qCritical() << "下发设置参数to ser 超时";
                 startFlag = false;
@@ -752,9 +761,11 @@ void CommIO::fsm()
                 double _start = settings.value("TLS_start_nm").toDouble();
                 double _stop = settings.value("TLS_stop_nm").toDouble();
                 double _spe = settings.value("TLS_speed_nm_s").toDouble();
+                double _lightSourceOpticalPower = settings.value("lightSourceOpticalPower").toDouble();
                 clearQueryBits(Q_TLS_START, _start);
                 clearQueryBits(Q_TLS_STOP, _stop);
                 clearQueryBits(Q_TLS_SPEED, _spe);
+                clearQueryBits(Q_TLS_POW, _lightSourceOpticalPower);
                 qDebug() << "---- " << _start << " " << _stop;
                 emit signalSendCommandNetTLS(QString(":WAV:SWE:STAR %1")
                     .arg(_start));
@@ -762,11 +773,14 @@ void CommIO::fsm()
                     .arg(_stop));
                 emit signalSendCommandNetTLS(QString(":WAV:SWE:SPE %1")
                     .arg(_spe));
+                emit signalSendCommandNetTLS(QString(":POW %1")
+                    .arg(_lightSourceOpticalPower));
 
                 // 下发查询
                 emit signalSendCommandNetTLS(QString(":WAV:SWE:STAR?"));
                 emit signalSendCommandNetTLS(QString(":WAV:SWE:STOP?"));
                 emit signalSendCommandNetTLS(QString(":WAV:SWE:SPE?"));
+                emit signalSendCommandNetTLS(QString(":POW?"));
                 
 #if 0 // DAC 这里不做设置， 在启动时设置    
                 // // 下发设置参数:采样率MSps, 参考电压Volts, 参考时钟
@@ -790,18 +804,20 @@ void CommIO::fsm()
                 step = IDLE;
                 break;
             }
-            if (_check_timeout_time_recorder())
+            // 12S
+            if (_check_timeout_time_recorder(12000))
             {
                 qCritical() << "下发设置参数to net 超时";
                 qCritical() << "Q_TLS_START: " << checkQueryBits(Q_TLS_START);
                 qCritical() << "Q_TLS_STOP: " << checkQueryBits(Q_TLS_STOP);
                 qCritical() << "Q_TLS_SPEED: " << checkQueryBits(Q_TLS_SPEED);
+                qCritical() << "Q_TLS_POW: " << checkQueryBits(Q_TLS_POW);
                 startFlag = false;
                 step = IDLE;
                 break;
             }
 
-            if (checkQueryBits(Q_TLS_START | Q_TLS_STOP | Q_TLS_SPEED
+            if (checkQueryBits(Q_TLS_START | Q_TLS_STOP | Q_TLS_SPEED | Q_TLS_POW
                 /** | S_DAC_SAMPLINGRATE | S_DAC_REFVOL | S_DAC_TERMFREQ */))
             {
                 qDebug() << "下发命令让光源进行扫描触发";
@@ -820,7 +836,8 @@ void CommIO::fsm()
                 step = IDLE;
                 break;
             }
-            if (_check_timeout_time_recorder())
+            // 5S
+            if (_check_timeout_time_recorder(5000))
             {
                 qCritical() << "下发命令让光源进行扫描触发 超时";
                 startFlag = false;

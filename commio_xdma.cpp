@@ -182,9 +182,27 @@ void XDMAClient::doWork()
                 continue;
             }
 
-            void *buffer = mpi->getDataPtr();
+            char *buffer = (char*)mpi->getDataPtr();
+            int _bufferTotal = DMA_SIZE; // 读取长度
+            int _errCnt = 20; // 最大错误次数
 
-            ///@todo 没检查返回值？？
+            // xdma 驱动读
+            while (_bufferTotal > 0)
+            {
+                int _readSize = xdma_dev_read(x_handle, 0, buffer, _bufferTotal);
+                if (_readSize <= 0)
+                {
+                    if (--_errCnt <= 0)
+                    {
+                        qWarning() << "xdma 读取错误超过最大限制！";
+                        break;
+                    }
+                    QThread::msleep(10);
+                    continue;
+                }
+                _bufferTotal -= _readSize;
+                buffer += _readSize;
+            }
             xdma_dev_read(x_handle, 0, static_cast<char *>(buffer), DMA_SIZE);
 
             if (mcwf->getTotalSize(0) >= _totalSize)

@@ -16,6 +16,12 @@ public:
     explicit HalConfig(QWidget *parent = nullptr);
     ~HalConfig();
 
+    /// @brief 获取网络设备接口列表
+    static QStringList getNetInterfaces();
+
+signals:
+    // void signalResetAllSettings();
+
 private:
     Ui::HalConfig *ui;
     // void saveSetting();

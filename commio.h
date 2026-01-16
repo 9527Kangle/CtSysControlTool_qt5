@@ -44,7 +44,7 @@ private slots:
     void onErrorOccurred(QAbstractSocket::SocketError err);
 
 public slots:
-    void slotSendCommand(const QString& cmd, int msec, int readyReadMsec);
+    void slotSendCommand(const QString& cmd, int, int msec, int readyReadMsec);
 
 signals:
     void signalSendCmdResp(bool ok, const QString& resp);
@@ -85,6 +85,7 @@ class TLS_WavSweStarHandler;
 class TLS_WavSweStopHandler;
 class TLS_WavSweSpeHandler;
 class TLS_PowStatHandler;
+class TLS_PowHandler;
 class CommIO : public QObject
 {
     friend class TLS_IDNHandler;
@@ -93,6 +94,7 @@ class CommIO : public QObject
     friend class TLS_WavSweStopHandler;
     friend class TLS_WavSweSpeHandler;
     friend class TLS_PowStatHandler;
+    friend class TLS_PowHandler;
     Q_OBJECT
 public:
 
@@ -120,6 +122,7 @@ public:
         Q_TLS_START = 1 << 4,
         Q_TLS_STOP = 1 << 5,
         Q_TLS_SPEED = 1 << 6,
+        Q_TLS_POW = 1 << 7,     
         // S_DAC_SAMPLINGRATE = 1 << 7,
         // S_DAC_REFVOL = 1 << 8,
         // S_DAC_TERMFREQ = 1 << 9,
@@ -157,6 +160,7 @@ public:
     void stop();
     bool checkComm();
     void reconnect(
+        const QString& tlsNetIf, const QString& tlsIpLocal,
         const QString& tlsIp, uint tlsPort,
         /*const QString& dacIp, uint dacPort,*/
         const QString& opeCom, uint opeBaud,
@@ -209,7 +213,7 @@ private slots:
 
 signals:
     void signalSendCommandNetTLS(const QString& cmd, 
-        int delayMs = 500, int msec = 1000, int readyReadMsec = 3000);
+        int delayMs = 1050, int msec = 1000, int readyReadMsec = 3000);
     // void signalSendCommandNetDAC(const QString& cmd, int msec = 1000, int readyReadMsec = 3000);
     /// @brief 通信检查进度
     /// @param maskBits 参见Q_TLS_IDN | Q_DAC_IDN | Q_OPE_INFO | Q_ECA_INFO

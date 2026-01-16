@@ -15,7 +15,7 @@
 #include "commio.h"
 
 static void loadLanguage();
-static void initSettings();
+static void initSettings(bool force = false);
 
 int main(int argc, char *argv[])
 {
@@ -134,7 +134,7 @@ static void loadLanguage()
     }
 }
 
-static void initSettings()
+static void initSettings(bool force)
 {
     // 必须在 QSettings 实例创建之前设置
     QCoreApplication::setOrganizationName("DXL");
@@ -149,25 +149,22 @@ static void initSettings()
     QSettings settings;
     auto __setDefaultValue = [&](const QString &key, const QVariant &value)
     {
-        if (!settings.contains(key)) 
+        if (force || !settings.contains(key)) 
                 settings.setValue(key, value);
     };
     
-    __setDefaultValue("TLS_start_nm", 1300.f);
-    __setDefaultValue("TLS_stop_nm", 1350.f);
+    __setDefaultValue("TLS_start_nm", 1530.f);
+    __setDefaultValue("TLS_stop_nm", 1550.f);
     __setDefaultValue("TLS_speed_nm_s", 50.f);
-    __setDefaultValue("comm_net_ip_TLS", "127.0.0.1");
     // __setDefaultValue("comm_net_ip_DAC", "127.0.0.1");
     // __setDefaultValue("comm_net_ip_DAC", 9001);
-    __setDefaultValue("comm_net_port_TLS", 9001);
     __setDefaultValue("comm_com_OPE", "");
     __setDefaultValue("comm_com_ECA", "");
-    __setDefaultValue("comm_com_baut_OPE", 115200);
+    __setDefaultValue("comm_com_baut_OPE", 19200);
     __setDefaultValue("comm_com_baut_ECA", 115200);
     __setDefaultValue("measureDistance_m", 1.f);             // 测量距离
     __setDefaultValue("spatialAccuracy_index", 0);              // 空间精度索引
     __setDefaultValue("refractivity", 0);                       // 折射率
-    __setDefaultValue("lightSourceOpticalPower", 0);            // 光源光功率
     __setDefaultValue("measurementMode_index", 0);              // 测量模式索引
     __setDefaultValue("numberOfCyclesOfMeasurement", 1);        // 测量循环次数
     __setDefaultValue("cyclicMeasurementInterval_min", 1.f);    // 测量循环间隔
@@ -178,7 +175,45 @@ static void initSettings()
     __setDefaultValue("DAC_REFCLK", 1);                         // 参考时钟
     __setDefaultValue("DAC_TriggerMode", 1);                    // 触发模式
     // __setDefaultValue("", 1024);         // 采集尺寸MB
+    __setDefaultValue("comm_netIf_TLS", "");                    // LAN网口TLS
+    __setDefaultValue("comm_net_ipLocal_TLS", "192.168.1.222");
+    __setDefaultValue("comm_net_ip_TLS", "192.168.1.122");
+    __setDefaultValue("comm_net_port_TLS", 5001);
+    __setDefaultValue("lightSourceOpticalPower", 10.f);         // 光源光功率(0~15dBm)
 
+}
+
+void initSettingsForce()
+{
+    initSettings(true);
+
+}
+
+void mainRestartApplication()
+{
+    // 获取当前应用程序的可执行文件路径
+    QString applicationPath = QCoreApplication::applicationFilePath();
+    
+    // TODO 准备参数（如果有的话，通常是空的）
+    QStringList arguments; 
+
+    // 启动新实例（Start Detached）
+    // QProcess::startDetached 会启动一个新的独立进程，然后立即返回。
+    // 这保证了当前进程可以安全退出而不影响新进程。
+    if (QProcess::startDetached(applicationPath, arguments)) 
+    {
+        qDebug() << "Successfully started new application instance.";
+    } 
+    else 
+    {
+        qDebug() << "ERROR: Failed to start new application instance!";
+    }
+
+    // QThread::msleep(100);
+
+    // 退出当前应用程序实例
+    // Qt 事件循环会立即停止，程序关闭。
+    QCoreApplication::quit();
 }
 
 

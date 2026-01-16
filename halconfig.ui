@@ -6,7 +6,7 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>1131</width>
+    <width>1132</width>
     <height>853</height>
    </rect>
   </property>
@@ -62,8 +62,12 @@
          <string>Tunable light source</string>
         </property>
         <layout class="QGridLayout" name="gridLayout_3">
-         <item row="0" column="4">
-          <widget class="QLineEdit" name="lineEdit_8"/>
+         <item row="0" column="1">
+          <widget class="QLineEdit" name="lineEdit">
+           <property name="text">
+            <string>127.0.0.1</string>
+           </property>
+          </widget>
          </item>
          <item row="0" column="0">
           <widget class="QLabel" name="label">
@@ -72,6 +76,19 @@
            </property>
           </widget>
          </item>
+         <item row="1" column="4">
+          <widget class="QComboBox" name="comboBox_5"/>
+         </item>
+         <item row="1" column="3">
+          <widget class="QLabel" name="label_4">
+           <property name="text">
+            <string>LAN</string>
+           </property>
+          </widget>
+         </item>
+         <item row="0" column="4">
+          <widget class="QLineEdit" name="lineEdit_8"/>
+         </item>
          <item row="0" column="3">
           <widget class="QLabel" name="label_18">
            <property name="text">
@@ -79,10 +96,17 @@
            </property>
           </widget>
          </item>
-         <item row="0" column="1">
-          <widget class="QLineEdit" name="lineEdit">
+         <item row="1" column="1">
+          <widget class="QLineEdit" name="lineEdit_4">
            <property name="text">
             <string>127.0.0.1</string>
+           </property>
+          </widget>
+         </item>
+         <item row="1" column="0">
+          <widget class="QLabel" name="label_2">
+           <property name="text">
+            <string>ip(Local)</string>
            </property>
           </widget>
          </item>
@@ -171,14 +195,17 @@
           </widget>
          </item>
          <item>
-          <widget class="QProgressBar" name="progressBar">
-           <property name="value">
-            <number>24</number>
+          <widget class="QPushButton" name="pushButton_2">
+           <property name="text">
+            <string>RESET All Settings</string>
            </property>
           </widget>
          </item>
          <item>
           <spacer name="horizontalSpacer">
+           <property name="orientation">
+            <enum>Qt::Vertical</enum>
+           </property>
            <property name="sizeHint" stdset="0">
             <size>
              <width>40</width>
@@ -447,6 +474,9 @@
          </item>
          <item>
           <spacer name="horizontalSpacer_3">
+           <property name="orientation">
+            <enum>Qt::Vertical</enum>
+           </property>
            <property name="sizeHint" stdset="0">
             <size>
              <width>40</width>
@@ -480,6 +510,9 @@
          </item>
          <item>
           <spacer name="horizontalSpacer_2">
+           <property name="orientation">
+            <enum>Qt::Vertical</enum>
+           </property>
            <property name="sizeHint" stdset="0">
             <size>
              <width>40</width>
@@ -578,6 +611,9 @@
    </item>
    <item>
     <spacer name="verticalSpacer">
+     <property name="orientation">
+      <enum>Qt::Vertical</enum>
+     </property>
      <property name="sizeHint" stdset="0">
       <size>
        <width>20</width>

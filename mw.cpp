@@ -169,27 +169,29 @@ void MW::on_actionEnglish_triggered()
 
 void MW::restartApplication()
 {
-    // 获取当前应用程序的可执行文件路径
-    QString applicationPath = QCoreApplication::applicationFilePath();
+    extern void mainRestartApplication();
+    mainRestartApplication();
+    // // 获取当前应用程序的可执行文件路径
+    // QString applicationPath = QCoreApplication::applicationFilePath();
     
-    // TODO 准备参数（如果有的话，通常是空的）
-    QStringList arguments; 
+    // // TODO 准备参数（如果有的话，通常是空的）
+    // QStringList arguments; 
 
-    // 启动新实例（Start Detached）
-    // QProcess::startDetached 会启动一个新的独立进程，然后立即返回。
-    // 这保证了当前进程可以安全退出而不影响新进程。
-    if (QProcess::startDetached(applicationPath, arguments)) 
-    {
-        qDebug() << "Successfully started new application instance.";
-    } 
-    else 
-    {
-        qDebug() << "ERROR: Failed to start new application instance!";
-    }
+    // // 启动新实例（Start Detached）
+    // // QProcess::startDetached 会启动一个新的独立进程，然后立即返回。
+    // // 这保证了当前进程可以安全退出而不影响新进程。
+    // if (QProcess::startDetached(applicationPath, arguments)) 
+    // {
+    //     qDebug() << "Successfully started new application instance.";
+    // } 
+    // else 
+    // {
+    //     qDebug() << "ERROR: Failed to start new application instance!";
+    // }
 
-    // QThread::msleep(100);
+    // // QThread::msleep(100);
 
-    // 退出当前应用程序实例
-    // Qt 事件循环会立即停止，程序关闭。
-    QCoreApplication::quit();
+    // // 退出当前应用程序实例
+    // // Qt 事件循环会立即停止，程序关闭。
+    // QCoreApplication::quit();
 }

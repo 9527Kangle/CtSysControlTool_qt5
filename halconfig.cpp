@@ -3,6 +3,10 @@
 #include "commio.h"
 #include <QSettings>
 #include <regex>
+#include <QNetworkInterface>
+#include <QMessageBox>
+
+extern void initSettingsForce();
 
 HalConfig::HalConfig(QWidget *parent)
     : QWidget(parent)
@@ -77,7 +81,6 @@ HalConfig::HalConfig(QWidget *parent)
     ui->lineEdit_11->setText(QString("%1").arg(comm_com_baut_ECA));
 
     // IP改变
-
     connect(ui->lineEdit, &QLineEdit::textChanged, this, [&](const QString &text){
         static const std::regex IP_REGEX(R"(^(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$)");
         std::smatch match;
@@ -200,7 +203,7 @@ HalConfig::HalConfig(QWidget *parent)
         _commio_reconnect();
     });
 
-    _commio_reconnect();
+    
 
     // 可调谐光源
     double TLS_start_nm = settings.value("TLS_start_nm", 1300.f).toDouble();
@@ -248,13 +251,70 @@ HalConfig::HalConfig(QWidget *parent)
         settings.setValue("TLS_speed_nm_s", _val);
     });
 
+    // 网口加载
+    QString comm_netIf_TLS = settings.value("comm_netIf_TLS", "").toString();
+    QStringList _nil = getNetInterfaces();
+    ui->comboBox_5->addItems(_nil);
+    if (!_nil.contains(comm_netIf_TLS))
+    {
+        comm_netIf_TLS = "";
+    }
+    for (int i = 0; i < _nil.size(); ++i)
+    {
+        auto& _ = _nil[i];
+        if (_ == comm_netIf_TLS)
+        {
+            ui->comboBox_5->setCurrentIndex(i);
+            break;
+        }
+    }
+    connect(ui->comboBox_5, &QComboBox::currentTextChanged, this, [&](const QString &text)
+    {
+        QSettings settings;
+        settings.setValue("comm_netIf_TLS", text);
+        _commio_reconnect();
+    });
+
+    // 本地IP加载
+    QString comm_net_ipLocal_TLS = settings.value("comm_net_ipLocal_TLS", "").toString();
+    ui->lineEdit_4->setText(comm_net_ipLocal_TLS);
+    connect(ui->lineEdit_4, &QLineEdit::textChanged, this, [&](const QString &text){
+        static const std::regex IP_REGEX(R"(^(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$)");
+        std::smatch match;
+        std::string _stdNewAddr = text.toStdString();
+        if (!std::regex_match(_stdNewAddr, match, IP_REGEX))
+        {
+            return;
+        }
+        // saveSetting();
+        QSettings settings;
+        settings.setValue("comm_net_ipLocal_TLS", text);
+        _commio_reconnect();
+    });
+
+    _commio_reconnect();
+
+    // 恢复默认设置
+    connect(ui->pushButton_2, &QPushButton::clicked, this, [&](bool)
+    {
+        if (QMessageBox::StandardButton::Yes == \
+            QMessageBox::warning(this, ui->pushButton_2->text(), tr("Are you ensure?"), 
+            QMessageBox::StandardButton::Yes, QMessageBox::StandardButton::No))
+        {
+            // emit signalResetAllSettings();
+            initSettingsForce();
+            extern void mainRestartApplication();
+            mainRestartApplication();
+        }
+    });
+
     // 通信测试进度
     _setGroupBoxColor(ui->groupBox_5, "white");
     _setGroupBoxColor(ui->groupBox_6, "white");
     _setGroupBoxColor(ui->groupBox_7, "white");
     _setGroupBoxColor(ui->groupBox_8, "white");
-    ui->progressBar->setRange(0, 100);
-    ui->progressBar->setValue(0);
+    // ui->progressBar->setRange(0, 100);
+    // ui->progressBar->setValue(0);
     connect(CommIO::INST(), &CommIO::signalCheckCommRate, this, 
     [&](quint64 maskBits, bool end){
         int _rate = 0;
@@ -298,7 +358,7 @@ HalConfig::HalConfig(QWidget *parent)
             _setGroupBoxColor(ui->groupBox_8, "red");
         }
 
-        ui->progressBar->setValue(_rate);
+        // ui->progressBar->setValue(_rate);
 
         if (end)
         {
@@ -311,14 +371,14 @@ HalConfig::HalConfig(QWidget *parent)
         _setGroupBoxColor(ui->groupBox_6, "white");
         _setGroupBoxColor(ui->groupBox_7, "white");
         _setGroupBoxColor(ui->groupBox_8, "white");
-        ui->progressBar->setValue(0);
+        // ui->progressBar->setValue(0);
         if (CommIO::INST()->checkComm())
         {
             ui->pushButton->setDisabled(true);
         }
     });
 
-    ui->progressBar->hide();
+    // ui->progressBar->hide();
     // ui->pushButton->hide();
 
     //------- 数据采集卡 -------
@@ -480,7 +540,7 @@ void HalConfig::_commio_reconnect()
 {
     if (ui->comboBox_6->currentText().contains(":") && 
         ui->comboBox_4->currentText().contains(":")) {
-        CommIO::INST()->reconnect(
+        CommIO::INST()->reconnect(ui->comboBox_5->currentText(), ui->lineEdit_4->text(),
             ui->lineEdit->text(), ui->lineEdit_8->text().toUInt(),
             /*ui->lineEdit_10->text(), ui->lineEdit_9->text().toUInt(),*/
             ui->comboBox_6->currentText().split(':')[0], ui->lineEdit_3->text().toUInt(),
@@ -496,6 +556,33 @@ void HalConfig::_commio_reconnect()
         //     ui->pushButton->setDisabled(true);
         // }
     }
+}
+
+QStringList HalConfig::getNetInterfaces()
+{
+    QStringList list;
+    // 获取系统中所有的网络接口列表
+    QList<QNetworkInterface> interfaces = QNetworkInterface::allInterfaces();
+
+    foreach (const QNetworkInterface &interface, interfaces) {
+        // 过滤掉无效或未运行的接口（可选）
+        // if (!interface.isValid()) continue;
+
+        qDebug() << "[Interface:" << interface.name() << "]";         // 接口名 (如 eth0)
+        qDebug() << "\tDisplay Name:" << interface.humanReadableName(); // 显示名称
+        qDebug() << "\tHardware Address:" << interface.hardwareAddress(); // MAC 地址
+
+        // 获取该接口下挂载的所有 IP 地址项
+        // QList<QNetworkAddressEntry> entries = interface.addressEntries();
+        // foreach (const QNetworkAddressEntry &entry, entries) {
+        //     qDebug() << "  IP Address:" << entry.ip().toString();
+        //     qDebug() << "  Netmask:   " << entry.netmask().toString();
+        //     qDebug() << "  Broadcast: " << entry.broadcast().toString();
+        // }
+        list << interface.name();
+    }
+
+    return list;
 }
 
 // void HalConfig::saveSetting()
