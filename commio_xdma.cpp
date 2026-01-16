@@ -182,6 +182,7 @@ void XDMAClient::doWork()
                 continue;
             }
 
+            void *bufferSrc = mpi->getDataPtr();
             char *buffer = (char*)mpi->getDataPtr();
             int _bufferTotal = DMA_SIZE; // 读取长度
             int _errCnt = 20; // 最大错误次数
@@ -214,7 +215,7 @@ void XDMAClient::doWork()
             }
             else
             {
-                mcwf->write(buffer, DMA_SIZE);
+                mcwf->write(bufferSrc, DMA_SIZE);
             }
 
             // 内存池释放
