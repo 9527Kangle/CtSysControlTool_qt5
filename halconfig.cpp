@@ -271,12 +271,21 @@ HalConfig::HalConfig(QWidget *parent)
     //         break;
     //     }
     // }
-    // connect(ui->comboBox_5, &QComboBox::currentTextChanged, this, [&](const QString &text)
-    // {
-    //     QSettings settings;
-    //     settings.setValue("comm_netIf_TLS", text);
-    //     _commio_reconnect();
-    // });
+    connect(ui->comboBox_5, &QComboBox::currentTextChanged, this, [&](const QString &text)
+    {
+        if (ui->comboBox_5->currentIndex() == 0)
+            return ;
+        if (QMessageBox::StandardButton::Cancel == QMessageBox::warning(this, "切换LAN接口警告", "请不要选择其它网卡！\n否则将导致该网卡不可上网！", 
+            QMessageBox::StandardButton::Yes, QMessageBox::StandardButton::Cancel))
+        {
+            qDebug() << "取消选择";
+            ui->comboBox_5->setCurrentIndex(0);
+            return ;
+        }
+        // QSettings settings;
+        // settings.setValue("comm_netIf_TLS", text);
+        _commio_reconnect();
+    });
 
     // 本地IP加载
     QString comm_net_ipLocal_TLS = settings.value("comm_net_ipLocal_TLS", "").toString();
