@@ -203,7 +203,7 @@ void XDMAClient::doWork()
                 _bufferTotal -= _readSize;
                 buffer += _readSize;
             }
-            xdma_dev_read(x_handle, 0, static_cast<char *>(buffer), DMA_SIZE);
+            // xdma_dev_read(x_handle, 0, static_cast<char *>(buffer), DMA_SIZE);
 
             if (mcwf->getTotalSize(0) >= _totalSize)
             {
