@@ -2,7 +2,7 @@
 ROOTDIR=$(dirname $(readlink -f $0))
 # 1. 定义驱动路径和驱动名称
 DRIVER_NAME="xdma"
-DRIVER_PATH=$ROOTDIR/libxdma_lib.so
+DRIVER_PATH=$ROOTDIR/xdma.ko
 
 echo "正在检查驱动 $DRIVER_NAME 状态..."
 

@@ -11,6 +11,8 @@
 // #include <QQuickWindow>
 #include <QProcess>
 #include <QQuickStyle>
+#include <QMessageBox>
+#include <QApplication>
 // #include <unistd.h>
 #include "commio.h"
 
@@ -19,6 +21,8 @@ static void initSettings(bool force = false);
 
 int main(int argc, char *argv[])
 {
+    MainApp a(argc, argv);
+
     // 加载驱动xdma
     bool _insmodOk = false;
     QString scriptPath = QApplication::applicationDirPath() + "/xdma_insmod.sh";
@@ -32,7 +36,7 @@ int main(int argc, char *argv[])
     // QQuickWindow::setGraphicsApi(QSGRendererInterface::Software);
 
     // QApplication a(argc, argv);
-    MainApp a(argc, argv);
+
 
     // 设置为 Fusion 风格
     QQuickStyle::setStyle("Fusion");

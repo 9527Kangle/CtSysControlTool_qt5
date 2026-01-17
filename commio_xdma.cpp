@@ -196,7 +196,7 @@ void XDMAClient::doWork()
             int _errCnt = 5; // 最大错误次数
 
             // xdma 驱动读
-            while (_bufferTotal > 0)
+            while (_bufferTotal > 0 && !xdma_stopflag.loadAcquire())
             {
                 int _readSize = xdma_dev_read(x_handle, 0, buffer, _bufferTotal);
                 qDebug() << _readSize;

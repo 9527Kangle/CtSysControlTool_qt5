@@ -186,6 +186,7 @@ void ScpiClient::slotSendCommand(const QString& cmd, int delayMs, int msec, int 
     // 如果命令是查询 (*IDN?), 则等待响应
     if (cmd.endsWith('?'))
     {
+        QThread::msleep(500);
         if (!tcpSocket->waitForReadyRead(readyReadMsec))
         {
             qCritical() << "等待ready read失败";
@@ -701,7 +702,7 @@ void CommIO::fsm()
                     break;
                 }
             }
-            if (_check_timeout_time_recorder(3000))
+            if (_check_timeout_time_recorder(6000))
             {
                 qCritical() << "下发查询IDN, 验证通讯 超时";
                 startFlag = false;
@@ -814,7 +815,7 @@ void CommIO::fsm()
                 break;
             }
             // 12S
-            if (_check_timeout_time_recorder(12000))
+            if (_check_timeout_time_recorder(20000))
             {
                 qCritical() << "下发设置参数to net 超时";
                 qCritical() << "Q_TLS_START: " << checkQueryBits(Q_TLS_START);
@@ -829,6 +830,26 @@ void CommIO::fsm()
             if (checkQueryBits(Q_TLS_START | Q_TLS_STOP | Q_TLS_SPEED | Q_TLS_POW
                 /** | S_DAC_SAMPLINGRATE | S_DAC_REFVOL | S_DAC_TERMFREQ */))
             {
+                qDebug() << "让采集卡进入采集模式";
+                QSettings settings;
+                int DAC_REFVOL = settings.value("DAC_REFVOL").toInt();
+                int DAC_SampleFreq = settings.value("DAC_SampleFreq").toInt();
+                int DAC_REFCLK = settings.value("DAC_REFCLK").toInt();
+                int DAC_TriggerMode = settings.value("DAC_TriggerMode").toInt();
+
+                if (!DACCli->start(static_cast<XDMAClient::RefVoltage>(DAC_REFVOL),
+                              static_cast<XDMAClient::SampleFreq>(DAC_SampleFreq),
+                              static_cast<XDMAClient::TriggerMode>(DAC_TriggerMode),
+                              static_cast<XDMAClient::RefClock>(DAC_REFCLK)))
+                {
+                    qCritical() << "让采集卡进入采集模式 失败";
+                    startFlag = false;
+                    step = IDLE;
+                    break;
+                }
+                // Ensure DAC Ready.
+                QThread::msleep(1000);
+
                 qDebug() << "下发命令让光源进行扫描触发";
                 clearQueryBits(Q_TLS_PWR_START, 1);
                 emit signalSendCommandNetTLS(QString(":POW:STAT 1"));
@@ -857,23 +878,23 @@ void CommIO::fsm()
             if (checkQueryBits(Q_TLS_PWR_START
                 /**TODO | xxx */))
             {
-                qDebug() << "让采集卡进入采集模式";
-                QSettings settings;
-                int DAC_REFVOL = settings.value("DAC_REFVOL").toInt();
-                int DAC_SampleFreq = settings.value("DAC_SampleFreq").toInt();
-                int DAC_REFCLK = settings.value("DAC_REFCLK").toInt();
-                int DAC_TriggerMode = settings.value("DAC_TriggerMode").toInt();
+//                qDebug() << "让采集卡进入采集模式";
+//                QSettings settings;
+//                int DAC_REFVOL = settings.value("DAC_REFVOL").toInt();
+//                int DAC_SampleFreq = settings.value("DAC_SampleFreq").toInt();
+//                int DAC_REFCLK = settings.value("DAC_REFCLK").toInt();
+//                int DAC_TriggerMode = settings.value("DAC_TriggerMode").toInt();
 
-                if (!DACCli->start(static_cast<XDMAClient::RefVoltage>(DAC_REFVOL),
-                              static_cast<XDMAClient::SampleFreq>(DAC_SampleFreq),
-                              static_cast<XDMAClient::TriggerMode>(DAC_TriggerMode),
-                              static_cast<XDMAClient::RefClock>(DAC_REFCLK)))
-                {
-                    qCritical() << "让采集卡进入采集模式 失败";
-                    startFlag = false;
-                    step = IDLE;
-                    break;
-                }
+//                if (!DACCli->start(static_cast<XDMAClient::RefVoltage>(DAC_REFVOL),
+//                              static_cast<XDMAClient::SampleFreq>(DAC_SampleFreq),
+//                              static_cast<XDMAClient::TriggerMode>(DAC_TriggerMode),
+//                              static_cast<XDMAClient::RefClock>(DAC_REFCLK)))
+//                {
+//                    qCritical() << "让采集卡进入采集模式 失败";
+//                    startFlag = false;
+//                    step = IDLE;
+//                    break;
+//                }
                 
                 // 进入数据处理
                 step = DATAHANDLE_XFER;
