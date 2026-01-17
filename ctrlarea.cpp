@@ -55,6 +55,12 @@ CtrlArea::~CtrlArea()
     delete ui;
 }
 
+void CtrlArea::setCaluSize(double size)
+{
+    quint64 _mb = size / MB;
+    ui->lineEdit_9->setText(QString("%1").arg(_mb));
+}
+
 void CtrlArea::loadSettings()
 {
     QSettings settings;

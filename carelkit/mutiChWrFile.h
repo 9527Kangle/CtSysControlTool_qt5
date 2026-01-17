@@ -29,9 +29,11 @@ public:
     bool write(const QByteArray& data, qint64 chReloc = -1);
     bool write(const void *data, quint64 size, qint64 chReloc = -1);
     void reset();
+    bool resetCheck();
     quint64 getTotalSize(quint64 channelIndex);
     static QByteArray generateRandomBytes(int length);
     void testTruncFinal(quint64 channelIndex, quint64 size);
+    QString testGetFileFullPathFinal(quint64 channelIndex = 5);
 
 private:
     static QVector<MemPoolBlock*> memPoolAvailble;

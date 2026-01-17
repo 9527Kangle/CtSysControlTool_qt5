@@ -180,6 +180,7 @@ static void initSettings(bool force)
     __setDefaultValue("comm_net_ip_TLS", "192.168.1.122");
     __setDefaultValue("comm_net_port_TLS", 5001);
     __setDefaultValue("lightSourceOpticalPower", 10.f);         // 光源光功率(0~15dBm)
+    __setDefaultValue("autoSplitting", true);                   // 自动拆分
 
 }
 

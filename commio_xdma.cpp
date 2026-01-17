@@ -133,6 +133,7 @@ bool XDMAClient::start(
 bool XDMAClient::stop()
 {
     xdma_stopflag.storeRelease(true);
+    splitStopFlag = true;
 
     ///@todo 等待相关线程处理结束
     quint64 _timeout = 500;
@@ -160,6 +161,8 @@ void XDMAClient::doWork()
     while (1)
     {
         QMutexLocker _(&mtx);
+        bool _reset = false;
+        QString _fileFullName;
 
         // 等待开始
         qInfo() << "等待开始采集..";
@@ -169,6 +172,9 @@ void XDMAClient::doWork()
         QSettings settings;
         quint64 _totalSize = settings.value("DAC_AcquisitionSize").toUInt();
         _totalSize *= MB;
+
+        // 获取拆分使能
+        bool autoSplitting = settings.value("autoSplitting").toBool();
 
         qInfo() << "开始采集！目标尺寸 " << _totalSize << " MB";
 
@@ -185,7 +191,7 @@ void XDMAClient::doWork()
             void *bufferSrc = mpi->getDataPtr();
             char *buffer = (char*)mpi->getDataPtr();
             int _bufferTotal = DMA_SIZE; // 读取长度
-            int _errCnt = 20; // 最大错误次数
+            int _errCnt = 8; // 最大错误次数
 
             // xdma 驱动读
             while (_bufferTotal > 0)
@@ -193,6 +199,7 @@ void XDMAClient::doWork()
                 int _readSize = xdma_dev_read(x_handle, 0, buffer, _bufferTotal);
                 if (_readSize <= 0)
                 {
+                    qDebug() << "retry.xdma_dev_read";
                     if (--_errCnt <= 0)
                     {
                         qWarning() << "xdma 读取错误超过最大限制！";
@@ -211,7 +218,21 @@ void XDMAClient::doWork()
                 mcwf->testTruncFinal(0, _totalSize);
                 qInfo() << "采集尺寸到达 " << (_totalSize / MB) << " MB";
                 emit signalAcquisitionSizeFull(_totalSize);
-                QThread::msleep(10);
+                // 等待reset结束，自动停止
+                if (!_reset)
+                {
+                    _reset = true;
+                    _fileFullName = mcwf->testGetFileFullPathFinal();
+                    mcwf->reset();
+                }
+                if (mcwf->resetCheck())
+                {
+                    xdma_stopflag.storeRelease(true);
+                }
+                else
+                {
+                    QThread::msleep(100);
+                }
             }
             else
             {
@@ -226,9 +247,101 @@ void XDMAClient::doWork()
         // STOP.
         xdma_dev_reg_write(x_handle, 0x00, 0);
 
-        // TODO ...
+        // 拆分(16bits)
+        if (autoSplitting)
+        {
+            qInfo() << "数据拆分开始";
+            splitStopFlag = false;
+            if (!channel6split(_fileFullName))
+            {
+                qWarning() << "拆分出错！";
+            }
+            qInfo() << "数据拆分完成";
+        }
 
+        emit signalSplittingComplete();
+
+        // TODO ...
         qInfo() << "当前状态不是ST_RUNNING!";
         xdma_stopflag.storeRelease(false);
     }
+}
+
+bool XDMAClient::channel6split(const QString& sourcePath)
+{
+    QFile srcFile(sourcePath);
+    if (!srcFile.open(QIODevice::ReadOnly)) {
+        qDebug() << "无法打开源文件";
+        return false; 
+    }
+
+    const int channelCount = 6;
+    const int bytesPerSample = 2; // 16 bits
+    const int frameSize = channelCount * bytesPerSample; // 12 bytes
+    
+    // 性能参数调整：缓冲区大小
+    // 每次从硬盘读取 1MB 的原始数据块（必须是 frameSize 的整数倍）
+    const int readBufferSize = 1024 * 1200; 
+    // 每个通道在内存中积攒 512KB 后再写入硬盘
+    const int writeBufferThreshold = 512 * 1024; 
+
+    // 1. 初始化输出文件和对应的内存缓冲区
+    QVector<QFile*> destFiles;
+    QVector<QByteArray> writeBuffers(channelCount);
+    
+    for (int i = 0; i < channelCount; ++i) {
+        QFile *file = new QFile(QString("%1.split%2").arg(sourcePath).arg(i + 1));
+        if (!file->open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+            qDebug() << "创建文件失败";
+            return false; 
+        }
+        destFiles.append(file);
+        // 预分配缓冲区空间，减少频繁分配内存的开销
+        writeBuffers[i].reserve(writeBufferThreshold + 1024);
+    }
+
+    // 2. 主循环：分块读取
+    while (!srcFile.atEnd() && !splitStopFlag) {
+        
+        QByteArray rawBlock = srcFile.read(readBufferSize);
+        if (rawBlock.isEmpty()) break;
+
+        int totalFrames = rawBlock.size() / frameSize;
+        const char* rawPtr = rawBlock.constData();
+
+        // 3. 内存内分发：将读取的大块数据分发到各个通道缓冲区
+        for (int f = 0; f < totalFrames; ++f) {
+            const char* framePtr = rawPtr + (f * frameSize);
+            for (int i = 0; i < channelCount; ++i) {
+                // 将 2 字节数据直接放入对应的通道缓冲区
+                writeBuffers[i].append(framePtr + (i * bytesPerSample), bytesPerSample);
+            }
+        }
+
+        // 4. 检查缓冲区：如果某个通道积攒够了，执行一次性写入
+        for (int i = 0; i < channelCount; ++i) {
+            if (writeBuffers[i].size() >= writeBufferThreshold) {
+                destFiles[i]->write(writeBuffers[i]);
+                writeBuffers[i].clear(); // 清空缓冲区，等待下次积攒
+            }
+        }
+    }
+
+    if (splitStopFlag)
+    {
+        qWarning() << "中断拆分!";
+    }
+
+    // 5. 最后处理：将缓冲区残留的数据写入
+    for (int i = 0; i < channelCount; ++i) {
+        if (!splitStopFlag && !writeBuffers[i].isEmpty()) {
+            destFiles[i]->write(writeBuffers[i]);
+        }
+        destFiles[i]->close();
+        delete destFiles[i];
+    }
+    srcFile.close();
+    qDebug() << "大数据拆分结束！";
+    splitStopFlag = false;
+    return true;
 }

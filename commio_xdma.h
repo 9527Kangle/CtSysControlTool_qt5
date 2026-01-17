@@ -75,6 +75,10 @@ private:
 
     void doWork();
 
+    bool splitStopFlag{false};
+    bool channel6split(const QString& sourcePath);
+
 signals:
     void signalAcquisitionSizeFull(quint64 totalMb);
+    void signalSplittingComplete();
 };

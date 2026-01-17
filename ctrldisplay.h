@@ -14,6 +14,7 @@ class CtrlDisplay : public QWidget
     Q_OBJECT
 public:
     explicit CtrlDisplay(QWidget *parent = nullptr);
+    void setCaluSize(double size);
 
 private:
     CtrlArea *ctrlArea;

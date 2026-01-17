@@ -21,12 +21,15 @@ public:
 
 signals:
     // void signalResetAllSettings();
+    void signalCaluSize(double size);
 
 private:
     Ui::HalConfig *ui;
     // void saveSetting();
     void _commio_reconnect();
     void _setGroupBoxColor(QGroupBox* box, QString colorName);
+    // 计算:(起始 - 终止) / 扫描速度 * 采样频率
+    void caluSize();
 };
 
 #endif // HALCONFIG_H

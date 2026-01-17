@@ -14,6 +14,7 @@ class CtrlArea : public QWidget
 public:
     explicit CtrlArea(QWidget *parent = nullptr);
     ~CtrlArea();
+    void setCaluSize(double size);
 
 private:
     Ui::CtrlArea *ui;
@@ -24,6 +25,7 @@ private slots:
     void saveSettings();
     void selectSavePath();
     void btnStartClicked(bool checked);
+    
 
 signals:
     void signal_btnStartClicked(bool checked);

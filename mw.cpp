@@ -86,6 +86,12 @@ MW::MW(QWidget *parent)
     {
         ui->statusbar->showMessage(QString("第 %1 组循环 %2").arg(curCycle).arg(CommIO::StepToString(newStep)));
     });
+
+    // 计算采集尺寸
+    connect(configuration, &Configuration::signalCaluSize, this, [&](double size)
+    {
+        ctrlDisplay->setCaluSize(size);
+    });
 }
 
 
