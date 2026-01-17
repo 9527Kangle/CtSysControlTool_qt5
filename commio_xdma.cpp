@@ -3,6 +3,8 @@
 #include <QDateTime>
 #include <QDir>
 #include <QDebug>
+#include <QMessageBox>
+
 
 XDMAClient::XDMAClient() : QObject{nullptr}
 {
@@ -176,7 +178,7 @@ void XDMAClient::doWork()
         // 获取拆分使能
         bool autoSplitting = settings.value("autoSplitting").toBool();
 
-        qInfo() << "开始采集！目标尺寸 " << _totalSize << " MB";
+        qInfo() << "开始采集！目标尺寸 " << (_totalSize/MB) << " MB";
 
         while (!xdma_stopflag.loadAcquire())
         {
@@ -191,18 +193,22 @@ void XDMAClient::doWork()
             void *bufferSrc = mpi->getDataPtr();
             char *buffer = (char*)mpi->getDataPtr();
             int _bufferTotal = DMA_SIZE; // 读取长度
-            int _errCnt = 8; // 最大错误次数
+            int _errCnt = 5; // 最大错误次数
 
             // xdma 驱动读
             while (_bufferTotal > 0)
             {
                 int _readSize = xdma_dev_read(x_handle, 0, buffer, _bufferTotal);
+                qDebug() << _readSize;
                 if (_readSize <= 0)
                 {
                     qDebug() << "retry.xdma_dev_read";
                     if (--_errCnt <= 0)
                     {
                         qWarning() << "xdma 读取错误超过最大限制！";
+//                        QMessageBox::warning(this, tr("warning"), tr("xdma read error too much times"), QMessageBox::Ok);
+                        xdma_stopflag.storeRelease(true);
+                        autoSplitting = false;
                         break;
                     }
                     QThread::msleep(10);
@@ -212,9 +218,10 @@ void XDMAClient::doWork()
                 buffer += _readSize;
             }
             // xdma_dev_read(x_handle, 0, static_cast<char *>(buffer), DMA_SIZE);
-            qInfo() << "采集尺寸到达 " << (_totalSize / MB) << " MB";
+            quint64 _curSize = mcwf->getTotalSize(0);
+            qInfo() << "采集尺寸到达 " << (_curSize / MB) << " MB";
 
-            if (mcwf->getTotalSize(0) >= _totalSize)
+            if (_curSize >= _totalSize)
             {
                 mcwf->testTruncFinal(0, _totalSize);
                 
