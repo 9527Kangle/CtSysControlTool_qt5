@@ -33,7 +33,7 @@ public:
     quint64 getTotalSize(quint64 channelIndex);
     static QByteArray generateRandomBytes(int length);
     void testTruncFinal(quint64 channelIndex, quint64 size);
-    QString testGetFileFullPathFinal(quint64 channelIndex = 5);
+    QString testGetFileFullPathFinal(quint64 channelIndex = 0);
 
 private:
     static QVector<MemPoolBlock*> memPoolAvailble;

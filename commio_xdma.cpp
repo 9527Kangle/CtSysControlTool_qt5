@@ -171,7 +171,7 @@ void XDMAClient::doWork()
         // 获取采集尺寸设置
         QSettings settings;
         quint64 _totalSize = settings.value("DAC_AcquisitionSize").toUInt();
-        _totalSize *= MB;
+        // _totalSize *= MB;
 
         // 获取拆分使能
         bool autoSplitting = settings.value("autoSplitting").toBool();
@@ -212,11 +212,12 @@ void XDMAClient::doWork()
                 buffer += _readSize;
             }
             // xdma_dev_read(x_handle, 0, static_cast<char *>(buffer), DMA_SIZE);
+            qInfo() << "采集尺寸到达 " << (_totalSize / MB) << " MB";
 
             if (mcwf->getTotalSize(0) >= _totalSize)
             {
                 mcwf->testTruncFinal(0, _totalSize);
-                qInfo() << "采集尺寸到达 " << (_totalSize / MB) << " MB";
+                
                 emit signalAcquisitionSizeFull(_totalSize);
                 // 等待reset结束，自动停止
                 if (!_reset)
