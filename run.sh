@@ -2,10 +2,8 @@
 ROOTDIR=$(dirname $(readlink -f $0))
 
 export PATH=$ROOTDIR:$PATH
+export LD_LIBRARY_PATH=$ROOTDIR/lib:$LD_LIBRARY_PATH
 
-pushd $ROOTDIR
+pkexec env DISPLAY=$DISPLAY XAUTHORITY=$XAUTHORITY LD_LIBRARY_PATH=$ROOTDIR/lib QT_PLUGIN_PATH=$ROOTDIR/plugins $ROOTDIR/AppRun
 
-sudo ./AppRun
-
-popd
 

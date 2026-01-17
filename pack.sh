@@ -22,7 +22,7 @@ cp -f $ROOTDIR/xdma/xdma_insmod.sh $RELEASE_DIR/
 cp -f $ROOTDIR/CtSysControlTool_qt5.desktop $RELEASE_DIR/
 cp -f $ROOTDIR/CtSysControlTool_qt5.desktop $RELEASE_DIR/
 cp -f $ROOTDIR/run.sh $RELEASE_DIR/
-#cp -f $ROOTDIR/CtSysControlTool_qt5.desktop /usr/share/applications/
+cp -f $ROOTDIR/CtSysControlTool_run.desktop /usr/share/applications/
 
 chmod 0777 $RELEASE_DIR/*
 

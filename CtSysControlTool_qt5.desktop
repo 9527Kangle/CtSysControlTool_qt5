@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=CtSysControlTool_qt5(root)
-Exec=pkexec AppRun
+Exec=CtSysControlTool_qt5
 Icon=CtSysControlTool_qt5
 Comment=nothine
 Categories=Utility;

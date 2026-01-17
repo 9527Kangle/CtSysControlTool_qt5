@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=CtSysControlTool
+Exec=/home/test/CtSysControlTool_qt5/run.sh
+Icon=/home/test/CtSysControlTool_qt5/CtSysControlTool_qt5
+Comment=nothine
+Terminal=true
+StartupNotify=false
+
+X-Desktop-File-Install-Version=0.24
