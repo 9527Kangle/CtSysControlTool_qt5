@@ -107,7 +107,8 @@ public:
         SET_SER,            ///< 下发设置
         SET_NET,
         START,
-        DATAHANDLE,         ///< 数据处理
+        DATAHANDLE_XFER,         ///< 数据处理:传输
+        DATAHANDLE_SPLITTING,   ///< 数据处理:拆分
         REST_INTERVAL,      ///< 组间歇
     };
     /// @brief Step转字符串
@@ -173,6 +174,7 @@ private:
     static CommIO *_inst;
     FSM_STEP step{UNINIT};
     bool startFlag{false};
+    bool fullFlag{false};
     bool checkCommFlag{false};
     bool restartFlag{false};
     int curCycleCount{0};

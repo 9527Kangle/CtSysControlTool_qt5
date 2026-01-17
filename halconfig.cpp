@@ -3,6 +3,7 @@
 #include "commio.h"
 #include <QSettings>
 #include <regex>
+#include <QTimer>
 #include <QNetworkInterface>
 #include <QMessageBox>
 
@@ -225,6 +226,7 @@ HalConfig::HalConfig(QWidget *parent)
         // saveSetting();
         QSettings settings;
         settings.setValue("TLS_start_nm", _val);
+        caluSize();
     });
     connect(ui->lineEdit_6, &QLineEdit::textChanged, this, [&](const QString &text){
         bool ok;
@@ -237,6 +239,7 @@ HalConfig::HalConfig(QWidget *parent)
         // saveSetting();
         QSettings settings;
         settings.setValue("TLS_stop_nm", _val);
+        caluSize();
     });
     connect(ui->lineEdit_7, &QLineEdit::textChanged, this, [&](const QString &text){
         bool ok;
@@ -249,6 +252,7 @@ HalConfig::HalConfig(QWidget *parent)
         // saveSetting();
         QSettings settings;
         settings.setValue("TLS_speed_nm_s", _val);
+        caluSize();
     });
 
     // 网口加载
@@ -394,7 +398,8 @@ HalConfig::HalConfig(QWidget *parent)
     // ui->pushButton->hide();
 
     //------- 数据采集卡 -------
-    quint64 DAC_AcquisitionSize = settings.value("DAC_AcquisitionSize").toUInt();
+    
+    // quint64 DAC_AcquisitionSize = settings.value("DAC_AcquisitionSize").toUInt();
     int DAC_REFVOL = settings.value("DAC_REFVOL").toInt();
     int DAC_SampleFreq = settings.value("DAC_SampleFreq").toInt();
     int DAC_REFCLK = settings.value("DAC_REFCLK").toInt();
@@ -428,6 +433,7 @@ HalConfig::HalConfig(QWidget *parent)
         
         QSettings settings;
         settings.setValue("DAC_SampleFreq", _val);
+        caluSize();
     };
     connect(ui->radioButton_14, &QRadioButton::clicked, this, DAC_SampleFreq_Slot);
     connect(ui->radioButton_13, &QRadioButton::clicked, this, DAC_SampleFreq_Slot);
@@ -516,15 +522,24 @@ HalConfig::HalConfig(QWidget *parent)
     connect(ui->radioButton_3, &QRadioButton::clicked, this, DAC_TriggerMode_Slot);
     connect(ui->radioButton_4, &QRadioButton::clicked, this, DAC_TriggerMode_Slot);
 
-    ui->lineEdit_2->setText(QString("%1").arg(DAC_AcquisitionSize));
-    connect(ui->lineEdit_2, &QLineEdit::textChanged, this, [&](const QString &text){
-        bool ok;
-        quint64 _val = text.toUInt(&ok);
-        if (!ok)
-            return ;
-        QSettings settings;
-        settings.setValue("DAC_AcquisitionSize", _val);
+    // ui->lineEdit_2->setText(QString("%1").arg(DAC_AcquisitionSize));
+    // connect(ui->lineEdit_2, &QLineEdit::textChanged, this, [&](const QString &text){
+    //     bool ok;
+    //     quint64 _val = text.toUInt(&ok);
+    //     if (!ok)
+    //         return ;
+    //     QSettings settings;
+    //     settings.setValue("DAC_AcquisitionSize", _val);
+    // });
+
+    caluSize();
+
+    QTimer *_t = new QTimer(this);
+    _t->setSingleShot(true);
+    connect(_t, &QTimer::timeout, this, [&](){
+        caluSize();
     });
+    _t->start(100);
 }
 
 HalConfig::~HalConfig()
@@ -547,6 +562,30 @@ void HalConfig::_setGroupBoxColor(QGroupBox* box, QString colorName)
     
     box->setStyleSheet(style);
 };
+
+// 计算:(起始 - 终止) / 扫描速度 * 采样频率
+void HalConfig::caluSize()
+{
+    QSettings settings;
+    double TLS_start_nm = settings.value("TLS_start_nm").toDouble();
+    double TLS_stop_nm = settings.value("TLS_stop_nm").toDouble();
+    double TLS_speed_nm_s = settings.value("TLS_speed_nm_s").toDouble();
+    int DAC_SampleFreq = settings.value("DAC_SampleFreq").toInt();
+    quint64 _freq = 0;
+    switch (DAC_SampleFreq) {
+        case 1: _freq = 25000000; break;
+        case 2: _freq = 50000000; break;
+        case 3: _freq = 75000000; break;
+        case 4: _freq = 100000000; break;
+        default:
+            return ;
+    }
+    double _size = qAbs(TLS_start_nm - TLS_stop_nm) * _freq / TLS_speed_nm_s;
+    // QSettings settings;
+    settings.setValue("DAC_AcquisitionSize", _size);
+
+    emit signalCaluSize(_size);
+}
 
 void HalConfig::_commio_reconnect()
 {

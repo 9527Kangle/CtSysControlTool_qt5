@@ -201,6 +201,11 @@ void MCWF::reset()
     resetFlag.storeRelease(true);
 }
 
+bool MCWF::resetCheck()
+{
+    return !resetFlag.loadAcquire();
+}
+
 quint64 MCWF::getTotalSize(quint64 channelIndex)
 {
     QMutexLocker _(&dataQueueMtx);
@@ -212,6 +217,12 @@ void MCWF::testTruncFinal(quint64 channelIndex, quint64 size)
     QFile *f = files[channelIndex];
     if (f->size() > (qint64)size)
         f->resize(size);
+}
+
+QString MCWF::testGetFileFullPathFinal(quint64 channelIndex)
+{
+    QFile *f = files[channelIndex];
+    return f->fileName();
 }
 
 void MCWF::doWork()
@@ -239,7 +250,6 @@ void MCWF::doWork()
         if (resetFlag.loadAcquire())
         {
             qDebug() << "多通道写.重置!";
-            resetFlag.storeRelease(false);
             _fileCloseAll();
             curChannel = 0;
             curIndex = 0;
@@ -249,6 +259,8 @@ void MCWF::doWork()
                 totalFileSizeList[i] = 0;
                 totalFileSizeLastList[i] = 0;
             }
+            
+            resetFlag.storeRelease(false);
         }
 
         // 等待数据

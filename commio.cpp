@@ -532,7 +532,16 @@ CommIO::CommIO(
     // 到达单轮次采集长度
     connect(DACCli, &XDMAClient::signalAcquisitionSizeFull, this, [&](quint64 totalMb)
     {
-        if (!startFlag || step != DATAHANDLE)
+        if (!startFlag || (step != DATAHANDLE_XFER && step != DATAHANDLE_SPLITTING))
+            return ;
+
+        fullFlag = true;
+    });
+
+    // 单轮拆分完成
+    connect(DACCli, &XDMAClient::signalSplittingComplete, this, [&]()
+    {
+        if (!startFlag || (step != DATAHANDLE_XFER && step != DATAHANDLE_SPLITTING))
             return ;
 
         restartFlag = true;
@@ -867,13 +876,25 @@ void CommIO::fsm()
                 }
                 
                 // 进入数据处理
-                step = DATAHANDLE;
+                step = DATAHANDLE_XFER;
                 restartFlag = false;
+                fullFlag = false;
                 _reset_time_recorder();
             }
             break;
 
-        case DATAHANDLE:
+        case DATAHANDLE_XFER:
+        case DATAHANDLE_SPLITTING:
+            if (DATAHANDLE_XFER == step)
+            {
+                // 采集满
+                if (fullFlag)
+                {
+                    step = DATAHANDLE_SPLITTING;
+                    qInfo() << "开始拆分..";
+                }
+            }
+
             if (!startFlag || restartFlag)
             {
                 // 停止扫描
@@ -947,7 +968,8 @@ QString CommIO::StepToString(FSM_STEP step)
         {SET_SER, "OPE&ECA设置"},
         {SET_NET, "TLS&DAC设置"},
         {START, "启动采集&扫描触发"},
-        {DATAHANDLE, "数据处理"},
+        {DATAHANDLE_XFER, "数据处理:传输"},
+        {DATAHANDLE_SPLITTING, "数据处理:拆分"},
         {REST_INTERVAL, "组间歇"},
     };
 

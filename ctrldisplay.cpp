@@ -58,6 +58,11 @@ CtrlDisplay::CtrlDisplay(QWidget *parent)
     });
 }
 
+void CtrlDisplay::setCaluSize(double size)
+{
+    ctrlArea->setCaluSize(size);
+}
+
 void CtrlDisplay::setStatusMax(bool max)
 {
     if (max)
