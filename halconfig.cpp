@@ -563,7 +563,7 @@ void HalConfig::_setGroupBoxColor(QGroupBox* box, QString colorName)
     box->setStyleSheet(style);
 };
 
-// 计算:(起始 - 终止) / 扫描速度 * 采样频率
+// 计算:(起始 - 终止) / 扫描速度 * 采样频率 * channel
 void HalConfig::caluSize()
 {
     QSettings settings;
@@ -581,6 +581,7 @@ void HalConfig::caluSize()
             return ;
     }
     double _size = qAbs(TLS_start_nm - TLS_stop_nm) * _freq / TLS_speed_nm_s;
+    _size *= 6;
     // QSettings settings;
     settings.setValue("DAC_AcquisitionSize", _size);
 
