@@ -19,6 +19,14 @@ static void initSettings(bool force = false);
 
 int main(int argc, char *argv[])
 {
+    // 加载驱动xdma
+    bool _insmodOk = false;
+    QString scriptPath = QApplication::applicationDirPath() + "/xdma_insmod.sh";
+    int exitCode = QProcess::execute("/bin/bash", QStringList() << scriptPath);
+    if (exitCode == 0) {
+        _insmodOk = true;
+    }
+
     // chdir("~");
     // DEBUG:强制使用软件渲染，牺牲 GPU 性能换取显示稳定
     // QQuickWindow::setGraphicsApi(QSGRendererInterface::Software);
@@ -88,7 +96,13 @@ int main(int argc, char *argv[])
     a.setMainWidget(&w);
     w.show();
 
-    
+    if (!_insmodOk)
+    {
+        // 如果脚本返回非0（加载失败或文件不存在）
+        QMessageBox::warning(nullptr, "驱动预警", 
+            "驱动加载脚本执行异常，请确认硬件连接或 root 权限。");
+        QApplication::exit();
+    }
 
     return a.exec();
 }
