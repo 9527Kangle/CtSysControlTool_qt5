@@ -15,6 +15,7 @@
 #include <QApplication>
 // #include <unistd.h>
 #include "commio.h"
+#include <stdio.h>
 
 static void loadLanguage();
 static void initSettings(bool force = false);
@@ -23,13 +24,36 @@ int main(int argc, char *argv[])
 {
     MainApp a(argc, argv);
 
-    // 加载驱动xdma
     bool _insmodOk = false;
+
+    // 架构判断宏
+#if defined(__x86_64__) || defined(_M_X64)
+    // x86_64（AMD64）架构（64位x86）
+    #define ARCH_X86_64 1
+    #define ARCH_NAME "x86_64 (AMD64)"
+#elif defined(__i386__) || defined(_M_IX86)
+    // x86（32位）架构
+    #define ARCH_X86 1
+    #define ARCH_NAME "x86 (32-bit)"
+#elif defined(__aarch64__) || defined(_M_ARM64)
+    // ARM64（AArch64）架构
+    #define ARCH_ARM64 1
+    #define ARCH_NAME "ARM64 (AArch64)"
+#else
+    // 未知架构
+    #define ARCH_UNKNOWN 1
+    #define ARCH_NAME "Unknown Architecture"
+#endif
+
+    printf("Current CPU Architecture: %s\n", ARCH_NAME);
+#if ARCH_ARM64
+    // 加载驱动xdma
     QString scriptPath = QApplication::applicationDirPath() + "/xdma_insmod.sh";
     int exitCode = QProcess::execute("/bin/bash", QStringList() << scriptPath);
     if (exitCode == 0) {
         _insmodOk = true;
     }
+#endif
 
     // chdir("~");
     // DEBUG:强制使用软件渲染，牺牲 GPU 性能换取显示稳定
@@ -99,7 +123,7 @@ int main(int argc, char *argv[])
     MW w;
     a.setMainWidget(&w);
     w.show();
-
+#if ARCH_ARM64
     if (!_insmodOk)
     {
         // 如果脚本返回非0（加载失败或文件不存在）
@@ -107,7 +131,7 @@ int main(int argc, char *argv[])
             "驱动加载脚本执行异常，请确认硬件连接或 root 权限。");
         QApplication::exit();
     }
-
+#endif
     return a.exec();
 }
 

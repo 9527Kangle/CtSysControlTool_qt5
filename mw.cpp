@@ -16,6 +16,8 @@
 #include "configuration.h"
 #include "dialogabout.h"
 #include "commio.h"
+#include <QLabel>
+#include "config.h"
 
 MW::MW(QWidget *parent)
     : QMainWindow(parent)
@@ -27,6 +29,16 @@ MW::MW(QWidget *parent)
 
     // title
     setWindowTitle(tr("CTSysControlTool"));
+
+    // Version
+    QLabel *versionLabel = new QLabel(this);
+    versionLabel->setText(QString("%1 %2 %3 %4")
+                          .arg(CMAKE_BUILD_VERSION)
+                          .arg(CMAKE_BUILD_DATE).arg(CMAKE_BUILD_TIME)
+                          .arg(CMAKE_BUILD_TYPE));
+    versionLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    versionLabel->setContentsMargins(0, 0, 2, 0);
+    ui->statusbar->addPermanentWidget(versionLabel);
 
     // protected icon
     ui->tabWidget->setTabIcon(1, QIcon(":/res/icons/LOCKUP.ICO"));

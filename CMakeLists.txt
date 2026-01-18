@@ -1,13 +1,9 @@
-cmake_minimum_required(VERSION 3.5)
+﻿cmake_minimum_required(VERSION 3.5)
 
-project(CtSysControlTool_qt5 LANGUAGES CXX)
-
-# 在 project 之后添加
-if(MSVC)
-    # 强制编译器以 UTF-8 编码读取源文件并输出日志
-    add_compile_options("$<$<C_COMPILER_ID:MSVC>:/utf-8>")
-    add_compile_options("$<$<CXX_COMPILER_ID:MSVC>:/utf-8>")
-endif()
+project(CtSysControlTool_qt5
+    VERSION 1.0.0
+    LANGUAGES CXX
+)
 
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 
@@ -15,10 +11,12 @@ set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 
-if(WIN32)
-set(ENABLE_SIMU ON)
-elseif(UNIX)
+# 只支持arm64
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64" OR CMAKE_SYSTEM_PROCESSOR MATCHES "arm64")
 set(ENABLE_SIMU OFF)
+else()
+message(STATUS "非aarch64/arm64架构，使用xdma模拟!")
+set(ENABLE_SIMU ON)
 endif()
 
 set(CMAKE_CXX_STANDARD 11)
