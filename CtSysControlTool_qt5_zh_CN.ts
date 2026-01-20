@@ -4,103 +4,147 @@
 <context>
     <name>CtrlArea</name>
     <message>
-        <location filename="ctrlarea.ui" line="41"/>
         <source>measure distance</source>
-        <translation>测量距离</translation>
+        <translation type="vanished">测量距离</translation>
     </message>
     <message>
-        <location filename="ctrlarea.ui" line="59"/>
+        <location filename="ctrlarea.ui" line="28"/>
+        <source>measure distance(TODO)</source>
+        <translation>测量距离(TODO)</translation>
+    </message>
+    <message>
+        <location filename="ctrlarea.ui" line="50"/>
         <source>m</source>
         <translation>米</translation>
     </message>
     <message>
-        <location filename="ctrlarea.ui" line="96"/>
+        <location filename="ctrlarea.ui" line="87"/>
         <source>1.0</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="ctrlarea.ui" line="101"/>
+        <location filename="ctrlarea.ui" line="92"/>
         <source>10.0</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="ctrlarea.ui" line="106"/>
+        <location filename="ctrlarea.ui" line="97"/>
         <source>100.0</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="ctrlarea.ui" line="120"/>
+        <location filename="ctrlarea.ui" line="111"/>
         <source>mm</source>
         <translation>毫米</translation>
     </message>
     <message>
-        <location filename="ctrlarea.ui" line="135"/>
+        <location filename="ctrlarea.ui" line="126"/>
         <source>refractivity</source>
         <translation>折射率</translation>
     </message>
     <message>
-        <location filename="ctrlarea.ui" line="168"/>
+        <location filename="ctrlarea.ui" line="159"/>
         <source>Light source optical power</source>
         <translation>光源光功率</translation>
     </message>
     <message>
-        <location filename="ctrlarea.ui" line="205"/>
+        <location filename="ctrlarea.ui" line="196"/>
         <source>Measurement Mode</source>
         <translation>测量模式</translation>
     </message>
     <message>
-        <location filename="ctrlarea.ui" line="227"/>
+        <location filename="ctrlarea.ui" line="218"/>
         <source>capture</source>
         <translation>采集</translation>
     </message>
     <message>
-        <location filename="ctrlarea.ui" line="232"/>
+        <location filename="ctrlarea.ui" line="223"/>
         <source>demodulation</source>
         <translation>解调</translation>
     </message>
     <message>
-        <location filename="ctrlarea.ui" line="261"/>
+        <location filename="ctrlarea.ui" line="252"/>
         <source>Number of cycles of measurement</source>
         <translation>循环测量次数</translation>
     </message>
     <message>
-        <location filename="ctrlarea.ui" line="28"/>
+        <location filename="ctrlarea.ui" line="289"/>
         <source>Cyclic measurement interval</source>
         <translation>循环测量间隔</translation>
     </message>
     <message>
-        <location filename="ctrlarea.ui" line="307"/>
+        <location filename="ctrlarea.ui" line="311"/>
         <source>min</source>
         <translation>分钟</translation>
     </message>
     <message>
-        <location filename="ctrlarea.ui" line="322"/>
+        <location filename="ctrlarea.ui" line="326"/>
         <source>save path</source>
         <translation>保存路径</translation>
     </message>
     <message>
-        <location filename="ctrlarea.ui" line="340"/>
+        <location filename="ctrlarea.ui" line="344"/>
         <source>change</source>
         <translation>更改</translation>
     </message>
     <message>
+        <location filename="ctrlarea.ui" line="359"/>
+        <source>Channel Number</source>
+        <translation>通道数</translation>
+    </message>
+    <message>
         <location filename="ctrlarea.ui" line="379"/>
-        <location filename="ctrlarea.cpp" line="161"/>
+        <source>6</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="ctrlarea.ui" line="393"/>
+        <source>Automatic splitting</source>
+        <translation>自动分割</translation>
+    </message>
+    <message>
+        <location filename="ctrlarea.ui" line="400"/>
+        <source>(It will take more time)</source>
+        <translation>(会更耗时)</translation>
+    </message>
+    <message>
+        <location filename="ctrlarea.ui" line="419"/>
+        <source>Bits for splitting</source>
+        <translation>数据分割宽度</translation>
+    </message>
+    <message>
+        <location filename="ctrlarea.ui" line="439"/>
+        <source>16bits</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="ctrlarea.ui" line="453"/>
+        <source>Acquisition size</source>
+        <translation>采集尺寸</translation>
+    </message>
+    <message>
+        <location filename="ctrlarea.ui" line="478"/>
+        <source>MB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="ctrlarea.ui" line="511"/>
+        <location filename="ctrlarea.cpp" line="167"/>
         <source>START</source>
         <translation>开始</translation>
     </message>
     <message>
-        <location filename="ctrlarea.ui" line="74"/>
+        <location filename="ctrlarea.ui" line="65"/>
         <source>spatial accuracy</source>
         <translation>空间精度</translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="147"/>
+        <location filename="ctrlarea.cpp" line="153"/>
         <source>Select save path...</source>
         <translation>选择保存路径...</translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="161"/>
+        <location filename="ctrlarea.cpp" line="167"/>
         <source>STOP</source>
         <translation>停止</translation>
     </message>
@@ -113,29 +157,34 @@
         <translation>关于</translation>
     </message>
     <message>
-        <location filename="dialogabout.ui" line="102"/>
+        <location filename="dialogabout.ui" line="96"/>
         <source>CTSysControlTool</source>
         <translation>连续测量系统控制工具</translation>
     </message>
     <message>
-        <location filename="dialogabout.ui" line="144"/>
+        <location filename="dialogabout.ui" line="129"/>
         <source>d.x.l.</source>
         <translation>独小乐</translation>
     </message>
     <message>
-        <location filename="dialogabout.ui" line="171"/>
+        <location filename="dialogabout.ui" line="153"/>
         <source>Version: </source>
         <translation>版本:</translation>
     </message>
     <message>
-        <location filename="dialogabout.ui" line="181"/>
+        <location filename="dialogabout.ui" line="160"/>
         <source>Auther: </source>
         <translation>作者:</translation>
     </message>
     <message>
-        <location filename="dialogabout.ui" line="217"/>
+        <location filename="dialogabout.ui" line="187"/>
         <source>Date: </source>
         <translation>日期:</translation>
+    </message>
+    <message>
+        <location filename="dialogabout.ui" line="233"/>
+        <source>Release notes:</source>
+        <translation></translation>
     </message>
 </context>
 <context>
@@ -156,46 +205,46 @@
     </message>
     <message>
         <location filename="halconfig.ui" line="62"/>
-        <location filename="halconfig.ui" line="199"/>
+        <location filename="halconfig.ui" line="226"/>
         <source>Tunable light source</source>
         <translation type="unfinished">可调谐光源</translation>
     </message>
     <message>
-        <location filename="halconfig.ui" line="121"/>
+        <location filename="halconfig.ui" line="145"/>
         <source>Optical path encoder</source>
         <translation type="unfinished">光程编码器</translation>
     </message>
     <message>
-        <location filename="halconfig.ui" line="95"/>
-        <location filename="halconfig.ui" line="277"/>
+        <location filename="halconfig.ui" line="119"/>
+        <location filename="halconfig.ui" line="304"/>
         <source>Data acquisition card</source>
         <translation type="unfinished">数据采集卡</translation>
     </message>
     <message>
         <location filename="halconfig.ui" line="35"/>
-        <location filename="halconfig.ui" line="127"/>
+        <location filename="halconfig.ui" line="151"/>
         <source>COM</source>
         <translation>端口</translation>
     </message>
     <message>
         <location filename="halconfig.ui" line="45"/>
-        <location filename="halconfig.ui" line="137"/>
+        <location filename="halconfig.ui" line="161"/>
         <source>Baud rate</source>
         <translation>波特率</translation>
     </message>
     <message>
         <location filename="halconfig.ui" line="52"/>
-        <location filename="halconfig.ui" line="144"/>
+        <location filename="halconfig.ui" line="168"/>
         <source>115200</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="halconfig.ui" line="71"/>
+        <location filename="halconfig.ui" line="75"/>
         <source>ip</source>
         <translation>地址</translation>
     </message>
     <message>
-        <location filename="halconfig.ui" line="78"/>
+        <location filename="halconfig.ui" line="95"/>
         <source>port</source>
         <translation>端口</translation>
     </message>
@@ -205,129 +254,139 @@
         <translation>电控衰减器</translation>
     </message>
     <message>
-        <location filename="halconfig.ui" line="85"/>
+        <location filename="halconfig.ui" line="68"/>
+        <location filename="halconfig.ui" line="102"/>
         <source>127.0.0.1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="halconfig.ui" line="101"/>
+        <location filename="halconfig.ui" line="85"/>
+        <source>LAN</source>
+        <translation type="unfinished">网口</translation>
+    </message>
+    <message>
+        <location filename="halconfig.ui" line="109"/>
+        <source>ip(Local)</source>
+        <translation type="unfinished">地址(本机)</translation>
+    </message>
+    <message>
+        <location filename="halconfig.ui" line="125"/>
         <source>Index(Fixed)</source>
         <translation>索引(不可修改)</translation>
     </message>
     <message>
-        <location filename="halconfig.ui" line="111"/>
+        <location filename="halconfig.ui" line="135"/>
         <source>0</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="halconfig.ui" line="169"/>
+        <location filename="halconfig.ui" line="193"/>
         <source>Connectivity test</source>
         <translation>通信测试</translation>
     </message>
     <message>
-        <location filename="halconfig.ui" line="253"/>
+        <location filename="halconfig.ui" line="200"/>
+        <source>RESET All Settings</source>
+        <translation type="unfinished">重置所有设置</translation>
+    </message>
+    <message>
+        <location filename="halconfig.ui" line="280"/>
         <source>Termination frequency</source>
         <translation>终止频率</translation>
     </message>
     <message>
-        <location filename="halconfig.ui" line="260"/>
+        <location filename="halconfig.ui" line="287"/>
         <source>Starting frequency</source>
         <translation>起始频率</translation>
     </message>
     <message>
-        <location filename="halconfig.ui" line="267"/>
+        <location filename="halconfig.ui" line="294"/>
         <source>Sweep frequency speed</source>
         <translation>扫频速度</translation>
     </message>
     <message>
-        <location filename="halconfig.ui" line="467"/>
+        <location filename="halconfig.ui" line="477"/>
         <source>Internal</source>
         <translation>内部时钟</translation>
     </message>
     <message>
-        <location filename="halconfig.ui" line="477"/>
+        <location filename="halconfig.ui" line="487"/>
         <source>External</source>
         <translation>外部时钟</translation>
     </message>
     <message>
-        <location filename="halconfig.ui" line="283"/>
+        <location filename="halconfig.ui" line="310"/>
         <source>Reference clock:</source>
         <translation>参考时钟</translation>
     </message>
     <message>
-        <location filename="halconfig.ui" line="290"/>
+        <location filename="halconfig.ui" line="317"/>
         <source>Reference voltage:</source>
         <translation>参考电压</translation>
     </message>
     <message>
-        <location filename="halconfig.ui" line="297"/>
+        <location filename="halconfig.ui" line="324"/>
         <source>Trigger mode:</source>
         <translation>触发模式</translation>
     </message>
     <message>
-        <location filename="halconfig.ui" line="434"/>
+        <location filename="halconfig.ui" line="441"/>
         <source>Immediately</source>
         <translation>立即触发</translation>
     </message>
     <message>
-        <location filename="halconfig.ui" line="444"/>
+        <location filename="halconfig.ui" line="451"/>
         <source>External trigger</source>
         <translation>外部触发</translation>
     </message>
     <message>
-        <location filename="halconfig.ui" line="500"/>
-        <source>1024</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="halconfig.ui" line="397"/>
+        <location filename="halconfig.ui" line="404"/>
         <source>1.25</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="halconfig.ui" line="404"/>
+        <location filename="halconfig.ui" line="411"/>
         <source>1.75</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="halconfig.ui" line="411"/>
+        <location filename="halconfig.ui" line="418"/>
         <source>1.5</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="halconfig.ui" line="421"/>
+        <location filename="halconfig.ui" line="428"/>
         <source>2.0</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="halconfig.ui" line="360"/>
+        <location filename="halconfig.ui" line="367"/>
         <source>25</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="halconfig.ui" line="370"/>
+        <location filename="halconfig.ui" line="377"/>
         <source>50</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="halconfig.ui" line="377"/>
+        <location filename="halconfig.ui" line="384"/>
         <source>75</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="halconfig.ui" line="384"/>
+        <location filename="halconfig.ui" line="391"/>
         <source>100</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="halconfig.ui" line="317"/>
+        <location filename="halconfig.ui" line="344"/>
         <source>Sampling freq:</source>
         <translation>采样频率</translation>
     </message>
     <message>
-        <location filename="halconfig.ui" line="324"/>
         <source>Acquisition size:</source>
-        <translation>采集数据大小(每轮)</translation>
+        <translation type="vanished">采集数据大小(每轮)</translation>
     </message>
     <message>
         <source>Sampling rate
@@ -343,24 +402,70 @@
         <translation type="obsolete">基准电压</translation>
     </message>
     <message>
-        <location filename="halconfig.ui" line="513"/>
+        <location filename="halconfig.ui" line="518"/>
         <source>Configuration file</source>
         <translation>配置文件</translation>
     </message>
     <message>
-        <location filename="halconfig.ui" line="525"/>
+        <location filename="halconfig.ui" line="530"/>
         <source>Import</source>
         <translation>导入</translation>
     </message>
     <message>
-        <location filename="halconfig.ui" line="555"/>
+        <location filename="halconfig.ui" line="560"/>
         <source>Export</source>
         <translation>导出</translation>
     </message>
     <message>
-        <location filename="halconfig.cpp" line="14"/>
+        <location filename="halconfig.cpp" line="20"/>
         <source>not selected</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">未选择</translation>
+    </message>
+    <message>
+        <location filename="halconfig.cpp" line="262"/>
+        <source>not select</source>
+        <translation type="unfinished">未选择</translation>
+    </message>
+    <message>
+        <location filename="halconfig.cpp" line="318"/>
+        <source>Are you ensure?</source>
+        <translation type="unfinished">是否确认?</translation>
+    </message>
+    <message>
+        <location filename="halconfig.cpp" line="682"/>
+        <source>Select config file...</source>
+        <translation type="unfinished">选择配置文件...</translation>
+    </message>
+    <message>
+        <location filename="halconfig.cpp" line="718"/>
+        <source>warning</source>
+        <translation type="unfinished">警告</translation>
+    </message>
+    <message>
+        <location filename="halconfig.cpp" line="718"/>
+        <source>The file doesn&apos;t seem to be correct!</source>
+        <translation type="unfinished">文件好像无效!</translation>
+    </message>
+    <message>
+        <location filename="halconfig.cpp" line="732"/>
+        <source>Export config file to...</source>
+        <translation type="unfinished">导出配置文件至...</translation>
+    </message>
+    <message>
+        <location filename="halconfig.cpp" line="747"/>
+        <location filename="halconfig.cpp" line="751"/>
+        <source>Result</source>
+        <translation type="unfinished">结果</translation>
+    </message>
+    <message>
+        <location filename="halconfig.cpp" line="747"/>
+        <source>Success</source>
+        <translation type="unfinished">成功</translation>
+    </message>
+    <message>
+        <location filename="halconfig.cpp" line="751"/>
+        <source>Failed</source>
+        <translation type="unfinished">失败</translation>
     </message>
 </context>
 <context>
@@ -402,27 +507,27 @@
         <translation>关于</translation>
     </message>
     <message>
-        <location filename="mw.cpp" line="29"/>
+        <location filename="mw.cpp" line="31"/>
         <source>CTSysControlTool</source>
         <translation>连续测量系统控制工具</translation>
     </message>
     <message>
-        <location filename="mw.cpp" line="124"/>
+        <location filename="mw.cpp" line="142"/>
         <source>Authentication</source>
         <translation>授权</translation>
     </message>
     <message>
-        <location filename="mw.cpp" line="125"/>
+        <location filename="mw.cpp" line="143"/>
         <source>Enter the administrator password to access this page:</source>
         <translation>请输入管理密码以访问此页面：</translation>
     </message>
     <message>
-        <location filename="mw.cpp" line="142"/>
+        <location filename="mw.cpp" line="160"/>
         <source>ERROR</source>
         <translation>错误</translation>
     </message>
     <message>
-        <location filename="mw.cpp" line="142"/>
+        <location filename="mw.cpp" line="160"/>
         <source>Incorrect password~!</source>
         <translation>密码错误~!</translation>
     </message>

@@ -13,6 +13,8 @@
 #include <QQuickStyle>
 #include <QMessageBox>
 #include <QApplication>
+#include <QFileInfo>
+#include <QDir>
 // #include <unistd.h>
 #include "commio.h"
 #include <stdio.h>
@@ -23,6 +25,16 @@ static void initSettings(bool force = false);
 int main(int argc, char *argv[])
 {
     MainApp a(argc, argv);
+
+    // 获取程序可执行文件所在的绝对路径
+    QString appPath = QCoreApplication::applicationDirPath();
+    
+    // 更改当前工作目录
+    if (QDir::setCurrent(appPath)) {
+        qDebug() << "工作目录已成功更改为:" << QDir::currentPath();
+    } else {
+        qCritical() << "无法更改工作目录！";
+    }
 
     bool _insmodOk = false;
 
@@ -161,6 +173,9 @@ static void loadLanguage()
     // 尝试加载新翻译文件
     // 文件名格式: appname_localeCode.qm
     QString qmFileName = QString("CtSysControlTool_qt5_%1.qm").arg(localeCode);
+// QFileInfo checkFile(qmFileName);
+// qDebug() << "Current working directory:" << QDir::currentPath();
+// qDebug() << "Attempting to load file at:" << checkFile.absoluteFilePath();
     // if (appTranslator->load(":/i18n/" + qmFileName)) {
     if (appTranslator->load(qmFileName)) {
         // 安装新翻译

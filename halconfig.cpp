@@ -6,6 +6,7 @@
 #include <QTimer>
 #include <QNetworkInterface>
 #include <QMessageBox>
+#include <QFileDialog>
 
 extern void initSettingsForce();
 
@@ -532,6 +533,10 @@ HalConfig::HalConfig(QWidget *parent)
     //     settings.setValue("DAC_AcquisitionSize", _val);
     // });
 
+    // Import, export
+    connect(ui->pushButton_5, &QPushButton::clicked, this, &HalConfig::slotImport);
+    connect(ui->pushButton_6, &QPushButton::clicked, this, &HalConfig::slotExport);
+
     caluSize();
 
     QTimer *_t = new QTimer(this);
@@ -669,3 +674,80 @@ QStringList HalConfig::getNetInterfaces()
 //         settings.setValue("comm_com_baut_ECA", _uint);
 //     }
 // }
+
+
+void HalConfig::slotImport()
+{
+    QString configFile = QFileDialog::getOpenFileName(this, 
+        tr("Select config file..."),
+        QDir::homePath());
+    
+    if (configFile.isEmpty() || !QFile::exists(configFile))
+    {
+        qWarning() << QString("Wrong file!");
+        return ;
+    }
+    // ui->lineEdit_8->setText(savePath);
+    qDebug() << "Selected config file: " << configFile;
+
+    // 1. 创建默认配置文件的实例 (通常关联到你的组织和应用名)
+    QSettings defaultSettings; 
+
+    // 2. 创建指向指定外部配置文件的实例
+    // 假设是 .ini 格式
+    QSettings customSettings(configFile, QSettings::IniFormat);
+
+    // 3. 遍历外部文件的所有键
+    QStringList allKeys = customSettings.allKeys();
+    QStringList allKeys_dft = defaultSettings.allKeys();
+
+    bool _match_one = false;
+    for (const QString &key : allKeys_dft) 
+    {
+        if (!allKeys.contains(key))
+            continue;
+        // 读取外部项的值
+        QVariant value = customSettings.value(key);
+        // 将该值写入（替换）到默认配置中
+        defaultSettings.setValue(key, value);
+        qDebug() << "Updated key:" << key << "with value:" << value;
+        _match_one = true;
+    }
+    if (!_match_one)
+    {
+        QMessageBox::warning(this, tr("warning"), tr("The file doesn't seem to be correct!"));
+        return ;
+    }
+
+    // 4. 强制保存到磁盘（可选，Qt会自动同步）
+    defaultSettings.sync();
+
+    // Reboot
+    extern void mainRestartApplication();
+    mainRestartApplication();
+}
+
+void HalConfig::slotExport()
+{
+    QString newConfigFile = QFileDialog::getSaveFileName(this, tr("Export config file to..."), QDir::homePath());
+    if (newConfigFile.isEmpty())
+    {
+        qWarning() << QString("Wrong path!");
+        return ;
+    }
+    QFile f(newConfigFile), fold(QSettings().fileName());
+    if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)  || !fold.open(QIODevice::ReadOnly))
+    {
+        return ;
+    }
+
+    qint64 ret = f.write(fold.readAll());
+    if (ret > 0)
+    {
+        QMessageBox::information(this, tr("Result"), tr("Success"));
+    }
+    else
+    {
+        QMessageBox::information(this, tr("Result"), tr("Failed"));
+    }
+}

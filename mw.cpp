@@ -32,7 +32,7 @@ MW::MW(QWidget *parent)
 
     // Version
     QLabel *versionLabel = new QLabel(this);
-    versionLabel->setText(QString("%1 %2 %3 %4")
+    versionLabel->setText(QString("Ver %1, Build-time %2 %3, Type %4")
                           .arg(CMAKE_BUILD_VERSION)
                           .arg(CMAKE_BUILD_DATE).arg(CMAKE_BUILD_TIME)
                           .arg(CMAKE_BUILD_TYPE));

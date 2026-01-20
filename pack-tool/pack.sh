@@ -4,12 +4,13 @@ set -e
 
 ROOTDIR=$(dirname $(readlink -f $0))
 
-
+# USER_NAME=test
 # DESKTOP_PATH=/home/test/桌面
 # RELEASE_DIR=/home/test/CtSysControlTool_qt5
 # OUTPUT=/home/test/carel/qt5-build/install
 # BUILD_PROJ=$ROOTDIR/../../build-CtSysControlTool_qt5-QT_5_14_2-Release
 
+USER_NAME=li
 DESKTOP_PATH=/home/li/Desktop
 RELEASE_DIR=/home/li/CtSysControlTool_qt5
 OUTPUT=/home/li/Qt5.14.2/5.14.2/gcc_64
@@ -51,7 +52,7 @@ Name=CtSysControlTool_qt5
 Name[zh_CN]=连续系统测量控制工具
 Exec=CtSysControlTool_qt5
 Icon=CtSysControlTool_qt5
-Comment=nothine
+Comment=nothing
 Categories=Utility;
 Terminal=true
 EOF
@@ -62,7 +63,7 @@ cp -f $ROOTDIR/xdma.ko $RELEASE_DIR/
 cp -f $ROOTDIR/xdma_insmod.sh $RELEASE_DIR/
 cp -f $ROOTDIR/run.sh $RELEASE_DIR/
 cp -f $BUILD_PROJ/CtSysControlTool_qt5_zh_CN.qm $RELEASE_DIR/
-cp -f $BUILD_PROJ/release_notes.txt $RELEASE_DIR/
+cp -f $ROOTDIR/../release_notes.txt $RELEASE_DIR/
 if [ -d /usr/share/applications/ ]; then
 cp -f $ROOTDIR/CtSysControlTool_run.desktop /usr/share/applications/
 fi
@@ -81,13 +82,19 @@ Name[zh_CN]=连续系统测量控制工具
 Exec=$RELEASE_DIR/run.sh
 Icon=$RELEASE_DIR/CtSysControlTool_qt5.png
 Comment=nothine
-Categories=Utility;
+Categories=Utility;Application;
 Terminal=true
+Encoding=UTF-8
+Executable=true
 EOF
+
+APPDIR=/home/$USER_NAME/.local/share/applications
+cp $RELEASE_DIR/CtSysControlTool.desktop $APPDIR/
+chmod 0777 $APPDIR/CtSysControlTool.desktop
 
 if [ -d $DESKTOP_PATH ]; then
     cp $RELEASE_DIR/CtSysControlTool.desktop $DESKTOP_PATH/
-    chmod 0777 $RELEASE_DIR/CtSysControlTool.desktop
+    chmod 0777 $DESKTOP_PATH/CtSysControlTool.desktop
 fi
 
 echo "Done"

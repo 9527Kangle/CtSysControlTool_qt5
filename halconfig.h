@@ -30,6 +30,10 @@ private:
     void _setGroupBoxColor(QGroupBox* box, QString colorName);
     // 计算:(起始 - 终止) / 扫描速度 * 采样频率
     void caluSize();
+
+private slots:
+    void slotImport();
+    void slotExport();
 };
 
 #endif // HALCONFIG_H
