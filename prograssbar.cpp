@@ -1,0 +1,56 @@
+#include "prograssbar.h"
+#include "ui_prograssbar.h"
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QProgressBar>
+#include <QLCDNumber>
+#include "dc.h"
+#include "commio.h"
+
+PrograssBar::PrograssBar(QWidget *parent) :
+    QWidget(parent),
+    ui(new Ui::PrograssBar)
+{
+    ui->setupUi(this);
+
+    
+
+    QHBoxLayout *hbox = new QHBoxLayout(ui->progressBar);
+    hbox->setContentsMargins(0, 0, 0, 0);
+//    int curRange = 0;
+    // 
+    // QProgressBar *xx;
+    // xx->setValue()
+    // xx
+    // xx->ra
+
+    auto _addItem = [&](const QString& t)
+    {
+        QLabel *lb = new QLabel(t);
+        lb->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+        lb->setAlignment(Qt::Alignment::enum_type::AlignHCenter | Qt::Alignment::enum_type::AlignVCenter);
+        lb->setStyleSheet(R"(
+            background-color: transparent; border: none;
+        )");
+        hbox->addWidget(lb);
+    };
+
+    for (int i = CommIO::FSM_STEP::UNINIT + 1; i < CommIO::FSM_STEP::MAX; ++i)
+    {
+        _addItem(CommIO::StepToString(static_cast<CommIO::FSM_STEP>(i)));
+    }
+    // qDebug() << "--range: " <<  hbox->count();
+    ui->progressBar->setRange(0, hbox->count());
+}
+
+PrograssBar::~PrograssBar()
+{
+    delete ui;
+}
+
+void PrograssBar::setProgress(int cycle, int p)
+{
+    ui->lcdNumber->display(QString::asprintf("%02d", cycle));
+    ui->progressBar->setValue(p);
+    // qDebug() << "--value: " <<  ui->progressBar->value();
+}

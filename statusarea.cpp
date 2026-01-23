@@ -3,6 +3,8 @@
 #include <QHBoxLayout>
 #include "commio.h"
 #include <QTimer>
+#include <QList>
+#include "prograssbar.h"
 
 RecordItem::RecordItem(const QString& msg)
 {
@@ -80,14 +82,31 @@ StatusArea::StatusArea(QWidget *parent)
     //     ;
     // } 
 
+    static quint64 lastCycle = -1;
     connect(CommIO::INST(), &CommIO::signalFsmStep, this,
     [&](CommIO::FSM_STEP newStep, CommIO::FSM_STEP oldStep, quint64 curCycle)
     {
-        // QString _t = QString("第 %1 组循环\n%2")
-        //              .arg(curCycle)
-        //              .arg(CommIO::StepToString(newStep));
-        // statusIndicator->setText(_t);
-        addItem(QString("TODO 第 %1 组循环 %2").arg(curCycle).arg(CommIO::StepToString(newStep)));
+        if (lastCycle != curCycle || !getCurItem())
+        {
+            lastCycle = curCycle;
+            addItem();
+        }
+
+        setCurItem(curCycle, (int)newStep);
+    });
+
+    connect(CommIO::INST(), &CommIO::signalFsm2Idle, this,
+    [&](CommIO::FSM_STEP lastStep, const QString& errMsg)
+    {
+        // 重置记录
+        lastCycle = -1;
+    });
+
+    connect(CommIO::INST(), &CommIO::signalStart, this,
+    [&](bool c)
+    {
+        if (c)
+            clear();
     });
 }   
 
@@ -105,9 +124,10 @@ void StatusArea::btnMaxClicked(bool checked)
     emit clickedWhenMin(isMax);
 }
 
-void StatusArea::addItem(const QString& msg)
+void StatusArea::addItem()
 {
-    RecordItem *recordItem = new RecordItem(msg);
+    PrograssBar *recordItem = new PrograssBar;
+    // RecordItem *recordItem = new RecordItem(msg);
     recordList.push_back(recordItem);
     QListWidgetItem *listWidgetItem = new QListWidgetItem(statusList);
     // 防止被压缩
@@ -117,6 +137,28 @@ void StatusArea::addItem(const QString& msg)
     statusList->scrollToBottom();
     // 选中
     statusList->setCurrentItem(listWidgetItem);
+}
+
+void StatusArea::setCurItem(int cycle, int p)
+{
+    PrograssBar *pb = recordList.last();
+    if (!pb)
+        return ;
+    pb->setProgress(cycle, p);
+}
+
+PrograssBar *StatusArea::getCurItem()
+{
+    if (recordList.isEmpty())
+        return nullptr;
+    return recordList.last();
+}
+
+void StatusArea::clear()
+{
+    // 自动delete
+    recordList.clear();
+    statusList->clear();
 }
 
 bool StatusArea::eventFilter(QObject *obj, QEvent *event)

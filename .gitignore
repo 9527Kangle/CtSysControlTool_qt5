@@ -91,3 +91,5 @@ doc/local/
 /kylin_*/
 .vscode-*
 !/xdma/*.so
+*venv/
+__pycache__/

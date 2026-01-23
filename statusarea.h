@@ -8,6 +8,8 @@
 #include <QPushButton>
 #include <QList>
 
+class PrograssBar;
+
 /// @class 记录项
 /// @todo 
 class RecordItem : public QWidget
@@ -36,9 +38,12 @@ private:
     QPushButton *btnMax;
     // QLabel *lbMax;
     bool isMax{false};
-    QList<RecordItem*> recordList;
+    QList<PrograssBar*> recordList;
 
-    void addItem(const QString& msg);
+    void addItem();
+    void setCurItem(int cycle, int p);
+    void clear();
+    PrograssBar *getCurItem();
 
 protected:
     void resizeEvent(QResizeEvent *event) override;

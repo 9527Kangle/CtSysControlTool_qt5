@@ -5,7 +5,7 @@ set -e
 ROOTDIR=$(dirname $(readlink -f $0))
 
 # USER_NAME=test
-# DESKTOP_PATH=/home/test/桌面
+# DESKTOP_PATH=/home/test/桌面xxx
 # RELEASE_DIR=/home/test/CtSysControlTool_qt5
 # OUTPUT=/home/test/carel/qt5-build/install
 # BUILD_PROJ=$ROOTDIR/../../build-CtSysControlTool_qt5-QT_5_14_2-Release

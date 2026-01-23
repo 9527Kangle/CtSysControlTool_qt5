@@ -10,7 +10,11 @@
 #include <regex>
 #include <QHostAddress>
 #include <QProcess>
+#include <QEventLoop>
+#include <QCoreApplication>
+#include <QDateTime>
 #include "./commio_handler_tls.hpp"
+#include "dc.h"
 // #include "./commio_handler_dac.hpp"
 
 ScpiClient::ScpiClient() : QObject{nullptr}
@@ -67,6 +71,17 @@ void ScpiClient::initInThread(void)
     QTimer *timer = new QTimer(this);
     connect(timer, &QTimer::timeout, this, &ScpiClient::checkConnection);
     timer->start(1000);
+
+    timerForDisconn = new QTimer(this);
+    connect(timerForDisconn, &QTimer::timeout, this, [&]()
+    {
+        if (tcpSocket->state() == QAbstractSocket::ConnectingState)
+        {
+            qWarning() << "强制断开！";
+            tcpSocket->abort();
+        }
+    });
+    // timerForDisconn->start(1000);
 }
 
 void ScpiClient::checkConnection()
@@ -100,8 +115,15 @@ void ScpiClient::checkConnection()
         case QAbstractSocket::ConnectedState:
             if (addrChangedFlag)
             {
-                qDebug() << "断开中";
-                tcpSocket->disconnectFromHost();
+                if (timerForDisconn->isActive())
+                {
+                    qDebug() << "断开中";
+                }
+                else {
+                    tcpSocket->disconnectFromHost();
+                    timerForDisconn->setSingleShot(true);
+                    timerForDisconn->start(2000);
+                }
             }
             break;
         default:
@@ -145,12 +167,12 @@ void ScpiClient::slotSendCommand(const QString& cmd, int delayMs, int msec, int 
     // 自动开头添加CMD, 并且将*?去掉这里是方便处理
 #define __RETURN_WITH_OK(s, _ok) do { \
     QString _s = s; \
-    if (_ok) { \
+    if (_ok && !_s.isEmpty()) { \
         _s = QString("%1 %2").arg(cmd.split(' ')[0].remove('?').replace('*', "")).arg(_s); \
     } \
     emit signalSendCmdResp(_ok, _s); \
     if (_ok) { \
-        QThread::msleep(50); /*延时确保对端处理完成*/ \
+        /*QThread::msleep(50); 延时确保对端处理完成*/ \
     } \
     return; } while (0)
 
@@ -186,7 +208,8 @@ void ScpiClient::slotSendCommand(const QString& cmd, int delayMs, int msec, int 
     // 如果命令是查询 (*IDN?), 则等待响应
     if (cmd.endsWith('?'))
     {
-        QThread::msleep(500);
+        qWarning() << "等待响应";
+        // QThread::msleep(500);
         if (!tcpSocket->waitForReadyRead(readyReadMsec))
         {
             qCritical() << "等待ready read失败";
@@ -405,9 +428,10 @@ CommIO::CommIO(
     // scpiCliDAC->reconnect("127.0.0.1:9002");
 
     connect(scpiCliTLS, &ScpiClient::signalSendCmdResp, this, [&](bool ok, const QString& resp){
-        qDebug() << "TLS发送结果: " << ok << " " << resp;
-        if (!ok)
+        qDebug() << "TLS发送结果: " << ok;
+        if (!ok || resp.isEmpty())
             return ;
+        qDebug() << "TLS发送响应: " << resp;
         engineTLS->processLine(QString(resp).remove('\"'));
     });
 
@@ -417,8 +441,8 @@ CommIO::CommIO(
     //         return ;
     //     engineDAC->processLine(QString(resp).remove('\"'));
     // });
-
-    connect(this, &CommIO::signalSendCommandNetTLS, scpiCliTLS, &ScpiClient::slotSendCommand);
+    reconnectSendCommandNetTLS();
+    // connect(this, &CommIO::signalSendCommandNetTLS, scpiCliTLS, &ScpiClient::slotSendCommand);
     // connect(this, &CommIO::signalSendCommandNetDAC, scpiCliDAC, &ScpiClient::slotSendCommand);
 
     // debug
@@ -486,11 +510,19 @@ CommIO::CommIO(
                     queryMask |= Q_ECA_INFO;
                 } 
             },
-            // { "OSW_SW_(01|02)_(01|02)_(01|02)_(01|02)_(01|02)_(01|02)_OK", 
-            //     [&](QStringList _list){
-            //         queryMask |= S_OPE_ALL;
-            //     } 
-            // },
+            { "VOA_01_ATT_(\.+)_OK", 
+                [&](QStringList _list){
+                    if (queryMaskArgs.contains(CommIO::S_ECA_VOA01))
+                    {
+                        if (_list.size() > 0 && _list[0].toFloat() == queryMaskArgs[CommIO::S_ECA_VOA01].toFloat())
+                        {
+                            queryMask |= S_ECA_VOA01;
+                        }
+                    }
+                    else
+                        queryMask |= S_ECA_VOA01;
+                } 
+            },
             // { "OSW_SW_(01|02)_(01|02)_(01|02)_(01|02)_(01|02)_(01|02)", 
             //     [&](QStringList _list){
             //         for (int i = 1; i <= 6; ++i)
@@ -549,6 +581,32 @@ CommIO::CommIO(
     });
 }
 
+void CommIO::reconnectSendCommandNetTLS()
+{
+    qDebug() << "断开信号槽";
+    disconnect(this, &CommIO::signalSendCommandNetTLS, 
+        scpiCliTLS, &ScpiClient::slotSendCommand);
+    qDebug() << "清空信号";
+#if 1
+    // 从子线程的队列中移除所有发往 scpiCliTLS 的 MetaCall 事件
+    QCoreApplication::removePostedEvents(scpiCliTLS, QEvent::MetaCall);
+    // 强制处理当前线程事件队列中所有已排队的信号
+    // 由于连接已断开，这些信号在处理时会找不到目标，从而被安全地丢弃
+    // 关键：在 scpiCliTLS 所在的子线程中处理掉所有挂起事件
+    QMetaObject::invokeMethod(scpiCliTLS, [=]() {
+        QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
+    }, Qt::BlockingQueuedConnection); // 阻塞等待子线程清理完成
+    // QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
+#else
+    // 从子线程的队列中移除所有发往 scpiCliTLS 的 MetaCall 事件
+    QCoreApplication::removePostedEvents(scpiCliTLS, QEvent::MetaCall);
+#endif
+    qDebug() << "连接信号槽";
+    connect(this, &CommIO::signalSendCommandNetTLS, 
+        scpiCliTLS, &ScpiClient::slotSendCommand);
+    qDebug() << "OK";
+}
+
 CommIO *CommIO::setup(
     const QString& ipTunableLaserSource,
     const QString& ipDataAcquisitionCard,
@@ -583,18 +641,29 @@ bool CommIO::sendCommandQuerySerial()
     return serCusCliECA->sendCommand(cmds);
 }
 
-void CommIO::start()
+void CommIO::start(bool c)
 {
     if (!startFlag)
     {
         startFlag = true;
         curCycleCount = 0;
+
+        // 确定目录
+        QString savePath = DC::INST()["savePath"].toVar().toString();
+        _dir = QString("%1/%2")
+                .arg(savePath)
+                .arg(QDateTime::currentDateTime().toString("yyyy-MM-dd-HH-mm-ss-zzz"));
+        qDebug() << "确定目录: " << _dir;
+
+        emit signalStart(c);
+        // qDebug() << "---------------------signalStart TX";
     }
 }
 
 void CommIO::stop()
 {
     startFlag = false;
+    reconnectSendCommandNetTLS();
 }
 
 bool CommIO::checkComm()
@@ -611,12 +680,15 @@ void CommIO::reconnect(
         const QString& opeCom, uint opeBaud,
         const QString& ecaCom, uint ecaBaud)
 {
+#if defined(__x86_64__) || defined(_M_X64)
+    qWarning() << "跳过ifconfig";
+#else
     // 格式: ifconfig eth0 192.168.1.100 netmask 255.255.255.0 up
     QString cmd = QString("ifconfig %1 %2 netmask %3 up")
                 .arg(tlsNetIf).arg(tlsIpLocal).arg("255.255.255.0");
     qWarning() << "###命令:" << cmd;
     QProcess::execute(cmd);
-
+#endif
     scpiCliTLS->reconnect(QString("%1:%2").arg(tlsIp).arg(tlsPort));
     // scpiCliDAC->reconnect(QString("%1:%2").arg(dacIp).arg(dacPort));
     serCusCliOPE->close();
@@ -628,6 +700,8 @@ void CommIO::reconnect(
 void CommIO::clearQueryBits(quint64 bits)
 {
     queryMask &= ~bits;
+    queryMaskArgs.remove(bits);
+    // qDebug() << "--------------1";
 }
 
 
@@ -636,364 +710,20 @@ void CommIO::clearQueryBits(quint64 bits, const QVariant& arg)
     queryMask &= ~bits;
     queryMaskArgs.remove(bits);
     queryMaskArgs.insert(bits, arg);
+    // qDebug() << "--------------1";
 }
 
 bool CommIO::checkQueryBits(quint64 bits)
 {
     return (queryMask & bits) == bits;
 }
-
-/// @brief 主状态机
-void CommIO::fsm()
+// 0121
+bool CommIO::checkQueryBits(quint64 bits, QVariant& arg)
 {
-    QSettings settings;
-
-    static QElapsedTimer elapsedTimer;
-    static qint64 _timer_record = 0;
-    
-    auto _reset_time_recorder = [&]()
+    bool _ret = checkQueryBits(bits);
+    if (_ret && queryMaskArgs.count(bits) > 0)
     {
-        _timer_record = elapsedTimer.elapsed();
-    };
-
-    auto _get_time_recorder = [&]()->qint64
-    {
-        return elapsedTimer.elapsed() - _timer_record;
-    };
-
-    auto _check_timeout_time_recorder = [&](qint64 diffMs = 5000)->bool
-    {
-        return (elapsedTimer.elapsed() - _timer_record) >= diffMs;
-    };
-    
-    FSM_STEP _last_step = step;
-    switch (step)
-    {
-        case UNINIT:
-            step = CHECKCOMM;
-            break;
-        case IDLE:
-            if (startFlag || checkCommFlag)
-            {
-                qDebug() << "下发查询IDN, 验证通讯";
-                // 切换到6317模式
-                emit signalSendCommandNetTLS(":SYST:COMM:COD 0");
-                // emit signalSendCommandNetDAC(":SYST:COMM:COD 0");
-                // 下发查询IDN, 验证通讯
-                clearQueryBits(Q_TLS_IDN | Q_DAC_OK | Q_OPE_INFO | Q_ECA_INFO);
-                emit signalSendCommandNetTLS("*IDN?");
-                if (DACCli->open())
-                {
-                    queryMask |= Q_DAC_OK;
-                }
-                // emit signalSendCommandNetDAC("*IDN?");
-                serCusCliOPE->sendCommand("<INFO_?>");
-                serCusCliECA->sendCommand("<INFO_?>");
-                step = CHECKCOMM;
-                _reset_time_recorder();
-            }
-            break;
-        case CHECKCOMM:
-            if (!checkCommFlag)
-            {
-                if (!startFlag)
-                {
-                    step = IDLE;
-                    break;
-                }
-            }
-            if (_check_timeout_time_recorder(6000))
-            {
-                qCritical() << "下发查询IDN, 验证通讯 超时";
-                startFlag = false;
-                step = IDLE;
-                qDebug() << "TLS: " << (!checkQueryBits(Q_TLS_IDN) ? "x" : "ok");
-                // qDebug() << "DAC: " << (!checkQueryBits(Q_DAC_IDN) ? "x" : "ok");
-                qDebug() << "OPE: " << (!checkQueryBits(Q_OPE_INFO) ? "x" : "ok");
-                qDebug() << "ECA: " << (!checkQueryBits(Q_ECA_INFO) ? "x" : "ok");
-                if (checkCommFlag)
-                {
-                    checkCommFlag = false;
-                    emit signalCheckCommRate(
-                        queryMask & (Q_TLS_IDN | Q_DAC_OK | Q_OPE_INFO | Q_ECA_INFO), true);
-                }
-                break;
-            }
-            if (checkCommFlag)
-            {
-                emit signalCheckCommRate(
-                            queryMask & (Q_TLS_IDN | Q_DAC_OK | Q_OPE_INFO | Q_ECA_INFO), false);
-            }
-            if (checkQueryBits(Q_TLS_IDN | Q_DAC_OK | Q_OPE_INFO | Q_ECA_INFO))
-            {
-                if (checkCommFlag)
-                {
-                    checkCommFlag = false;
-                    step = IDLE;
-                    emit signalCheckCommRate(
-                            queryMask & (Q_TLS_IDN | Q_DAC_OK | Q_OPE_INFO | Q_ECA_INFO), true);
-                    break;
-                }
-                
-                qDebug() << "下发设置参数to ser";
-                // 光程编码器状态01/02 待确认(01直通02接入)
-                clearQueryBits(S_OPE_ALL);
-                serCusCliOPE->sendCommand("<OSW_SW_01_01_01_01_01_01>");
-                // serCusCliOPE->sendCommand("<OSW_SW_02_02_02_02_02_02>");
-
-                // TODO 衰减器
-                // 暂时啥都不做
-
-                step = SET_SER;
-                _reset_time_recorder();
-            }
-            break;
-        case SET_SER:
-            if (!startFlag)
-            {
-                step = IDLE;
-                break;
-            }
-            if (_check_timeout_time_recorder(3000))
-            {
-                qCritical() << "下发设置参数to ser 超时";
-                startFlag = false;
-                step = IDLE;
-                break;
-            }
-            if (checkQueryBits(
-                S_OPE_ALL
-                /**TODO | */))
-            {
-                qDebug() << "下发设置参数to net";
-                // 下发设置参数:起始频率(波长)nm, 结束频率(波长)nm, 扫描速度nm/s
-                // clearQueryBits(Q_TLS_START | Q_TLS_STOP | Q_TLS_SPEED);
-                double _start = settings.value("TLS_start_nm").toDouble();
-                double _stop = settings.value("TLS_stop_nm").toDouble();
-                double _spe = settings.value("TLS_speed_nm_s").toDouble();
-                double _lightSourceOpticalPower = settings.value("lightSourceOpticalPower").toDouble();
-                clearQueryBits(Q_TLS_START, _start);
-                clearQueryBits(Q_TLS_STOP, _stop);
-                clearQueryBits(Q_TLS_SPEED, _spe);
-                clearQueryBits(Q_TLS_POW, _lightSourceOpticalPower);
-                qDebug() << "---- " << _start << " " << _stop;
-                emit signalSendCommandNetTLS(QString(":WAV:SWE:STAR %1")
-                    .arg(_start));
-                emit signalSendCommandNetTLS(QString(":WAV:SWE:STOP %1")
-                    .arg(_stop));
-                emit signalSendCommandNetTLS(QString(":WAV:SWE:SPE %1")
-                    .arg(_spe));
-                emit signalSendCommandNetTLS(QString(":POW %1")
-                    .arg(_lightSourceOpticalPower));
-
-                // 下发查询
-                emit signalSendCommandNetTLS(QString(":WAV:SWE:STAR?"));
-                emit signalSendCommandNetTLS(QString(":WAV:SWE:STOP?"));
-                emit signalSendCommandNetTLS(QString(":WAV:SWE:SPE?"));
-                emit signalSendCommandNetTLS(QString(":POW?"));
-                
-#if 0 // DAC 这里不做设置， 在启动时设置    
-                // // 下发设置参数:采样率MSps, 参考电压Volts, 参考时钟
-                // clearQueryBits(S_DAC_SAMPLINGRATE | S_DAC_REFVOL | S_DAC_TERMFREQ);
-                // emit signalSendCommandNetDAC(QString(":WAVelength:SWEep:STARt %1 NM")
-                //     .arg(settings.value("TLS_start_nm").toUInt()));
-                // emit signalSendCommandNetDAC(QString(":WAVelength:SWEep:STOP %1 NM")
-                //     .arg(settings.value("TLS_stop_nm").toUInt()));
-                // emit signalSendCommandNetDAC(QString(":WAVelength:SWEep:SPEed %1 NM/S")
-                //     .arg(settings.value("TLS_speed_nm_s").toUInt()));
-#endif
-
-                step = SET_NET;
-                _reset_time_recorder();
-            }
-            break;
-
-        case SET_NET:
-            if (!startFlag)
-            {
-                step = IDLE;
-                break;
-            }
-            // 12S
-            if (_check_timeout_time_recorder(20000))
-            {
-                qCritical() << "下发设置参数to net 超时";
-                qCritical() << "Q_TLS_START: " << checkQueryBits(Q_TLS_START);
-                qCritical() << "Q_TLS_STOP: " << checkQueryBits(Q_TLS_STOP);
-                qCritical() << "Q_TLS_SPEED: " << checkQueryBits(Q_TLS_SPEED);
-                qCritical() << "Q_TLS_POW: " << checkQueryBits(Q_TLS_POW);
-                startFlag = false;
-                step = IDLE;
-                break;
-            }
-
-            if (checkQueryBits(Q_TLS_START | Q_TLS_STOP | Q_TLS_SPEED | Q_TLS_POW
-                /** | S_DAC_SAMPLINGRATE | S_DAC_REFVOL | S_DAC_TERMFREQ */))
-            {
-                qDebug() << "让采集卡进入采集模式";
-                QSettings settings;
-                int DAC_REFVOL = settings.value("DAC_REFVOL").toInt();
-                int DAC_SampleFreq = settings.value("DAC_SampleFreq").toInt();
-                int DAC_REFCLK = settings.value("DAC_REFCLK").toInt();
-                int DAC_TriggerMode = settings.value("DAC_TriggerMode").toInt();
-
-                if (!DACCli->start(static_cast<XDMAClient::RefVoltage>(DAC_REFVOL),
-                              static_cast<XDMAClient::SampleFreq>(DAC_SampleFreq),
-                              static_cast<XDMAClient::TriggerMode>(DAC_TriggerMode),
-                              static_cast<XDMAClient::RefClock>(DAC_REFCLK)))
-                {
-                    qCritical() << "让采集卡进入采集模式 失败";
-                    startFlag = false;
-                    step = IDLE;
-                    break;
-                }
-                // Ensure DAC Ready.
-                QThread::msleep(1000);
-
-                qDebug() << "下发命令让光源进行扫描触发";
-                clearQueryBits(Q_TLS_PWR_START, 1);
-                emit signalSendCommandNetTLS(QString(":POW:STAT 1"));
-                emit signalSendCommandNetTLS(QString(":POW:STAT?"));
-
-                step = START;
-                _reset_time_recorder();
-            }
-            break;
-
-        case START:
-            if (!startFlag)
-            {
-                step = IDLE;
-                break;
-            }
-            // 5S
-            if (_check_timeout_time_recorder(5000))
-            {
-                qCritical() << "下发命令让光源进行扫描触发 超时";
-                startFlag = false;
-                step = IDLE;
-                break;
-            }
-
-            if (checkQueryBits(Q_TLS_PWR_START
-                /**TODO | xxx */))
-            {
-//                qDebug() << "让采集卡进入采集模式";
-//                QSettings settings;
-//                int DAC_REFVOL = settings.value("DAC_REFVOL").toInt();
-//                int DAC_SampleFreq = settings.value("DAC_SampleFreq").toInt();
-//                int DAC_REFCLK = settings.value("DAC_REFCLK").toInt();
-//                int DAC_TriggerMode = settings.value("DAC_TriggerMode").toInt();
-
-//                if (!DACCli->start(static_cast<XDMAClient::RefVoltage>(DAC_REFVOL),
-//                              static_cast<XDMAClient::SampleFreq>(DAC_SampleFreq),
-//                              static_cast<XDMAClient::TriggerMode>(DAC_TriggerMode),
-//                              static_cast<XDMAClient::RefClock>(DAC_REFCLK)))
-//                {
-//                    qCritical() << "让采集卡进入采集模式 失败";
-//                    startFlag = false;
-//                    step = IDLE;
-//                    break;
-//                }
-                
-                // 进入数据处理
-                step = DATAHANDLE_XFER;
-                restartFlag = false;
-                fullFlag = false;
-                _reset_time_recorder();
-            }
-            break;
-
-        case DATAHANDLE_XFER:
-        case DATAHANDLE_SPLITTING:
-            if (DATAHANDLE_XFER == step)
-            {
-                // 采集满
-                if (fullFlag)
-                {
-                    step = DATAHANDLE_SPLITTING;
-                    qInfo() << "开始拆分..";
-                }
-            }
-
-            if (!startFlag || restartFlag)
-            {
-                // 停止扫描
-                emit signalSendCommandNetTLS(QString(":WAVelength:SWEep 0"));
-                // 停止采集
-                DACCli->stop();
-                if (!startFlag)
-                    step = IDLE;
-                else
-                {
-                    ++curCycleCount;
-                    qInfo() << "完成轮次：" << curCycleCount;
-                    QSettings settings;
-                    int _cntSet = settings.value("numberOfCyclesOfMeasurement").toInt();
-                    // 循环，判断次数
-                    if (curCycleCount >= _cntSet)
-                    {
-                        qInfo() << "已到达设置循环轮次，结束！";
-                        startFlag = false;
-                        step = IDLE;
-                    }
-                    else
-                    {
-                        qInfo() << "进入组间歇!";
-                        step = REST_INTERVAL;
-                    }
-                }
-                _reset_time_recorder();
-                break;
-            }
-
-            break;
-
-        case REST_INTERVAL:
-        {
-            QSettings settings;
-            double _min = settings.value("cyclicMeasurementInterval_min").toDouble();
-            qint64 _ms_s64 = _min * 60.f * 1000.f;
-            if (!startFlag || _check_timeout_time_recorder(_ms_s64))
-            {
-                if (startFlag) {
-                    qDebug() << "组间歇到达: " << _min << " min";
-                }
-                step = IDLE;
-                _reset_time_recorder();
-                break;
-            }
-        } break;
-
-        default:
-            break;
+        arg = queryMaskArgs[bits];
     }
-
-    if (_last_step != step)
-    {
-        if (step == IDLE && !startFlag)
-        {
-            emit signalFsm2Idle(_last_step);
-        }
-
-        emit signalFsmStep(step, _last_step, curCycleCount + 1);
-    }
-}
-
-QString CommIO::StepToString(FSM_STEP step)
-{
-    static const QMap<FSM_STEP, QString> FsmStepStringMap = {
-        {UNINIT, "未初始化"},
-        {IDLE, "待机"},
-        {CHECKCOMM, "通信检查"},
-        {SET_SER, "OPE&ECA设置"},
-        {SET_NET, "TLS&DAC设置"},
-        {START, "启动采集&扫描触发"},
-        {DATAHANDLE_XFER, "数据处理:传输"},
-        {DATAHANDLE_SPLITTING, "数据处理:拆分"},
-        {REST_INTERVAL, "组间歇"},
-    };
-
-    Q_ASSERT(FsmStepStringMap.contains(step));
-    return FsmStepStringMap[step];
+    return _ret;
 }

@@ -5,6 +5,7 @@
 #include "ctrlarea.h"
 #include "statusarea.h"
 #include "resultarea.h"
+#include "commio.h"
 
 CtrlDisplay::CtrlDisplay(QWidget *parent)
     : QWidget{parent}
@@ -56,6 +57,8 @@ CtrlDisplay::CtrlDisplay(QWidget *parent)
     connect(ctrlArea, &CtrlArea::signal_btnStartClicked, this, [&](bool start){
         emit signal_btnStartClicked(start);
     });
+
+
 }
 
 void CtrlDisplay::setCaluSize(double size)

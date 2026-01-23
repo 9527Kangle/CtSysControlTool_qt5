@@ -5,6 +5,7 @@
 #include <QFileDialog>
 #include <QMessageBox>
 #include "commio.h"
+#include "dc.h"
 
 CtrlArea::CtrlArea(QWidget *parent)
     : QWidget(parent)
@@ -21,6 +22,7 @@ CtrlArea::CtrlArea(QWidget *parent)
     connect(ui->lineEdit_6, &QLineEdit::textChanged, this, &CtrlArea::saveSettings);
     connect(ui->lineEdit_7, &QLineEdit::textChanged, this, &CtrlArea::saveSettings);
     connect(ui->lineEdit_8, &QLineEdit::textChanged, this, &CtrlArea::saveSettings);
+    connect(ui->lineEdit_9, &QLineEdit::textChanged, this, &CtrlArea::saveSettings);
 
     connect(ui->toolButton, &QToolButton::clicked, this, &CtrlArea::selectSavePath);
     connect(ui->pushButton, &QPushButton::clicked, this, &CtrlArea::btnStartClicked);
@@ -44,10 +46,49 @@ CtrlArea::CtrlArea(QWidget *parent)
     //     }
     // });
 
-    connect(CommIO::INST(), &CommIO::signalFsm2Idle, this, [&](CommIO::FSM_STEP lastStep){
+    ui->label_5->setText(tr("READY"));
+    ui->label_5->setStyleSheet(R"(
+        background-color: gray;
+    )");
+
+    connect(CommIO::INST(), &CommIO::signalFsm2Idle, this, [&](CommIO::FSM_STEP lastStep, const QString& errMsg){
         ui->pushButton->setChecked(false);
-        btnViewSet(false);
+        btnViewSet(false); 
+        if (errMsg.isEmpty())
+        {
+            ui->label_5->setText(tr("COMPLETED"));
+            ui->label_5->setStyleSheet(R"(
+                background-color: green;
+            )");
+        }
+        else
+        {
+            ui->label_5->setText(QString("%1 %2").arg(tr("ABORT:")).arg(errMsg));
+            ui->label_5->setStyleSheet(R"(
+                background-color: red;
+            )");
+        }
     });
+
+    connect(CommIO::INST(), &CommIO::signalStart, this, [&](bool clear){
+        ui->label_5->setText(tr("RUNNING"));
+        ui->label_5->setStyleSheet(R"(
+            background-color: yellow;
+        )");
+    });
+
+    /**监测TLS status. */
+    setTLSStatus(TS_UNKNOWN);
+    connect(&DC::INST(), &DC::signalValueChanged, this, [&](const QString& key, const QVariant& var)
+    {
+        if ("TLS_status" == key)
+        {
+            bool _st = var.toBool();
+            setTLSStatus(_st ? TS_ON : TS_OFF);
+        }
+    });
+
+    setCaluSize(DC::INST()["acq_size"].toVar().toUInt(), false);
 }
 
 CtrlArea::~CtrlArea()
@@ -55,31 +96,84 @@ CtrlArea::~CtrlArea()
     delete ui;
 }
 
-void CtrlArea::setCaluSize(double size)
+void CtrlArea::setCaluSize(double size, bool syncDc)
 {
+    static QTimer *_t = nullptr;
+    if (!_t)
+    {
+        _t = new QTimer(this);
+        _t->setSingleShot(true);
+    }
+    if (!syncDc)
+        _t->start(1000);
+    else if (_t->isActive())
+        return ;
+    
     quint64 _mb = size / MB;
+
+    qDebug() << "setCaluSize : " << size << ", " << _mb << ", " << syncDc;
+
     ui->lineEdit_9->setText(QString("%1").arg(_mb));
+    if (syncDc)
+        DC::INST()["acq_size"] = (quint64)size;
+}
+
+void CtrlArea::setTLSStatus(TLS_STATUS st)
+{
+    switch (st)
+    {
+        case TS_ON:
+            ui->label_2->setText(tr("Power ON"));
+            ui->label_2->setStyleSheet(R"(
+                background-color: green;
+            )");
+            break;
+        case TS_OFF:
+            ui->label_2->setText(tr("Power OFF"));
+            ui->label_2->setStyleSheet(R"(
+                background-color: gray;
+            )");
+            break;
+        default:
+            ui->label_2->setText(tr("Unknown"));
+            ui->label_2->setStyleSheet(R"(
+                background-color: white;
+            )");
+            break;
+    }
 }
 
 void CtrlArea::loadSettings()
 {
+#if 0
     QSettings settings;
     // 测量距离
-    double measureDistance_m = settings.value("measureDistance_m", 1.0f).toDouble();
+    double measureDistance_m = settings.value("measureDistance_m", 1.0f).toFloat();
     // 空间精度索引
     int spatialAccuracy_index = settings.value("spatialAccuracy_index", 0).toInt();
+
     // 折射率
-    double refractivity = settings.value("refractivity", 0).toDouble();
+    double refractivity = settings.value("refractivity", 0).toFloat();
     // 光源光功率
-    double lightSourceOpticalPower = settings.value("lightSourceOpticalPower", 0).toDouble();
+    double lightSourceOpticalPower = settings.value("lightSourceOpticalPower", 0).toFloat();
     // 测量模式索引
     int measurementMode_index = settings.value("measurementMode_index", 0).toInt();
     // 测量循环次数
     int numberOfCyclesOfMeasurement = settings.value("numberOfCyclesOfMeasurement", 1).toInt();
     // 测量循环间隔
-    double cyclicMeasurementInterval_min = settings.value("cyclicMeasurementInterval_min", 1.0f).toDouble();
+    double cyclicMeasurementInterval_min = settings.value("cyclicMeasurementInterval_min", 1.0f).toFloat();
     // 保存路径
     QString savePath = settings.value("savePath", "").toString();
+#else
+    double measureDistance_m = DC::INST()["measureDistance_m"].toVar().toFloat();
+    int spatialAccuracy_index = DC::INST()["spatialAccuracy_index"].toVar().toInt();
+    double refractivity = DC::INST()["refractivity"].toVar().toFloat();
+    double lightSourceOpticalPower = DC::INST()["lightSourceOpticalPower"].toVar().toFloat();
+    int measurementMode_index = DC::INST()["measurementMode_index"].toVar().toInt();
+    int numberOfCyclesOfMeasurement = DC::INST()["numberOfCyclesOfMeasurement"].toVar().toInt();
+    double cyclicMeasurementInterval_min = DC::INST()["cyclicMeasurementInterval_min"].toVar().toFloat();
+    QString savePath = DC::INST()["savePath"].toVar().toString();
+#endif
 
     ui->lineEdit->setText(QString::number(measureDistance_m));
 
@@ -105,47 +199,70 @@ void CtrlArea::loadSettings()
 void CtrlArea::saveSettings()
 {
     bool ok;
-    QSettings settings;
+
+    // QSettings settings;
+
+    quint64 acq_size = ui->lineEdit_9->text().toUInt(&ok);
+    if (ok)
+    {
+        DC::INST()["acq_size"] = static_cast<quint64>(acq_size * MB);
+        qDebug() << "acq_size: " << acq_size;
+        // settings.setValue("measureDistance_m", measureDistance_m);
+    }
 
     double measureDistance_m = ui->lineEdit->text().toDouble(&ok);
     if (ok)
     {
-        settings.setValue("measureDistance_m", measureDistance_m);
+        DC::INST()["measureDistance_m"] = measureDistance_m;
+        // settings.setValue("measureDistance_m", measureDistance_m);
     }
 
     int spatialAccuracy_index = ui->comboBox_2->currentIndex();
-    settings.setValue("spatialAccuracy_index", spatialAccuracy_index);
+    
+    DC::INST()["spatialAccuracy_index"] = spatialAccuracy_index;
+    // settings.setValue("spatialAccuracy_index", spatialAccuracy_index);
 
     double refractivity = ui->lineEdit_3->text().toDouble(&ok);
     if (ok)
     {
-        settings.setValue("refractivity", refractivity);
+        
+        DC::INST()["refractivity"] = refractivity;
+        // settings.setValue("refractivity", refractivity);
     }
 
     double lightSourceOpticalPower = ui->lineEdit_4->text().toDouble(&ok);
     if (ok)
     {
-        settings.setValue("lightSourceOpticalPower", lightSourceOpticalPower);
+        
+        DC::INST()["lightSourceOpticalPower"] = lightSourceOpticalPower;
+        // settings.setValue("lightSourceOpticalPower", lightSourceOpticalPower);
     }
 
     int measurementMode_index = ui->comboBox->currentIndex();
-    settings.setValue("measurementMode_index", measurementMode_index);
+    
+    DC::INST()["measurementMode_index"] = measurementMode_index;
+    // settings.setValue("measurementMode_index", measurementMode_index);
 
     int numberOfCyclesOfMeasurement = ui->lineEdit_6->text().toInt(&ok);
     if (ok)
     {
-        settings.setValue("numberOfCyclesOfMeasurement", numberOfCyclesOfMeasurement);
+        
+        DC::INST()["numberOfCyclesOfMeasurement"] = numberOfCyclesOfMeasurement;
+        // settings.setValue("numberOfCyclesOfMeasurement", numberOfCyclesOfMeasurement);
     }
 
     double cyclicMeasurementInterval_min = ui->lineEdit_7->text().toDouble(&ok);
     if (ok)
     {
-        settings.setValue("cyclicMeasurementInterval_min", cyclicMeasurementInterval_min);
+        
+        DC::INST()["cyclicMeasurementInterval_min"] = cyclicMeasurementInterval_min;
+        // settings.setValue("cyclicMeasurementInterval_min", cyclicMeasurementInterval_min);
     }
 
     QString savePath = ui->lineEdit_8->text();
     if (QDir(savePath).exists())
-        settings.setValue("savePath", savePath);
+        DC::INST()["savePath"] = savePath;
+        // settings.setValue("savePath", savePath);
 }
 
 void CtrlArea::selectSavePath()
@@ -179,6 +296,7 @@ void CtrlArea::btnStartClicked(bool checked)
 {
     if (checked)
     {
+        bool _clear = false;
         // 验证参数有效性
         QString savePath = ui->lineEdit_8->text();
         if (savePath.isEmpty() || !QDir(savePath).exists()) {
@@ -186,8 +304,14 @@ void CtrlArea::btnStartClicked(bool checked)
             ui->pushButton->setChecked(false);
             return ;
         }
+        if (QMessageBox::StandardButton::Yes == QMessageBox::information(this, 
+            tr("Ensure"), tr("Clear history?"), 
+            QMessageBox::StandardButton::Yes, QMessageBox::StandardButton::No)) {
+            // 清空历史记录
+            _clear = true;
+        }
         btnViewSet(true);
-        CommIO::INST()->start();
+        CommIO::INST()->start(_clear);
     }
     else
     {

@@ -7,6 +7,7 @@
 #include <QNetworkInterface>
 #include <QMessageBox>
 #include <QFileDialog>
+#include "dc.h"
 
 extern void initSettingsForce();
 
@@ -19,6 +20,11 @@ HalConfig::HalConfig(QWidget *parent)
     QStringList comList;
     comList << tr("not selected");
 
+    #if defined(__x86_64__) || defined(_M_X64)
+    comList << "/dev/ttyV0:配套ttyV1";
+    comList << "/dev/ttyV2:配套ttyV3";
+    #endif
+
     QMap<QString,QString> allPorts = SerialCusClient::listAllPorts();
     for (const auto& key : allPorts.keys())
     {
@@ -29,21 +35,31 @@ HalConfig::HalConfig(QWidget *parent)
     ui->comboBox_6->addItems(comList);
 
     /**Load settings */
-    QSettings settings;
+    // QSettings settings;
 
     // IP ADDR
+#if 0
     QString comm_net_ip_TLS = settings.value("comm_net_ip_TLS", "127.0.0.1").toString();
     // QString comm_net_ip_DAC = settings.value("comm_net_ip_DAC", "127.0.0.1").toString();
     uint comm_net_port_TLS  = settings.value("comm_net_port_TLS", 9001).toUInt();
     // uint comm_net_port_ECA  = settings.value("comm_net_port_ECA", 9002).toUInt();
+#else
+    QString comm_net_ip_TLS = DC::INST()["comm_net_ip_TLS"].toVar().toString();
+    uint comm_net_port_TLS = DC::INST()["comm_net_port_TLS"].toVar().toUInt();
+#endif
     ui->lineEdit->setText(comm_net_ip_TLS);
     // ui->lineEdit_10->setText(comm_net_ip_DAC);
     ui->lineEdit_8->setText(QString("%1").arg(comm_net_port_TLS));
     // ui->lineEdit_9->setText(QString("%1").arg(comm_net_port_ECA));
 
     // COM选择
+#if 0
     QString comm_com_OPE = settings.value("comm_com_OPE", "").toString();
     QString comm_com_ECA = settings.value("comm_com_ECA", "").toString();
+#else
+    QString comm_com_OPE = DC::INST()["comm_com_OPE"].toVar().toString();
+    QString comm_com_ECA = DC::INST()["comm_com_ECA"].toVar().toString();
+#endif
 
     if (!allPorts.contains(comm_com_OPE))
     {
@@ -76,8 +92,13 @@ HalConfig::HalConfig(QWidget *parent)
     }
 
     // 波特率
+#if 0
     uint comm_com_baut_OPE = settings.value("comm_com_baut_OPE", 115200).toUInt();
     uint comm_com_baut_ECA = settings.value("comm_com_baut_ECA", 115200).toUInt();
+#else
+    uint comm_com_baut_OPE = DC::INST()["comm_com_baut_OPE"].toVar().toUInt();
+    uint comm_com_baut_ECA = DC::INST()["comm_com_baut_ECA"].toVar().toUInt();
+#endif
 
     ui->lineEdit_3->setText(QString("%1").arg(comm_com_baut_OPE));
     ui->lineEdit_11->setText(QString("%1").arg(comm_com_baut_ECA));
@@ -92,8 +113,12 @@ HalConfig::HalConfig(QWidget *parent)
             return;
         }
         // saveSetting();
+#if 0
         QSettings settings;
         settings.setValue("comm_net_ip_TLS", text);
+#else
+        DC::INST()["comm_net_ip_TLS"] = text;
+#endif
         _commio_reconnect();
     });
 
@@ -117,8 +142,12 @@ HalConfig::HalConfig(QWidget *parent)
         if (!ok)
             return ;
         // saveSetting();
+#if 0
         QSettings settings;
         settings.setValue("comm_net_port_TLS", _val);
+#else
+        DC::INST()["comm_net_port_TLS"] = _val;
+#endif
         _commio_reconnect();
     });
 
@@ -150,8 +179,12 @@ HalConfig::HalConfig(QWidget *parent)
             _me = "";
         else
             _me = _me.split(':')[0];
+#if 0
         QSettings settings;
         settings.setValue("comm_com_OPE", _me);
+#else
+        DC::INST()["comm_com_OPE"] = _me;
+#endif
         _commio_reconnect();
     });
 
@@ -167,12 +200,16 @@ HalConfig::HalConfig(QWidget *parent)
             }
         }
         // saveSetting();
-        QSettings settings;
+        // QSettings settings;
         if (!_me.contains(':'))
             _me = "";
         else
             _me = _me.split(':')[0];
+#if 0
         settings.setValue("comm_com_ECA", _me);
+#else
+        DC::INST()["comm_com_ECA"] = _me;
+#endif
         _commio_reconnect();
     });
 
@@ -186,8 +223,12 @@ HalConfig::HalConfig(QWidget *parent)
             return ;
         }
         // saveSetting();
+#if 0
         QSettings settings;
         settings.setValue("comm_com_baut_OPE", _val);
+#else
+        DC::INST()["comm_com_baut_OPE"] = _val;
+#endif
         _commio_reconnect();
     });
 
@@ -200,17 +241,27 @@ HalConfig::HalConfig(QWidget *parent)
             return ;
         }
         // saveSetting();
+#if 0
         QSettings settings;
         settings.setValue("comm_com_baut_ECA", _val);
+#else
+        DC::INST()["comm_com_baut_ECA"] = _val;
+#endif
         _commio_reconnect();
     });
 
     
 
     // 可调谐光源
-    double TLS_start_nm = settings.value("TLS_start_nm", 1300.f).toDouble();
-    double TLS_stop_nm = settings.value("TLS_stop_nm", 1350.f).toDouble();
-    double TLS_speed_nm_s = settings.value("TLS_speed_nm_s", 50.f).toDouble();
+#if 0
+    double TLS_start_nm = settings.value("TLS_start_nm", 1300.f).toFloat();
+    double TLS_stop_nm = settings.value("TLS_stop_nm", 1350.f).toFloat();
+    double TLS_speed_nm_s = settings.value("TLS_speed_nm_s", 50.f).toFloat();
+#else
+    double TLS_start_nm = DC::INST()["TLS_start_nm"].toVar().toFloat();
+    double TLS_stop_nm = DC::INST()["TLS_stop_nm"].toVar().toFloat();
+    double TLS_speed_nm_s = DC::INST()["TLS_speed_nm_s"].toVar().toFloat();
+#endif
     
     ui->lineEdit_5->setText(QString("%1").arg(TLS_start_nm));
     ui->lineEdit_6->setText(QString("%1").arg(TLS_stop_nm));
@@ -225,8 +276,12 @@ HalConfig::HalConfig(QWidget *parent)
             return ;
         }
         // saveSetting();
+#if 0
         QSettings settings;
         settings.setValue("TLS_start_nm", _val);
+#else
+        DC::INST()["TLS_start_nm"] = _val;
+#endif
         caluSize();
     });
     connect(ui->lineEdit_6, &QLineEdit::textChanged, this, [&](const QString &text){
@@ -238,8 +293,12 @@ HalConfig::HalConfig(QWidget *parent)
             return ;
         }
         // saveSetting();
+#if 0
         QSettings settings;
         settings.setValue("TLS_stop_nm", _val);
+#else
+        DC::INST()["TLS_stop_nm"] = _val;
+#endif
         caluSize();
     });
     connect(ui->lineEdit_7, &QLineEdit::textChanged, this, [&](const QString &text){
@@ -251,8 +310,12 @@ HalConfig::HalConfig(QWidget *parent)
             return ;
         }
         // saveSetting();
+#if 0
         QSettings settings;
         settings.setValue("TLS_speed_nm_s", _val);
+#else
+        DC::INST()["TLS_speed_nm_s"] = _val;
+#endif
         caluSize();
     });
 
@@ -292,8 +355,12 @@ HalConfig::HalConfig(QWidget *parent)
         _commio_reconnect();
     });
 
-    // 本地IP加载
-    QString comm_net_ipLocal_TLS = settings.value("comm_net_ipLocal_TLS", "").toString();
+    // 
+#if 0
+    QString comm_net_ipLocal_TLS = settings.value("comm_net_ipLocal_TLS").toString();
+#else
+    QString comm_net_ipLocal_TLS = DC::INST()["comm_net_ipLocal_TLS"].toVar().toString();
+#endif
     ui->lineEdit_4->setText(comm_net_ipLocal_TLS);
     connect(ui->lineEdit_4, &QLineEdit::textChanged, this, [&](const QString &text){
         static const std::regex IP_REGEX(R"(^(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$)");
@@ -304,8 +371,12 @@ HalConfig::HalConfig(QWidget *parent)
             return;
         }
         // saveSetting();
+#if 0
         QSettings settings;
         settings.setValue("comm_net_ipLocal_TLS", text);
+#else
+        DC::INST()["comm_net_ipLocal_TLS"] = text;
+#endif
         _commio_reconnect();
     });
 
@@ -319,9 +390,11 @@ HalConfig::HalConfig(QWidget *parent)
             QMessageBox::StandardButton::Yes, QMessageBox::StandardButton::No))
         {
             // emit signalResetAllSettings();
-            initSettingsForce();
-            extern void mainRestartApplication();
-            mainRestartApplication();
+
+            // initSettingsForce();
+            // extern void mainRestartApplication();
+            // mainRestartApplication();
+            DC::INST().resetAllThenReboot();
         }
     });
 
@@ -401,10 +474,17 @@ HalConfig::HalConfig(QWidget *parent)
     //------- 数据采集卡 -------
     
     // quint64 DAC_AcquisitionSize = settings.value("DAC_AcquisitionSize").toUInt();
+#if 0
     int DAC_REFVOL = settings.value("DAC_REFVOL").toInt();
     int DAC_SampleFreq = settings.value("DAC_SampleFreq").toInt();
     int DAC_REFCLK = settings.value("DAC_REFCLK").toInt();
     int DAC_TriggerMode = settings.value("DAC_TriggerMode").toInt();
+#else
+    int DAC_REFVOL = DC::INST()["DAC_REFVOL"].toVar().toInt();
+    int DAC_SampleFreq = DC::INST()["DAC_SampleFreq"].toVar().toInt();
+    int DAC_REFCLK = DC::INST()["DAC_REFCLK"].toVar().toInt();
+    int DAC_TriggerMode = DC::INST()["DAC_TriggerMode"].toVar().toInt();
+#endif
 
     switch (DAC_SampleFreq)
     {
@@ -431,9 +511,12 @@ HalConfig::HalConfig(QWidget *parent)
         }
         else 
             return ;
-        
+#if 0
         QSettings settings;
         settings.setValue("DAC_SampleFreq", _val);
+#else
+        DC::INST()["DAC_SampleFreq"] = _val;
+#endif
         caluSize();
     };
     connect(ui->radioButton_14, &QRadioButton::clicked, this, DAC_SampleFreq_Slot);
@@ -466,9 +549,12 @@ HalConfig::HalConfig(QWidget *parent)
         }
         else 
             return ;
-        
+#if 0
         QSettings settings;
         settings.setValue("DAC_REFVOL", _val);
+#else
+        DC::INST()["DAC_REFVOL"] = _val;
+#endif
     };
     connect(ui->radioButton_6, &QRadioButton::clicked, this, DAC_REFVOL_Slot);
     connect(ui->radioButton_10, &QRadioButton::clicked, this, DAC_REFVOL_Slot);
@@ -492,9 +578,12 @@ HalConfig::HalConfig(QWidget *parent)
         }
         else 
             return ;
-        
+#if 0
         QSettings settings;
         settings.setValue("DAC_REFCLK", _val);
+#else
+        DC::INST()["DAC_REFCLK"] = _val;
+#endif
     };
     connect(ui->radioButton, &QRadioButton::clicked, this, DAC_REFCLK_Slot);
     connect(ui->radioButton_2, &QRadioButton::clicked, this, DAC_REFCLK_Slot);
@@ -516,9 +605,12 @@ HalConfig::HalConfig(QWidget *parent)
         }
         else 
             return ;
-        
+#if 0 
         QSettings settings;
         settings.setValue("DAC_TriggerMode", _val);
+#else
+        DC::INST()["DAC_TriggerMode"] = _val;
+#endif
     };
     connect(ui->radioButton_3, &QRadioButton::clicked, this, DAC_TriggerMode_Slot);
     connect(ui->radioButton_4, &QRadioButton::clicked, this, DAC_TriggerMode_Slot);
@@ -537,7 +629,7 @@ HalConfig::HalConfig(QWidget *parent)
     connect(ui->pushButton_5, &QPushButton::clicked, this, &HalConfig::slotImport);
     connect(ui->pushButton_6, &QPushButton::clicked, this, &HalConfig::slotExport);
 
-    caluSize();
+    // caluSize();
 
     QTimer *_t = new QTimer(this);
     _t->setSingleShot(true);
@@ -571,11 +663,18 @@ void HalConfig::_setGroupBoxColor(QGroupBox* box, QString colorName)
 // 计算:(起始 - 终止) / 扫描速度 * 采样频率 * channel
 void HalConfig::caluSize()
 {
+#if 0
     QSettings settings;
-    double TLS_start_nm = settings.value("TLS_start_nm").toDouble();
-    double TLS_stop_nm = settings.value("TLS_stop_nm").toDouble();
-    double TLS_speed_nm_s = settings.value("TLS_speed_nm_s").toDouble();
+    double TLS_start_nm = settings.value("TLS_start_nm").toFloat();
+    double TLS_stop_nm = settings.value("TLS_stop_nm").toFloat();
+    double TLS_speed_nm_s = settings.value("TLS_speed_nm_s").toFloat();
     int DAC_SampleFreq = settings.value("DAC_SampleFreq").toInt();
+#else
+    double TLS_start_nm = DC::INST()["TLS_start_nm"].toVar().toFloat();
+    double TLS_stop_nm = DC::INST()["TLS_stop_nm"].toVar().toFloat();
+    double TLS_speed_nm_s = DC::INST()["TLS_speed_nm_s"].toVar().toFloat();
+    int DAC_SampleFreq = DC::INST()["DAC_SampleFreq"].toVar().toInt();
+#endif
     quint64 _freq = 0;
     switch (DAC_SampleFreq) {
         case 1: _freq = 25000000; break;
@@ -588,7 +687,11 @@ void HalConfig::caluSize()
     double _size = qAbs(TLS_start_nm - TLS_stop_nm) * _freq / TLS_speed_nm_s;
     _size *= 6;
     // QSettings settings;
+#if 0
     settings.setValue("DAC_AcquisitionSize", _size);
+#else
+    DC::INST()["DAC_AcquisitionSize"] = _size;
+#endif
 
     emit signalCaluSize(_size);
 }
@@ -639,6 +742,10 @@ QStringList HalConfig::getNetInterfaces()
         // }
         list << interface.name();
     }
+
+#if defined(__x86_64__) || defined(_M_X64)
+    list << "simu";
+#endif
 
     return list;
 }

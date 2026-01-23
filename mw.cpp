@@ -18,6 +18,7 @@
 #include "commio.h"
 #include <QLabel>
 #include "config.h"
+#include "dc.h"
 
 MW::MW(QWidget *parent)
     : QMainWindow(parent)
@@ -25,7 +26,7 @@ MW::MW(QWidget *parent)
 {
     ui->setupUi(this);
     // setMinimumWidth(1000);
-    setMinimumSize(1000, 800);
+    setMinimumSize(1400, 800);
 
     // title
     setWindowTitle(tr("CTSysControlTool"));
@@ -89,7 +90,7 @@ MW::MW(QWidget *parent)
         ui->tabWidget->setTabEnabled(1, !start);
     });
 
-    connect(CommIO::INST(), &CommIO::signalFsm2Idle, this, [&](CommIO::FSM_STEP lastStep){
+    connect(CommIO::INST(), &CommIO::signalFsm2Idle, this, [&](CommIO::FSM_STEP lastStep, const QString& errMsg){
         ui->tabWidget->setTabEnabled(1, true);
     });
 
@@ -170,18 +171,22 @@ __end:
 
 void MW::on_actionChinese_triggered()
 {
-    QSettings settings;
-    settings.setValue("language", "zh_CN");
-    settings.sync();
+    DC::INST()["language"] = QString("zh_CN");
+    DC::INST().sync();
+    // QSettings settings;
+    // settings.setValue("language", "zh_CN");
+    // settings.sync();
     restartApplication();
 }
 
 
 void MW::on_actionEnglish_triggered()
 {
-    QSettings settings;
-    settings.setValue("language", "en_US");
-    settings.sync();
+    DC::INST()["language"] = QString("en_US");
+    DC::INST().sync();
+    // QSettings settings;
+    // settings.setValue("language", "en_US");
+    // settings.sync();
     restartApplication();
 }
 

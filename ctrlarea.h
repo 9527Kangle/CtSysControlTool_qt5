@@ -14,12 +14,18 @@ class CtrlArea : public QWidget
 public:
     explicit CtrlArea(QWidget *parent = nullptr);
     ~CtrlArea();
-    void setCaluSize(double size);
+    void setCaluSize(double size, bool syncDc = true);
 
 private:
+    enum TLS_STATUS {
+        TS_UNKNOWN,
+        TS_ON,
+        TS_OFF,
+    };
     Ui::CtrlArea *ui;
     void loadSettings();
     void btnViewSet(bool checked);
+    void setTLSStatus(TLS_STATUS st);
 
 private slots:
     void saveSettings();

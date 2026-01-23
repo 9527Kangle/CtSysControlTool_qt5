@@ -4,13 +4,9 @@
 <context>
     <name>CtrlArea</name>
     <message>
-        <source>measure distance</source>
-        <translation type="vanished">测量距离</translation>
-    </message>
-    <message>
         <location filename="ctrlarea.ui" line="28"/>
-        <source>measure distance(TODO)</source>
-        <translation>测量距离(TODO)</translation>
+        <source>measure distance</source>
+        <translation>测量距离</translation>
     </message>
     <message>
         <location filename="ctrlarea.ui" line="50"/>
@@ -128,8 +124,25 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="ctrlarea.ui" line="511"/>
-        <location filename="ctrlarea.cpp" line="167"/>
+        <location filename="ctrlarea.ui" line="493"/>
+        <source>TLS status</source>
+        <oldsource>TSL status</oldsource>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="ctrlarea.ui" line="500"/>
+        <location filename="ctrlarea.ui" line="520"/>
+        <source>TextLabel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="ctrlarea.ui" line="513"/>
+        <source>Runing status</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="ctrlarea.ui" line="557"/>
+        <location filename="ctrlarea.cpp" line="271"/>
         <source>START</source>
         <translation>开始</translation>
     </message>
@@ -139,14 +152,59 @@
         <translation>空间精度</translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="153"/>
+        <location filename="ctrlarea.cpp" line="49"/>
+        <source>READY</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="ctrlarea.cpp" line="59"/>
+        <source>COMPLETED</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="ctrlarea.cpp" line="66"/>
+        <source>ABORT:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="ctrlarea.cpp" line="74"/>
+        <source>RUNNING</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="ctrlarea.cpp" line="113"/>
+        <source>Power ON</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="ctrlarea.cpp" line="119"/>
+        <source>Power OFF</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="ctrlarea.cpp" line="125"/>
+        <source>Unknown</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="ctrlarea.cpp" line="257"/>
         <source>Select save path...</source>
         <translation>选择保存路径...</translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="167"/>
+        <location filename="ctrlarea.cpp" line="271"/>
         <source>STOP</source>
         <translation>停止</translation>
+    </message>
+    <message>
+        <location filename="ctrlarea.cpp" line="295"/>
+        <source>Ensure</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="ctrlarea.cpp" line="295"/>
+        <source>Clear history?</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -417,53 +475,53 @@
         <translation>导出</translation>
     </message>
     <message>
-        <location filename="halconfig.cpp" line="20"/>
+        <location filename="halconfig.cpp" line="21"/>
         <source>not selected</source>
         <translation type="unfinished">未选择</translation>
     </message>
     <message>
-        <location filename="halconfig.cpp" line="262"/>
+        <location filename="halconfig.cpp" line="325"/>
         <source>not select</source>
         <translation type="unfinished">未选择</translation>
     </message>
     <message>
-        <location filename="halconfig.cpp" line="318"/>
+        <location filename="halconfig.cpp" line="389"/>
         <source>Are you ensure?</source>
         <translation type="unfinished">是否确认?</translation>
     </message>
     <message>
-        <location filename="halconfig.cpp" line="682"/>
+        <location filename="halconfig.cpp" line="789"/>
         <source>Select config file...</source>
         <translation type="unfinished">选择配置文件...</translation>
     </message>
     <message>
-        <location filename="halconfig.cpp" line="718"/>
+        <location filename="halconfig.cpp" line="825"/>
         <source>warning</source>
         <translation type="unfinished">警告</translation>
     </message>
     <message>
-        <location filename="halconfig.cpp" line="718"/>
+        <location filename="halconfig.cpp" line="825"/>
         <source>The file doesn&apos;t seem to be correct!</source>
         <translation type="unfinished">文件好像无效!</translation>
     </message>
     <message>
-        <location filename="halconfig.cpp" line="732"/>
+        <location filename="halconfig.cpp" line="839"/>
         <source>Export config file to...</source>
         <translation type="unfinished">导出配置文件至...</translation>
     </message>
     <message>
-        <location filename="halconfig.cpp" line="747"/>
-        <location filename="halconfig.cpp" line="751"/>
+        <location filename="halconfig.cpp" line="854"/>
+        <location filename="halconfig.cpp" line="858"/>
         <source>Result</source>
         <translation type="unfinished">结果</translation>
     </message>
     <message>
-        <location filename="halconfig.cpp" line="747"/>
+        <location filename="halconfig.cpp" line="854"/>
         <source>Success</source>
         <translation type="unfinished">成功</translation>
     </message>
     <message>
-        <location filename="halconfig.cpp" line="751"/>
+        <location filename="halconfig.cpp" line="858"/>
         <source>Failed</source>
         <translation type="unfinished">失败</translation>
     </message>
@@ -507,29 +565,37 @@
         <translation>关于</translation>
     </message>
     <message>
-        <location filename="mw.cpp" line="31"/>
+        <location filename="mw.cpp" line="32"/>
         <source>CTSysControlTool</source>
         <translation>连续测量系统控制工具</translation>
     </message>
     <message>
-        <location filename="mw.cpp" line="142"/>
+        <location filename="mw.cpp" line="143"/>
         <source>Authentication</source>
         <translation>授权</translation>
     </message>
     <message>
-        <location filename="mw.cpp" line="143"/>
+        <location filename="mw.cpp" line="144"/>
         <source>Enter the administrator password to access this page:</source>
         <translation>请输入管理密码以访问此页面：</translation>
     </message>
     <message>
-        <location filename="mw.cpp" line="160"/>
+        <location filename="mw.cpp" line="161"/>
         <source>ERROR</source>
         <translation>错误</translation>
     </message>
     <message>
-        <location filename="mw.cpp" line="160"/>
+        <location filename="mw.cpp" line="161"/>
         <source>Incorrect password~!</source>
         <translation>密码错误~!</translation>
+    </message>
+</context>
+<context>
+    <name>PrograssBar</name>
+    <message>
+        <location filename="prograssbar.ui" line="14"/>
+        <source>Form</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -543,13 +609,13 @@
 <context>
     <name>StatusArea</name>
     <message>
-        <location filename="statusarea.cpp" line="39"/>
-        <location filename="statusarea.cpp" line="101"/>
+        <location filename="statusarea.cpp" line="41"/>
+        <location filename="statusarea.cpp" line="120"/>
         <source>Expand</source>
         <translation>展开</translation>
     </message>
     <message>
-        <location filename="statusarea.cpp" line="99"/>
+        <location filename="statusarea.cpp" line="118"/>
         <source>Fold</source>
         <translation>折叠</translation>
     </message>

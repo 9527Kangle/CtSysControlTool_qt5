@@ -37,7 +37,7 @@ public:
             return {};
         }
 
-        if (cmd.parameters[0].toDouble() != io->queryMaskArgs[CommIO::Q_TLS_START].toDouble()) {
+        if (cmd.parameters[0].toFloat() != io->queryMaskArgs[CommIO::Q_TLS_START].toFloat()) {
             err = ScpiError::InvalidCommand;
             return {};
         }
@@ -66,7 +66,7 @@ public:
             return {};
         }
 
-        if (cmd.parameters[0].toDouble() != io->queryMaskArgs[CommIO::Q_TLS_STOP].toDouble()) {
+        if (cmd.parameters[0].toFloat() != io->queryMaskArgs[CommIO::Q_TLS_STOP].toFloat()) {
             err = ScpiError::InvalidCommand;
             return {};
         }
@@ -95,7 +95,7 @@ public:
             return {};
         }
 
-        if (cmd.parameters[0].toDouble() != io->queryMaskArgs[CommIO::Q_TLS_SPEED].toDouble()) {
+        if (cmd.parameters[0].toFloat() != io->queryMaskArgs[CommIO::Q_TLS_SPEED].toFloat()) {
             err = ScpiError::InvalidCommand;
             return {};
         }
@@ -124,7 +124,7 @@ public:
             return {};
         }
 
-        if (cmd.parameters[0].toDouble() != io->queryMaskArgs[CommIO::Q_TLS_POW].toDouble()) {
+        if (cmd.parameters[0].toFloat() != io->queryMaskArgs[CommIO::Q_TLS_POW].toFloat()) {
             err = ScpiError::InvalidCommand;
             return {};
         }
@@ -142,20 +142,22 @@ class TLS_PowStatHandler : public IScpiHandler
 public:
     QString handle(CommIO* io, const ScpiCommand &cmd, ScpiError &err) override
     {
-        qDebug() << cmd.parameters;
-        if (cmd.isQuery || cmd.parameters.size() != 1) {
+        if (cmd.isQuery /*|| cmd.parameters.size() != 1*/) {
             err = ScpiError::InvalidCommand;
             return {};
         }
 
-        if (!io->queryMaskArgs.count(CommIO::Q_TLS_PWR_START)) {
-            err = ScpiError::ExecutionError;
-            return {};
+        if (io->queryMaskArgs.contains(CommIO::Q_TLS_PWR_START))
+        {
+            if (cmd.parameters[0].toInt() != io->queryMaskArgs[CommIO::Q_TLS_PWR_START].toInt()) {
+                err = ScpiError::InvalidCommand;
+                return {};
+            }
         }
-
-        if (cmd.parameters[0].toInt() != io->queryMaskArgs[CommIO::Q_TLS_PWR_START].toInt()) {
-            err = ScpiError::InvalidCommand;
-            return {};
+        else
+        {qDebug() << "----=========";
+            io->queryMaskArgs.remove(CommIO::Q_TLS_PWR_START);
+            io->queryMaskArgs.insert(CommIO::Q_TLS_PWR_START, QVariant(cmd.parameters[0].toInt()));
         }
 
         io->queryMask |= CommIO::Q_TLS_PWR_START;

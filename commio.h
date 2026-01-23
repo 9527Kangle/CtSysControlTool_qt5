@@ -6,6 +6,7 @@
 #include <QTcpSocket>
 #include <QSerialPort>
 #include <QMap>
+#include <QTimer>
 #include "commio_xdma.h"
 
 class QThread;
@@ -32,6 +33,7 @@ private:
     QRecursiveMutex rmutex;
     bool addrChangedFlag{false};
     QString newAddr;
+    QTimer *timerForDisconn;
     // bool sendOkLast;
     // QString responseLast;
 
@@ -102,14 +104,15 @@ public:
     enum FSM_STEP : int 
     {
         UNINIT,
+        REST_INTERVAL,          ///< 组间歇
         IDLE,
-        CHECKCOMM,          ///< 通信检查
-        SET_SER,            ///< 下发设置
-        SET_NET,
-        START,
-        DATAHANDLE_XFER,         ///< 数据处理:传输
+        CHECKCOMM,              ///< 通信检查
+        CHECKTLS_POWER,         ///< 检查光源电源
+        SETUP_TLS,              ///< 光源设置并上电
+        SET_SER,                ///< 下发串口设置
+        DATAHANDLE_XFER,        ///< 数据处理:传输
         DATAHANDLE_SPLITTING,   ///< 数据处理:拆分
-        REST_INTERVAL,      ///< 组间歇
+        MAX,
     };
     /// @brief Step转字符串
     static QString StepToString(FSM_STEP step);
@@ -132,6 +135,7 @@ public:
         Q_OPE_ALL = 1 << 12,
         S_OPE_SAVEALL = 1 << 13,
         Q_TLS_PWR_START = 1 << 14,
+        S_ECA_VOA01 = 1 << 15,
     };
 
     // enum COMM_DEV : int
@@ -157,7 +161,7 @@ public:
         emit signalSendCommandNetTLS("WAVelength?");
     };
 
-    void start();
+    void start(bool c);
     void stop();
     bool checkComm();
     void reconnect(
@@ -167,6 +171,7 @@ public:
         const QString& opeCom, uint opeBaud,
         const QString& ecaCom, uint ecaBaud
     );
+    QString getFileName();
 
 private:
     
@@ -177,6 +182,8 @@ private:
     bool fullFlag{false};
     bool checkCommFlag{false};
     bool restartFlag{false};
+    QString abortMsg;
+    QString _dir;
     int curCycleCount{0};
     quint64 queryMask{0};
     QMap<int, QVariant> queryMaskArgs;
@@ -208,21 +215,31 @@ private:
     void clearQueryBits(quint64 bits);
     void clearQueryBits(quint64 bits, const QVariant& arg);
     bool checkQueryBits(quint64 bits);
+    // 0121
+    bool checkQueryBits(quint64 bits, QVariant& arg);
 
+    void reconnectSendCommandNetTLS();
+
+    static QString getOPESet(int curCycle);
+    static QString getECASet(int curCycle);
 
 private slots:
     void fsm();
 
 signals:
     void signalSendCommandNetTLS(const QString& cmd, 
-        int delayMs = 2000, int msec = 1000, int readyReadMsec = 3000);
+        int delayMs = 1500, int msec = 1000, int readyReadMsec = 1000);
     // void signalSendCommandNetDAC(const QString& cmd, int msec = 1000, int readyReadMsec = 3000);
     /// @brief 通信检查进度
     /// @param maskBits 参见Q_TLS_IDN | Q_DAC_IDN | Q_OPE_INFO | Q_ECA_INFO
     /// @param timeout 是否超时
     void signalCheckCommRate(quint64 maskBits, bool end);
-    void signalFsm2Idle(FSM_STEP lastStep);
-
+    /// @brief 流程结束信号
+    /// @param lastStep 
+    void signalFsm2Idle(FSM_STEP lastStep, const QString& errMsg);
+    /// @brief 流程开始
+    /// @param clear 是否清楚
+    void signalStart(bool clear);
     /// @brief 状态机Step事件
     /// @param newStep 新Step
     /// @param oldStep 上一个Step

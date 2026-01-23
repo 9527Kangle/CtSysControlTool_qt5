@@ -1,10 +1,10 @@
 #include "commio_xdma.h"
 #include <QSettings>
-#include <QDateTime>
 #include <QDir>
 #include <QDebug>
 #include <QMessageBox>
-
+#include "dc.h"
+#include "commio.h"
 
 XDMAClient::XDMAClient() : QObject{nullptr}
 {
@@ -13,12 +13,14 @@ XDMAClient::XDMAClient() : QObject{nullptr}
 
     // 多通道写(此处6通道合并为1通道, 不分片)
     mcwf = new carelkit::MCWF([](quint64 ch, quint64 idx)->QString{
-        QSettings settings;
-        QString savePath = settings.value("savePath").toString();
-        QString filePath = QString("%1_%2CH.dat")
-            .arg(QDateTime::currentDateTime().toString("yyyy-MM-dd-HH-mm-ss-zzz"))
-            .arg(6);
-        return QDir(savePath).filePath(filePath);
+        // QString savePath = DC::INST()["savePath"].toVar().toString();
+        // // QSettings settings;
+        // // QString savePath = settings.value("savePath").toString();
+        // QString filePath = QString("%1_%2CH.dat")
+        //     .arg(QDateTime::currentDateTime().toString("yyyy-MM-dd-HH-mm-ss-zzz"))
+        //     .arg(6);
+        // return QDir(savePath).filePath(filePath);
+        return CommIO::INST()->getFileName();
     }, 1);
 
     thr = new QThread();
@@ -163,21 +165,25 @@ void XDMAClient::doWork()
     while (1)
     {
         QMutexLocker _(&mtx);
-        bool _reset = false;
         QString _fileFullName;
+        bool _reset = false;
 
         // 等待开始
         qInfo() << "等待开始采集..";
         wc.wait(&mtx);
 
         // 获取采集尺寸设置
+#if 0
         QSettings settings;
         quint64 _totalSize = settings.value("DAC_AcquisitionSize").toUInt();
-        // _totalSize *= MB;
-
         // 获取拆分使能
         bool autoSplitting = settings.value("autoSplitting").toBool();
+#else
+        quint64 _totalSize = DC::INST()["DAC_AcquisitionSize"].toVar().toUInt();
 
+        // 获取拆分使能
+        bool autoSplitting = DC::INST()["autoSplitting"].toVar().toBool();
+#endif
         qInfo() << "开始采集！目标尺寸 " << (_totalSize/MB) << " MB";
 
         while (!xdma_stopflag.loadAcquire())
@@ -258,7 +264,7 @@ void XDMAClient::doWork()
         // 拆分(16bits)
         if (autoSplitting)
         {
-            qInfo() << "数据拆分开始";
+            qInfo() << "数据拆分开始: " << _fileFullName;
             splitStopFlag = false;
             if (!channel6split(_fileFullName))
             {
@@ -303,6 +309,7 @@ bool XDMAClient::channel6split(const QString& sourcePath)
             qDebug() << "创建文件失败";
             return false; 
         }
+        qDebug() << "创建分片文件: " << file->fileName();
         destFiles.append(file);
         // 预分配缓冲区空间，减少频繁分配内存的开销
         writeBuffers[i].reserve(writeBufferThreshold + 1024);

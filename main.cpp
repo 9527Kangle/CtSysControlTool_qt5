@@ -18,6 +18,7 @@
 // #include <unistd.h>
 #include "commio.h"
 #include <stdio.h>
+#include "dc.h"
 
 static void loadLanguage();
 static void initSettings(bool force = false);
@@ -124,7 +125,7 @@ int main(int argc, char *argv[])
 #endif
 
     /**Init Settings */
-    initSettings();
+    // initSettings();
 
     /**Load language */
     loadLanguage();
@@ -149,24 +150,25 @@ int main(int argc, char *argv[])
 
 static void loadLanguage()
 {
-    QSettings settings;
-    QString _locale_name;
-    const QStringList uiLanguages = QLocale::system().uiLanguages();
-    for (const QString &locale : uiLanguages) {
-        qDebug() << locale;
-        const QString baseName = QString(":/i18n/CtSysControlTool_qt5_%1.ts").arg(QLocale(locale).name());
-        QFile f(baseName);
-        _locale_name = QLocale(locale).name();
-        if (f.exists())
-        {
-            qWarning() << "select locale: " << _locale_name;
-            break;
-        }
-        qWarning() << QString("TS %1 不存在!").arg(baseName);
-    }
-    if (!settings.contains("language"))
-        settings.setValue("language", _locale_name);
-    QString localeCode = settings.value("language", _locale_name).toString();
+    // QSettings settings;
+    // QString _locale_name;
+    // const QStringList uiLanguages = QLocale::system().uiLanguages();
+    // for (const QString &locale : uiLanguages) {
+    //     qDebug() << locale;
+    //     const QString baseName = QString(":/i18n/CtSysControlTool_qt5_%1.ts").arg(QLocale(locale).name());
+    //     QFile f(baseName);
+    //     _locale_name = QLocale(locale).name();
+    //     if (f.exists())
+    //     {
+    //         qWarning() << "select locale: " << _locale_name;
+    //         break;
+    //     }
+    //     qWarning() << QString("TS %1 不存在!").arg(baseName);
+    // }
+    // if (!settings.contains("language"))
+    //     settings.setValue("language", _locale_name);
+    // QString localeCode = settings.value("language", _locale_name).toString();
+    QString localeCode = DC::INST()["language"].toVar().toString();
 
     static QTranslator *appTranslator = new QTranslator(qApp);
 
@@ -190,7 +192,7 @@ static void loadLanguage()
         }
     }
 }
-
+#if 0
 static void initSettings(bool force)
 {
     // 必须在 QSettings 实例创建之前设置
@@ -246,7 +248,7 @@ void initSettingsForce()
     initSettings(true);
 
 }
-
+#endif
 void mainRestartApplication()
 {
     // 获取当前应用程序的可执行文件路径
