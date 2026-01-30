@@ -4,6 +4,7 @@
 #include <QDir>
 #include <QFileDialog>
 #include <QMessageBox>
+#include <cmath>
 #include "commio.h"
 #include "dc.h"
 
@@ -14,7 +15,26 @@ CtrlArea::CtrlArea(QWidget *parent)
     ui->setupUi(this);
     loadSettings();
     
-    connect(ui->lineEdit, &QLineEdit::textChanged, this, &CtrlArea::saveSettings);
+    connect(ui->lineEdit, &QLineEdit::textChanged, this, [&](const QString &text){
+        bool ok = false;
+        double _val = ui->lineEdit->text().toDouble(&ok);
+        if (ok)
+        {
+            ///@todo 距离转换轮次待确认
+            _val /= 400.f;
+            _val = std::round(_val);
+            quint64 _cycle = static_cast<quint64>(_val);
+            if (!_cycle)
+                _cycle = 1;
+            // 刷新轮次显示
+            ui->lineEdit_6->setText(QString("%1").arg(_cycle));
+            saveSettings();
+        }
+    });
+
+
+
+    // connect(ui->lineEdit, &QLineEdit::textChanged, this, &CtrlArea::saveSettings);
     connect(ui->comboBox_2, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &CtrlArea::saveSettings);
     connect(ui->lineEdit_3, &QLineEdit::textChanged, this, &CtrlArea::saveSettings);
     connect(ui->lineEdit_4, &QLineEdit::textChanged, this, &CtrlArea::saveSettings);
@@ -174,7 +194,6 @@ void CtrlArea::loadSettings()
     double cyclicMeasurementInterval_min = DC::INST()["cyclicMeasurementInterval_min"].toVar().toFloat();
     QString savePath = DC::INST()["savePath"].toVar().toString();
 #endif
-
     ui->lineEdit->setText(QString::number(measureDistance_m));
 
     if (spatialAccuracy_index < 0 || spatialAccuracy_index >= ui->comboBox_2->count())
@@ -207,14 +226,12 @@ void CtrlArea::saveSettings()
     {
         DC::INST()["acq_size"] = static_cast<quint64>(acq_size * MB);
         qDebug() << "acq_size: " << acq_size;
-        // settings.setValue("measureDistance_m", measureDistance_m);
     }
 
     double measureDistance_m = ui->lineEdit->text().toDouble(&ok);
     if (ok)
     {
         DC::INST()["measureDistance_m"] = measureDistance_m;
-        // settings.setValue("measureDistance_m", measureDistance_m);
     }
 
     int spatialAccuracy_index = ui->comboBox_2->currentIndex();

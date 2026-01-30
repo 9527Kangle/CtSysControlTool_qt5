@@ -1,6 +1,7 @@
 #include "dc.h"
 #include <QSettings>
 #include <QApplication>
+#include <QDebug>
 
 DCProxy& DCProxy::operator=(const QVariant& var)
 {
@@ -34,8 +35,10 @@ void DC::setDefault(bool force)
     QSettings settings;
     auto __setDefaultValue = [&](const QString &key, const QVariant &value)
     {
-        if (force || !settings.contains(key)) 
-                settings.setValue(key, value);
+        if (force || !settings.contains(key)) {
+            qWarning() << QString("DC set %1 -> %2").arg(key).arg(0);
+            settings.setValue(key, value);
+        }
     };
     
     __setDefaultValue("language", "zh_CN");
@@ -49,7 +52,7 @@ void DC::setDefault(bool force)
     __setDefaultValue("comm_com_ECA", "");
     __setDefaultValue("comm_com_baut_OPE", 19200);
     __setDefaultValue("comm_com_baut_ECA", 115200);
-    __setDefaultValue("measureDistance_m", 1.f);             // 测量距离
+    __setDefaultValue("measureDistance_m", 1200.f);             // 测量距离
     __setDefaultValue("spatialAccuracy_index", 0);              // 空间精度索引
     __setDefaultValue("refractivity", 0);                       // 折射率
     __setDefaultValue("measurementMode_index", 0);              // 测量模式索引
