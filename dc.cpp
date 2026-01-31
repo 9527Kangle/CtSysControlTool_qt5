@@ -59,12 +59,12 @@ void DC::setDefault(bool force)
     __setDefaultValue("numberOfCyclesOfMeasurement", 1);        // 测量循环次数
     __setDefaultValue("cyclicMeasurementInterval_min", 1.f);    // 测量循环间隔
     __setDefaultValue("savePath", "");                          // 保存路径
-    __setDefaultValue("DAC_AcquisitionSize", 1024);             // 采集尺寸MB
+    // __setDefaultValue("DAC_AcquisitionSize", 1024);             // 采集尺寸MB
     __setDefaultValue("DAC_REFVOL", 3);                         // 参考电压
     __setDefaultValue("DAC_SampleFreq", 1);                     // 采样频率
     __setDefaultValue("DAC_REFCLK", 1);                         // 参考时钟
     __setDefaultValue("DAC_TriggerMode", 1);                    // 触发模式
-    __setDefaultValue("acq_size", 512);                         // 采集尺寸MB
+    __setDefaultValue("acq_size", 512);                         // 采集尺寸
     // __setDefaultValue("comm_netIf_TLS", "");                    // LAN网口TLS
     __setDefaultValue("comm_net_ipLocal_TLS", "192.168.1.222");
     __setDefaultValue("comm_net_ip_TLS", "192.168.1.122");

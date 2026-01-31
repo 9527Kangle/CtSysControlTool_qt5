@@ -704,8 +704,8 @@ void HalConfig::_commio_reconnect()
         CommIO::INST()->reconnect(ui->comboBox_5->currentText(), ui->lineEdit_4->text(),
             ui->lineEdit->text(), ui->lineEdit_8->text().toUInt(),
             /*ui->lineEdit_10->text(), ui->lineEdit_9->text().toUInt(),*/
-            ui->comboBox_6->currentText().split(':')[0], ui->lineEdit_3->text().toUInt(),
-            ui->comboBox_4->currentText().split(':')[0], ui->lineEdit_11->text().toUInt()
+            ui->comboBox_4->currentText().split(':')[0], ui->lineEdit_3->text().toUInt(),
+            ui->comboBox_6->currentText().split(':')[0], ui->lineEdit_11->text().toUInt()
         );
         // _setGroupBoxColor(ui->groupBox_5, "white");
         // _setGroupBoxColor(ui->groupBox_6, "white");

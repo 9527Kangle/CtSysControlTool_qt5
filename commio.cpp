@@ -311,7 +311,7 @@ void SerialCusClient::close()
 void SerialCusClient::slotReadyRead()
 {
     QByteArray data = port->readAll();
-    qDebug() << "Serial RCV:" << data;
+    // qDebug() << "Serial RCV:" << data;
 
     /**拼包,分拆 */ 
     dataBuffer.append(data);
