@@ -42,7 +42,16 @@ CtrlArea::CtrlArea(QWidget *parent)
     connect(ui->lineEdit_6, &QLineEdit::textChanged, this, &CtrlArea::saveSettings);
     connect(ui->lineEdit_7, &QLineEdit::textChanged, this, &CtrlArea::saveSettings);
     connect(ui->lineEdit_8, &QLineEdit::textChanged, this, &CtrlArea::saveSettings);
-    connect(ui->lineEdit_9, &QLineEdit::textChanged, this, &CtrlArea::saveSettings);
+    connect(ui->lineEdit_9, &QLineEdit::textChanged, this, [&](const QString& text)
+    {
+        bool ok;
+        quint64 acq_size = text.toUInt(&ok);
+        if (ok)
+        {
+            DC::INST()["acq_size"] = static_cast<quint64>(acq_size * MB);
+            qDebug() << "acq_size: " << acq_size;
+        }
+    });
 
     connect(ui->toolButton, &QToolButton::clicked, this, &CtrlArea::selectSavePath);
     connect(ui->pushButton, &QPushButton::clicked, this, &CtrlArea::btnStartClicked);
@@ -221,12 +230,12 @@ void CtrlArea::saveSettings()
 
     // QSettings settings;
 
-    quint64 acq_size = ui->lineEdit_9->text().toUInt(&ok);
-    if (ok)
-    {
-        DC::INST()["acq_size"] = static_cast<quint64>(acq_size * MB);
-        qDebug() << "acq_size: " << acq_size;
-    }
+    // quint64 acq_size = ui->lineEdit_9->text().toUInt(&ok);
+    // if (ok)
+    // {
+    //     DC::INST()["acq_size"] = static_cast<quint64>(acq_size * MB);
+    //     qDebug() << "acq_size: " << acq_size;
+    // }
 
     double measureDistance_m = ui->lineEdit->text().toDouble(&ok);
     if (ok)

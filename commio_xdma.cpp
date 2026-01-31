@@ -179,7 +179,7 @@ void XDMAClient::doWork()
         // 获取拆分使能
         bool autoSplitting = settings.value("autoSplitting").toBool();
 #else
-        quint64 _totalSize = DC::INST()["DAC_AcquisitionSize"].toVar().toUInt();
+        quint64 _totalSize = DC::INST()["acq_size"].toVar().toUInt();
 
         // 获取拆分使能
         bool autoSplitting = DC::INST()["autoSplitting"].toVar().toBool();

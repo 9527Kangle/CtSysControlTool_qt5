@@ -690,7 +690,7 @@ void HalConfig::caluSize()
 #if 0
     settings.setValue("DAC_AcquisitionSize", _size);
 #else
-    DC::INST()["DAC_AcquisitionSize"] = _size;
+    DC::INST()["acq_size"] = _size;
 #endif
 
     emit signalCaluSize(_size);
