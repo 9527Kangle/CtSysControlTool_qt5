@@ -119,6 +119,8 @@ void CommIO::fsm()
                     .arg(_spe));
                 emit signalSendCommandNetTLS(QString(":POW %1")
                     .arg(_lightSourceOpticalPower));
+                // 连续单次扫描
+                emit signalSendCommandNetTLS(QString(":WAV:SWE 1"));
 
                 clearQueryBits(Q_TLS_PWR_START);
                 emit signalSendCommandNetTLS(QString(":POW:STAT?"));
@@ -260,6 +262,8 @@ void CommIO::fsm()
             {
                 // 停止采集
                 DACCli->stop();
+                // 停止扫描
+                emit signalSendCommandNetTLS(QString(":WAV:SWE 0"));
                 if (!startFlag)
                 {
                     step = IDLE;
