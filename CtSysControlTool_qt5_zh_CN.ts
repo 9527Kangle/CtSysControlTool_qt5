@@ -142,7 +142,7 @@
     </message>
     <message>
         <location filename="ctrlarea.ui" line="557"/>
-        <location filename="ctrlarea.cpp" line="271"/>
+        <location filename="ctrlarea.cpp" line="310"/>
         <source>START</source>
         <translation>开始</translation>
     </message>
@@ -152,57 +152,57 @@
         <translation>空间精度</translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="49"/>
+        <location filename="ctrlarea.cpp" line="78"/>
         <source>READY</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="59"/>
+        <location filename="ctrlarea.cpp" line="88"/>
         <source>COMPLETED</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="66"/>
+        <location filename="ctrlarea.cpp" line="95"/>
         <source>ABORT:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="74"/>
+        <location filename="ctrlarea.cpp" line="103"/>
         <source>RUNNING</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="113"/>
+        <location filename="ctrlarea.cpp" line="155"/>
         <source>Power ON</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="119"/>
+        <location filename="ctrlarea.cpp" line="161"/>
         <source>Power OFF</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="125"/>
+        <location filename="ctrlarea.cpp" line="167"/>
         <source>Unknown</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="257"/>
+        <location filename="ctrlarea.cpp" line="296"/>
         <source>Select save path...</source>
         <translation>选择保存路径...</translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="271"/>
+        <location filename="ctrlarea.cpp" line="310"/>
         <source>STOP</source>
         <translation>停止</translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="295"/>
+        <location filename="ctrlarea.cpp" line="334"/>
         <source>Ensure</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="295"/>
+        <location filename="ctrlarea.cpp" line="334"/>
         <source>Clear history?</source>
         <translation type="unfinished"></translation>
     </message>

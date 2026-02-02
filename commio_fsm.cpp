@@ -120,7 +120,7 @@ void CommIO::fsm()
                 emit signalSendCommandNetTLS(QString(":POW %1")
                     .arg(_lightSourceOpticalPower));
                 // 连续单次扫描
-                emit signalSendCommandNetTLS(QString(":WAV:SWE 1"));
+                emit signalSendCommandNetTLS(QString(":WAV:SWE:MOD 1"));
 
                 clearQueryBits(Q_TLS_PWR_START);
                 emit signalSendCommandNetTLS(QString(":POW:STAT?"));
@@ -238,6 +238,9 @@ void CommIO::fsm()
                 }
                 // Ensure DAC Ready.
                 QThread::msleep(1000);
+
+                // Startup TLS.
+                emit signalSendCommandNetTLS(QString(":WAV:SWE 1"));
 
                 // 进入数据处理
                 step = DATAHANDLE_XFER;
