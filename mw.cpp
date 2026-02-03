@@ -19,6 +19,7 @@
 #include <QLabel>
 #include "config.h"
 #include "dc.h"
+#include "logBridge.h"
 
 MW::MW(QWidget *parent)
     : QMainWindow(parent)
@@ -26,7 +27,7 @@ MW::MW(QWidget *parent)
 {
     ui->setupUi(this);
     // setMinimumWidth(1000);
-    setMinimumSize(1400, 800);
+    setMinimumSize(1400, 1000);
 
     // title
     setWindowTitle(tr("CTSysControlTool"));
@@ -104,6 +105,15 @@ MW::MW(QWidget *parent)
     connect(configuration, &Configuration::signalCaluSize, this, [&](double size)
     {
         ctrlDisplay->setCaluSize(size);
+    });
+
+    // 安装log管理器
+    connect(LogBridge::INST(), &LogBridge::newLog, this, [&](const QString& log){
+        ui->textBrowser->append(log);
+        // 日志数量过多时清理，防止内存占用过大
+        if (ui->textBrowser->document()->blockCount() > 1000) {
+            ui->textBrowser->clear();
+        }
     });
 }
 

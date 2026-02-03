@@ -530,37 +530,37 @@
     <name>MW</name>
     <message>
         <location filename="mw copy.ui" line="25"/>
-        <location filename="mw.ui" line="25"/>
+        <location filename="mw.ui" line="43"/>
         <source>Auto-Cyclic Measurement</source>
         <translation>自动循环测量</translation>
     </message>
     <message>
         <location filename="mw copy.ui" line="30"/>
-        <location filename="mw.ui" line="30"/>
+        <location filename="mw.ui" line="48"/>
         <source>Hardware Param Configuration</source>
         <translation>硬件参数配置</translation>
     </message>
     <message>
         <location filename="mw copy.ui" line="48"/>
-        <location filename="mw.ui" line="48"/>
+        <location filename="mw.ui" line="72"/>
         <source>Options</source>
         <translation>选项</translation>
     </message>
     <message>
         <location filename="mw copy.ui" line="52"/>
-        <location filename="mw.ui" line="52"/>
+        <location filename="mw.ui" line="76"/>
         <source>Language</source>
         <translation>语言</translation>
     </message>
     <message>
         <location filename="mw copy.ui" line="61"/>
-        <location filename="mw.ui" line="61"/>
+        <location filename="mw.ui" line="85"/>
         <source>Help</source>
         <translation>帮助</translation>
     </message>
     <message>
         <location filename="mw copy.ui" line="81"/>
-        <location filename="mw.ui" line="81"/>
+        <location filename="mw.ui" line="105"/>
         <source>About</source>
         <translation>关于</translation>
     </message>

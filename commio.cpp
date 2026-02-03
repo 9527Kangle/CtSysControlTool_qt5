@@ -186,7 +186,7 @@ void ScpiClient::slotSendCommand(const QString& cmd, int delayMs, int msec, int 
     // SCPI 命令通常需要以换行符（\n）或回车换行符（\r\n）结束
     QByteArray data = (cmd + "\n").toUtf8();
 
-#if 1 // OPC
+#if 0 // OPC
     QByteArray dataOPC = QString("*OPC?\n").toUtf8();
     if (-1 == tcpSocket->write(dataOPC))
     {

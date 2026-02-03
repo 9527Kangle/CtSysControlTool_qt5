@@ -14,7 +14,7 @@ class CtrlArea : public QWidget
 public:
     explicit CtrlArea(QWidget *parent = nullptr);
     ~CtrlArea();
-    void setCaluSize(double size, bool syncDc = true);
+    void setCaluSize(double size);
 
 private:
     enum TLS_STATUS {

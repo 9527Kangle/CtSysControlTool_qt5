@@ -39,12 +39,14 @@ StatusArea::StatusArea(QWidget *parent)
     installEventFilter(this);
 
     btnMax = new QPushButton(tr("Expand"), this);
+    // btnMax->setStyleSheet("background-color: transparent;");
     // btnMax->setFixedSize(20, 20);
     // btnMax->setFixedSize(60, 60);
+    btnMax->setFixedWidth(78);
     btnMax->raise();
     int btn_margin = 1;
-    btnMax->move(statusList->width() - btnMax->width() - btn_margin - 18, 
-                    btn_margin);
+    // btnMax->move(statusList->width() - btnMax->width() - btn_margin - 18, 
+    //                 btn_margin - 20);
     // IconHelper::setIcon(btnMax, QChar(0xE616), 21);
 #if 0
     lbMax = new QLabel("展开", this);
@@ -178,7 +180,7 @@ void StatusArea::resizeEvent(QResizeEvent *event)
     QWidget::resizeEvent(event);
     if (btnMax && statusList) {
         int btn_margin = 1;
-        btnMax->move(statusList->width() - btnMax->width() - btn_margin - 18, 
+        btnMax->move(statusList->width() - btnMax->width() - btn_margin - 2, 
                         btn_margin);
     }
 }

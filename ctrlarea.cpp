@@ -117,7 +117,11 @@ CtrlArea::CtrlArea(QWidget *parent)
         }
     });
 
-    setCaluSize(DC::INST()["acq_size"].toVar().toUInt(), false);
+    // 设置采集尺寸
+    quint64 acq_size = DC::INST()["acq_size"].toVar().toUInt();
+    quint64 _mb = acq_size / MB;
+    ui->lineEdit_9->setText(QString("%1").arg(_mb));
+    // setCaluSize(DC::INST()["acq_size"].toVar().toUInt(), false);
 }
 
 CtrlArea::~CtrlArea()
@@ -125,26 +129,26 @@ CtrlArea::~CtrlArea()
     delete ui;
 }
 
-void CtrlArea::setCaluSize(double size, bool syncDc)
+void CtrlArea::setCaluSize(double size)
 {
-    static QTimer *_t = nullptr;
-    if (!_t)
-    {
-        _t = new QTimer(this);
-        _t->setSingleShot(true);
-    }
-    if (!syncDc)
-        _t->start(1000);
-    else if (_t->isActive())
-        return ;
+    // static QTimer *_t = nullptr;
+    // if (!_t)
+    // {
+    //     _t = new QTimer(this);
+    //     _t->setSingleShot(true);
+    // }
+    // if (!syncDc)
+    //     _t->start(1000);
+    // else if (_t->isActive())
+    //     return ;
     
     quint64 _mb = size / MB;
 
-    qDebug() << "setCaluSize : " << size << ", " << _mb << ", " << syncDc;
+    qDebug() << "setCaluSize : " << size << ", " << _mb;
 
     ui->lineEdit_9->setText(QString("%1").arg(_mb));
-    if (syncDc)
-        DC::INST()["acq_size"] = (quint64)size;
+    // if (syncDc)
+    //     DC::INST()["acq_size"] = (quint64)size;
 }
 
 void CtrlArea::setTLSStatus(TLS_STATUS st)

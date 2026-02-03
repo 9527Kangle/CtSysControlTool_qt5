@@ -19,12 +19,15 @@
 #include "commio.h"
 #include <stdio.h>
 #include "dc.h"
+#include "logBridge.h"
 
 static void loadLanguage();
 static void initSettings(bool force = false);
 
 int main(int argc, char *argv[])
 {
+    LogBridge::install();
+    
     MainApp a(argc, argv);
 
     // 获取程序可执行文件所在的绝对路径

@@ -631,12 +631,12 @@ HalConfig::HalConfig(QWidget *parent)
 
     // caluSize();
 
-    QTimer *_t = new QTimer(this);
-    _t->setSingleShot(true);
-    connect(_t, &QTimer::timeout, this, [&](){
-        caluSize();
-    });
-    _t->start(100);
+    // QTimer *_t = new QTimer(this);
+    // _t->setSingleShot(true);
+    // connect(_t, &QTimer::timeout, this, [&](){
+    //     caluSize();
+    // });
+    // _t->start(100);
 }
 
 HalConfig::~HalConfig()

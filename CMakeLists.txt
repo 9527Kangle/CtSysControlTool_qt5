@@ -11,6 +11,8 @@ set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 
+add_compile_definitions(QT_MESSAGELOGCONTEXT)
+
 # 只支持arm64
 if(CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64" OR CMAKE_SYSTEM_PROCESSOR MATCHES "arm64")
 set(ENABLE_SIMU OFF)
@@ -84,6 +86,7 @@ add_executable(CtSysControlTool_qt5
   scpi.h scpi.cpp
   dc.h dc.cpp
   prograssbar.cpp prograssbar.h prograssbar.ui
+  logBridge.cpp logBridge.h
   
   res.qrc
   # ${TS_FILES}
