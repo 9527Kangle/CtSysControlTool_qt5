@@ -239,6 +239,10 @@ def onRcvTLS(cmd: str):
     # <厂家>, <型号>, <序列号>, <固件版本>
     if s.startswith("*IDN?"):
         resp = f'Rigol Technologies,DP832,DP8A222800012,01.14'
+    # OPC
+    elif s.startswith("*OPC?"):
+        time.sleep(1)
+        resp = f'1'
         # 起始波长
     elif _match(r"^:WAV:SWE:STAR (-?\d+\.?\d*)", s):
         _wav_swe_star = float(m.group(1))

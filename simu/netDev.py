@@ -41,9 +41,9 @@ class NetDev(object):
                     cli_socket.close()
                     _new = True
                     continue
-                print(f"<<<Tcp RX: {data}")
+                print(f"<<<Tcp RX: {data} .")
                 data_resp = self.onDataReceived(data) if self.onDataReceived else ''
-                print(f">>>Tcp Rsp: {data_resp}")
+                print(f">>>Tcp Rsp: {data_resp} .")
                 cli_socket.send(data_resp.encode('utf-8')) if not data_resp is None else ...
                 ...
             except Exception as e:

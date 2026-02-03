@@ -186,9 +186,33 @@ void ScpiClient::slotSendCommand(const QString& cmd, int delayMs, int msec, int 
     // SCPI 命令通常需要以换行符（\n）或回车换行符（\r\n）结束
     QByteArray data = (cmd + "\n").toUtf8();
 
+#if 1 // OPC
+    QByteArray dataOPC = QString("*OPC?\n").toUtf8();
+    if (-1 == tcpSocket->write(dataOPC))
+    {
+        qCritical() << tcpSocket->errorString();
+        __RETURN_WITH_OK("", false);
+    }
+    if (!tcpSocket->waitForBytesWritten(msec))
+    {
+        qCritical() << "OPC发送失败";
+        __RETURN_WITH_OK("", false);
+    }
+    if (!tcpSocket->waitForReadyRead(delayMs))
+    {
+        qCritical() << "OPC等待ready read失败" << delayMs;
+        __RETURN_WITH_OK("", false);
+    }
+    QString result = QString::fromUtf8(tcpSocket->readAll()).trimmed();
+    if (result != "1")
+    {
+        qCritical() << "OPC验证结果失败";
+        __RETURN_WITH_OK("", false);
+    } 
+#else
     if (delayMs > 0)
         QThread::msleep(delayMs);
-
+#endif
     // 写入数据
     qint64 bytesWr = tcpSocket->write(data);
     if (-1 == bytesWr)
@@ -204,7 +228,7 @@ void ScpiClient::slotSendCommand(const QString& cmd, int delayMs, int msec, int 
     }
 
     qWarning() << ">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>" << cmd;
-
+    QThread::msleep(100); // 防止粘包
     // 如果命令是查询 (*IDN?), 则等待响应
     if (cmd.endsWith('?'))
     {

@@ -105,23 +105,32 @@ void CommIO::fsm()
                 qDebug() << "检查光源电源并设置";
 
                 // 切换到6317模式
-                emit signalSendCommandNetTLS(":SYST:COMM:COD 0");
+                // emit signalSendCommandNetTLS(":SYST:COMM:COD 0");
                 // 下发光源设置项
                 double _start = DC::INST()["TLS_start_nm"].toVar().toFloat();
                 double _stop = DC::INST()["TLS_stop_nm"].toVar().toFloat();
                 double _spe = DC::INST()["TLS_speed_nm_s"].toVar().toFloat();
                 double _lightSourceOpticalPower = DC::INST()["lightSourceOpticalPower"].toVar().toFloat();
-                emit signalSendCommandNetTLS(QString(":WAV:SWE:STAR %1")
-                    .arg(_start));
-                emit signalSendCommandNetTLS(QString(":WAV:SWE:STOP %1")
-                    .arg(_stop));
-                emit signalSendCommandNetTLS(QString(":WAV:SWE:SPE %1")
-                    .arg(_spe));
+                // emit signalSendCommandNetTLS(QString(":WAV:SWE:STAR %1")
+                //     .arg(_start));
+                // emit signalSendCommandNetTLS(QString(":WAV:SWE:STOP %1")
+                //     .arg(_stop));
+                // emit signalSendCommandNetTLS(QString(":WAV:SWE:SPE %1")
+                //     .arg(_spe));
+                // 设置功率
                 emit signalSendCommandNetTLS(QString(":POW %1")
                     .arg(_lightSourceOpticalPower));
-                // 连续单次扫描
-                emit signalSendCommandNetTLS(QString(":WAV:SWE:MOD 1"));
+                // // 模式：连续单次扫描
+                // emit signalSendCommandNetTLS(QString(":WAV:SWE:MOD 1"));
 
+                // 起始频率、终止频率、扫描速度、扫描模式(0 - 步进单向、1 - 连续单向)
+                emit signalSendCommandNetTLS(QString(
+                    ":WAV:SWE:STAR %1;STOP %2;SPE %3;MOD 0")
+                    .arg(_start)
+                    .arg(_stop)
+                    .arg(_spe));
+
+                // 查询电源状态
                 clearQueryBits(Q_TLS_PWR_START);
                 emit signalSendCommandNetTLS(QString(":POW:STAT?"));
 
@@ -507,3 +516,19 @@ QString CommIO::getFileName()
         .arg(getOPESet(curCycleCount))
         .arg(getECASet(curCycleCount)));
 }
+
+
+// *RST  # 复位仪器，恢复默认参数（避免之前配置干扰，可选）
+// :POW:STAT 1  # 提前开启光源，准备预热稳定
+// :SYST:DEL 3  # 额外等待3秒（光源功率稳定时间，可按需调整1~5秒）
+// :WAV:SWE:MOD 1  # 连续单向扫描模式
+// :WAV:SWE:STAR 1300  # 扫描起始波长（1300nm，可自定义）
+// :WAV:SWE:STOP 1350  # 扫描终止波长（1350nm，需大于起始值）
+// :WAV:SWE:SPE 60  # 扫描速度（60nm/s，范围0.1~240nm/s）
+// :WAV:SWE:DEL 0.5  # 扫描前延迟0.5秒（等待外部设备就绪）
+// :TRIG:OUTP 3  # 触发输出设为“步进触发”（配合采集设备同步，可选）
+// :TRIG:OUTP:STEP 0.01  # 触发间隔0.01nm（确保每个波长点精准采样，可选）
+// :WAV:SWE 1  # 启动单次连续扫描
+// :WAV:SWE?  # 查询扫描状态（返回1=正在扫描，0=已停止，可选）
+// :SYST:DEL?  # 等待扫描完成（实际时长=（1350-1300）/60≈0.83秒，可省略）
+// :POW:STAT 0  # 扫描结束后关闭光源（节省功耗，可选）
