@@ -40,8 +40,8 @@ private:
     bool isMax{false};
     QList<PrograssBar*> recordList;
 
-    void addItem();
-    void setCurItem(int cycle, int p);
+    void addItem(int cycle);
+    void setCurItem(int cycle, int group, int p);
     void clear();
     PrograssBar *getCurItem();
 

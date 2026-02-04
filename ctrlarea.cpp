@@ -5,6 +5,7 @@
 #include <QFileDialog>
 #include <QMessageBox>
 #include <cmath>
+#include <QStorageInfo>
 #include "commio.h"
 #include "dc.h"
 
@@ -14,8 +15,9 @@ CtrlArea::CtrlArea(QWidget *parent)
 {
     ui->setupUi(this);
     loadSettings();
-    
-    connect(ui->lineEdit, &QLineEdit::textChanged, this, [&](const QString &text){
+
+    auto _setGourp = [&](const QString &text)
+    {
         bool ok = false;
         double _val = ui->lineEdit->text().toDouble(&ok);
         if (ok)
@@ -23,17 +25,20 @@ CtrlArea::CtrlArea(QWidget *parent)
             ///@todo 距离转换轮次待确认
             _val /= 400.f;
             _val = std::round(_val);
-            quint64 _cycle = static_cast<quint64>(_val);
-            if (!_cycle)
-                _cycle = 1;
+            quint64 _groups = static_cast<quint64>(_val);
+            if (!_groups)
+                _groups = 1;
+            else if (_groups > 99)
+                _groups = 99;
             // 刷新轮次显示
-            ui->lineEdit_6->setText(QString("%1").arg(_cycle));
-            saveSettings();
+            ui->lcdNumber->display(QString::asprintf("%02d", _groups));
+            DC::INST()["numOfGroup"] = _groups;
         }
-    });
+    };  
 
-
-
+    _setGourp(ui->lineEdit->text());
+    
+    connect(ui->lineEdit, &QLineEdit::textChanged, this, _setGourp);
     // connect(ui->lineEdit, &QLineEdit::textChanged, this, &CtrlArea::saveSettings);
     connect(ui->comboBox_2, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &CtrlArea::saveSettings);
     connect(ui->lineEdit_3, &QLineEdit::textChanged, this, &CtrlArea::saveSettings);
@@ -122,6 +127,32 @@ CtrlArea::CtrlArea(QWidget *parent)
     quint64 _mb = acq_size / MB;
     ui->lineEdit_9->setText(QString("%1").arg(_mb));
     // setCaluSize(DC::INST()["acq_size"].toVar().toUInt(), false);
+
+    QTimer *t = new QTimer(this);
+    t->setInterval(3000);
+    t->setTimerType(Qt::TimerType::CoarseTimer);
+    connect(t, &QTimer::timeout, this, [&]()
+    {
+        QStorageInfo storage(ui->lineEdit_8->text());
+
+        // 检查存储设备是否有效且就绪
+        if (storage.isValid() && storage.isReady()) {
+            // 获取数值（单位：字节 Byte）
+            qint64 bytesTotal = storage.bytesTotal();
+            qint64 bytesAvailable = storage.bytesAvailable(); // 当前用户可用的空闲空间
+
+            // 转换为 GB 以便阅读
+            double totalGB = bytesTotal / (1024.0 * 1024.0 * 1024.0);
+            double freeGB = bytesAvailable / (1024.0 * 1024.0 * 1024.0);
+
+            ui->progressBar->setFormat(QString("%p% %1/%2 GB").arg(totalGB - freeGB).arg(totalGB));
+            ui->progressBar->setRange(0, totalGB);
+            ui->progressBar->setValue(totalGB - freeGB);
+        } else {
+            qDebug() << "错误: 路径无效或驱动器未就绪";
+        }
+    });
+    t->start();
 }
 
 CtrlArea::~CtrlArea()

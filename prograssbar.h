@@ -12,9 +12,9 @@ class PrograssBar : public QWidget
     Q_OBJECT
 
 public:
-    explicit PrograssBar(QWidget *parent = nullptr);
+    explicit PrograssBar(const QString& styleForLcd, QWidget *parent = nullptr);
     ~PrograssBar();
-    void setProgress(int cycle, int p);
+    void setProgress(int cycle, int group, int p);
 
 private:
     Ui::PrograssBar *ui;

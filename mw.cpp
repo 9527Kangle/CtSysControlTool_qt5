@@ -27,7 +27,7 @@ MW::MW(QWidget *parent)
 {
     ui->setupUi(this);
     // setMinimumWidth(1000);
-    setMinimumSize(1400, 1000);
+    setMinimumSize(1500, 1000);
 
     // title
     setWindowTitle(tr("CTSysControlTool"));
@@ -96,9 +96,12 @@ MW::MW(QWidget *parent)
     });
 
     connect(CommIO::INST(), &CommIO::signalFsmStep, this,
-    [&](CommIO::FSM_STEP newStep, CommIO::FSM_STEP oldStep, quint64 curCycle)
+    [&](CommIO::FSM_STEP newStep, CommIO::FSM_STEP oldStep, quint64 curCycle, quint64 curGroup)
     {
-        ui->statusbar->showMessage(QString("第 %1 组循环 %2").arg(curCycle).arg(CommIO::StepToString(newStep)));
+        ui->statusbar->showMessage(QString("第 %1 轮 %2 组 %3")
+            .arg(curCycle)
+            .arg(curGroup)
+            .arg(CommIO::StepToString(newStep)));
     });
 
     // 计算采集尺寸

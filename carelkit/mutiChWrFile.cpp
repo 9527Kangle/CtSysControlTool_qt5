@@ -338,9 +338,10 @@ void MCWF::doWork()
             totalFileSizeLastList[curChannel]) >= (10 * MB))
         {
             totalFileSizeLastList[curChannel] = totalFileSizeList[curChannel];
-            qDebug() << QString("[多通道写]通道 %1 已写入 %2 MB")
-                .arg(curChannel)
-                .arg(totalFileSizeList[curChannel] / MB);
+
+            // qDebug() << QString("[多通道写]通道 %1 已写入 %2 MB")
+            //     .arg(curChannel)
+            //     .arg(totalFileSizeList[curChannel] / MB);
         }
         
 

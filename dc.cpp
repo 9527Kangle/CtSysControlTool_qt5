@@ -73,6 +73,7 @@ void DC::setDefault(bool force)
     __setDefaultValue("autoSplitting", true);                   // 自动拆分
 
     __setDefaultValue("TLS_status", false);                     // TLS运行状态
+    __setDefaultValue("numOfGroup", 0);                         // 组数
     
 }
 

@@ -46,7 +46,7 @@ CtrlDisplay::CtrlDisplay(QWidget *parent)
 
     // 设置比例
     QList<int> sizes;
-    sizes << 600 << 100;
+    sizes << 600 << 70;
     splitter->setSizes(sizes);
 
     setStatusMax(false);

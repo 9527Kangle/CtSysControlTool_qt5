@@ -171,13 +171,13 @@ void CommIO::fsm()
 
                     // 光程编码器状态01/02 (01直通02接入)
                     clearQueryBits(S_OPE_ALL);
-                    serCusCliOPE->sendCommand(getOPESet(curCycleCount));
+                    serCusCliOPE->sendCommand(getOPESet(curGroupCount));
                     // serCusCliOPE->sendCommand("<OSW_SW_01_01_01_01_01_01>");
                     // serCusCliOPE->sendCommand("<OSW_SW_02_02_02_02_02_02>");
 
                     // 衰减器
                     clearQueryBits(S_ECA_VOA01);
-                    serCusCliECA->sendCommand(getECASet(curCycleCount));
+                    serCusCliECA->sendCommand(getECASet(curGroupCount));
 
                     _countdown = 0;
                     step = SET_SER;
@@ -283,21 +283,45 @@ void CommIO::fsm()
                 }
                 else
                 {
-                    ++curCycleCount;
-                    qInfo() << "完成轮次：" << curCycleCount;
+                    // 总组数
+                    int numOfGroup = DC::INST()["numOfGroup"].toVar().toInt();
+                    // 总轮次
                     int _cntSet = DC::INST()["numberOfCyclesOfMeasurement"].toVar().toInt();
-                    // 循环，判断次数
-                    if (curCycleCount >= _cntSet)
+
+                    qInfo() << QString("完成 %1/%2 轮 %3/%4 组")
+                        .arg(curCycleCount + 1).arg(_cntSet)
+                        .arg(curGroupCount + 1).arg(numOfGroup);
+
+                    if (++curGroupCount >= numOfGroup)
                     {
-                        qInfo() << "已到达设置循环轮次，结束！";
-                        startFlag = false;
-                        step = IDLE;
+                        curGroupCount = 0;
+                        if (++curCycleCount >= _cntSet)
+                        {
+                            qInfo() << "已完成设置循环轮次，结束！";
+                            startFlag = false;
+                            step = IDLE;
+                            break;
+                        }
                     }
-                    else
-                    {
-                        qInfo() << "进入组间歇!";
-                        step = REST_INTERVAL;
-                    }
+
+                    qInfo() << "进入组间歇!";
+                    step = REST_INTERVAL;
+
+                    // ++curCycleCount;
+                    // qInfo() << "完成轮次：" << curCycleCount;
+                    // int _cntSet = DC::INST()["numberOfCyclesOfMeasurement"].toVar().toInt();
+                    // // 循环，判断次数
+                    // if (curCycleCount >= _cntSet)
+                    // {
+                    //     qInfo() << "已到达设置循环轮次，结束！";
+                    //     startFlag = false;
+                    //     step = IDLE;
+                    // }
+                    // else
+                    // {
+                    //     qInfo() << "进入组间歇!";
+                    //     step = REST_INTERVAL;
+                    // }
                 }
                 break;
             }
@@ -338,7 +362,7 @@ void CommIO::fsm()
             }
         }
 
-        emit signalFsmStep(step, _last_step, curCycleCount + 1);
+        emit signalFsmStep(step, _last_step, curCycleCount + 1, curGroupCount + 1);
     }
 }
 
@@ -354,8 +378,8 @@ QString CommIO::StepToString(FSM_STEP step)
         {SET_SER, "OPE&ECA设置"},
         // {SET_NET, "TLS&DAC设置"},
         // {START, "启动采集&扫描触发"},
-        {DATAHANDLE_XFER, "数据处理:传输"},
-        {DATAHANDLE_SPLITTING, "数据处理:拆分"},
+        {DATAHANDLE_XFER, "数据传输"},
+        {DATAHANDLE_SPLITTING, "数据拆分"},
         {REST_INTERVAL, "组间歇"},
     };
 
@@ -363,7 +387,7 @@ QString CommIO::StepToString(FSM_STEP step)
     return FsmStepStringMap[step];
 }
 
-QString CommIO::getOPESet(int curCycle)
+QString CommIO::getOPESet(int curGroup)
 {
     static const QVector<QString> _sets = {
         "<OSW_SW_01_01_01_01_01_01>",
@@ -432,11 +456,12 @@ QString CommIO::getOPESet(int curCycle)
         "<OSW_SW_01_01_01_01_01_02>",
     };
 
-    curCycle %= _sets.size();
-    return _sets[curCycle];
+    curGroup %= _sets.size();
+    curGroup = _sets.size() - curGroup - 1;
+    return _sets[curGroup];
 }
 
-QString CommIO::getECASet(int curCycle)
+QString CommIO::getECASet(int curGroup)
 {
     static const QVector<QString> _sets = {
         "<VOA_01_ATT_00.00>",
@@ -505,16 +530,18 @@ QString CommIO::getECASet(int curCycle)
         "<VOA_01_ATT_12.00>",
     };
 
-    curCycle %= _sets.size();
-    return _sets[curCycle];
+    curGroup %= _sets.size();
+    curGroup = _sets.size() - curGroup - 1;
+    return _sets[curGroup];
 }
 
 QString CommIO::getFileName()
 {
     Q_ASSERT(!_dir.isEmpty());
-    return QDir(_dir).filePath(QString("%1_%2.dat")
-        .arg(getOPESet(curCycleCount))
-        .arg(getECASet(curCycleCount)));
+    return QDir(_dir).filePath(QString("%1-%2-%3.dat")
+        .arg(curCycleCount + 1)
+        .arg(getOPESet(curGroupCount))
+        .arg(getECASet(curGroupCount))).remove("<").remove(">");
 }
 
 

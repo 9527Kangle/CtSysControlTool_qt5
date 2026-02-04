@@ -37,6 +37,31 @@
        <verstretch>0</verstretch>
       </sizepolicy>
      </property>
+     <property name="styleSheet">
+      <string notr="true">QLCDNumber {
+	color: blue ;
+	background-color: green; 
+ }</string>
+     </property>
+     <property name="digitCount">
+      <number>2</number>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLCDNumber" name="lcdNumber_2">
+     <property name="sizePolicy">
+      <sizepolicy hsizetype="Minimum" vsizetype="Expanding">
+       <horstretch>0</horstretch>
+       <verstretch>0</verstretch>
+      </sizepolicy>
+     </property>
+     <property name="styleSheet">
+      <string notr="true">QLCDNumber {
+	color: green;  
+	background-color: grey; 
+ }</string>
+     </property>
      <property name="digitCount">
       <number>2</number>
      </property>

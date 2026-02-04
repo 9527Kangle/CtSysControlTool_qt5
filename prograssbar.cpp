@@ -7,13 +7,13 @@
 #include "dc.h"
 #include "commio.h"
 
-PrograssBar::PrograssBar(QWidget *parent) :
+PrograssBar::PrograssBar(const QString& styleForLcd, QWidget *parent) :
     QWidget(parent),
     ui(new Ui::PrograssBar)
 {
     ui->setupUi(this);
 
-    
+    ui->lcdNumber->setStyleSheet(styleForLcd);
 
     QHBoxLayout *hbox = new QHBoxLayout(ui->progressBar);
     hbox->setContentsMargins(0, 0, 0, 0);
@@ -48,9 +48,10 @@ PrograssBar::~PrograssBar()
     delete ui;
 }
 
-void PrograssBar::setProgress(int cycle, int p)
+void PrograssBar::setProgress(int cycle, int group, int p)
 {
     ui->lcdNumber->display(QString::asprintf("%02d", cycle));
+    ui->lcdNumber_2->display(QString::asprintf("%02d", group));
     ui->progressBar->setValue(p);
     // qDebug() << "--value: " <<  ui->progressBar->value();
 }

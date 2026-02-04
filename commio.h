@@ -185,6 +185,7 @@ private:
     QString abortMsg;
     QString _dir;
     int curCycleCount{0};
+    int curGroupCount{0};
     quint64 queryMask{0};
     QMap<int, QVariant> queryMaskArgs;
 
@@ -244,7 +245,7 @@ signals:
     /// @param newStep 新Step
     /// @param oldStep 上一个Step
     /// @param curCycle 当前轮次
-    void signalFsmStep(FSM_STEP newStep, FSM_STEP oldStep, quint64 curCycle);
+    void signalFsmStep(FSM_STEP newStep, FSM_STEP oldStep, quint64 curCycle, quint64 curGroup);
 };
 
 #endif // COMMIO_H

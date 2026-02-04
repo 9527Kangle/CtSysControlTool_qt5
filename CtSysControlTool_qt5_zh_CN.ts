@@ -14,197 +14,216 @@
         <translation>米</translation>
     </message>
     <message>
-        <location filename="ctrlarea.ui" line="87"/>
+        <source>Number of groups</source>
+        <translation type="vanished">组数</translation>
+    </message>
+    <message>
+        <location filename="ctrlarea.ui" line="63"/>
+        <source>/</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="ctrlarea.ui" line="86"/>
+        <source>groups</source>
+        <translation type="unfinished">组</translation>
+    </message>
+    <message>
+        <location filename="ctrlarea.ui" line="123"/>
         <source>1.0</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="ctrlarea.ui" line="92"/>
+        <location filename="ctrlarea.ui" line="128"/>
         <source>10.0</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="ctrlarea.ui" line="97"/>
+        <location filename="ctrlarea.ui" line="133"/>
         <source>100.0</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="ctrlarea.ui" line="111"/>
+        <location filename="ctrlarea.ui" line="147"/>
         <source>mm</source>
         <translation>毫米</translation>
     </message>
     <message>
-        <location filename="ctrlarea.ui" line="126"/>
+        <location filename="ctrlarea.ui" line="162"/>
         <source>refractivity</source>
         <translation>折射率</translation>
     </message>
     <message>
-        <location filename="ctrlarea.ui" line="159"/>
+        <location filename="ctrlarea.ui" line="195"/>
         <source>Light source optical power</source>
         <translation>光源光功率</translation>
     </message>
     <message>
-        <location filename="ctrlarea.ui" line="196"/>
+        <location filename="ctrlarea.ui" line="232"/>
         <source>Measurement Mode</source>
         <translation>测量模式</translation>
     </message>
     <message>
-        <location filename="ctrlarea.ui" line="218"/>
+        <location filename="ctrlarea.ui" line="254"/>
         <source>capture</source>
         <translation>采集</translation>
     </message>
     <message>
-        <location filename="ctrlarea.ui" line="223"/>
+        <location filename="ctrlarea.ui" line="259"/>
         <source>demodulation</source>
         <translation>解调</translation>
     </message>
     <message>
-        <location filename="ctrlarea.ui" line="252"/>
+        <location filename="ctrlarea.ui" line="288"/>
         <source>Number of cycles of measurement</source>
         <translation>循环测量次数</translation>
     </message>
     <message>
-        <location filename="ctrlarea.ui" line="289"/>
+        <location filename="ctrlarea.ui" line="325"/>
         <source>Cyclic measurement interval</source>
         <translation>循环测量间隔</translation>
     </message>
     <message>
-        <location filename="ctrlarea.ui" line="311"/>
+        <location filename="ctrlarea.ui" line="347"/>
         <source>min</source>
         <translation>分钟</translation>
     </message>
     <message>
-        <location filename="ctrlarea.ui" line="326"/>
+        <location filename="ctrlarea.ui" line="362"/>
         <source>save path</source>
         <translation>保存路径</translation>
     </message>
     <message>
-        <location filename="ctrlarea.ui" line="344"/>
+        <location filename="ctrlarea.ui" line="380"/>
         <source>change</source>
         <translation>更改</translation>
     </message>
     <message>
-        <location filename="ctrlarea.ui" line="359"/>
+        <location filename="ctrlarea.ui" line="395"/>
         <source>Channel Number</source>
         <translation>通道数</translation>
     </message>
     <message>
-        <location filename="ctrlarea.ui" line="379"/>
+        <location filename="ctrlarea.ui" line="415"/>
         <source>6</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="ctrlarea.ui" line="393"/>
+        <location filename="ctrlarea.ui" line="429"/>
         <source>Automatic splitting</source>
         <translation>自动分割</translation>
     </message>
     <message>
-        <location filename="ctrlarea.ui" line="400"/>
+        <location filename="ctrlarea.ui" line="436"/>
         <source>(It will take more time)</source>
         <translation>(会更耗时)</translation>
     </message>
     <message>
-        <location filename="ctrlarea.ui" line="419"/>
+        <location filename="ctrlarea.ui" line="455"/>
         <source>Bits for splitting</source>
         <translation>数据分割宽度</translation>
     </message>
     <message>
-        <location filename="ctrlarea.ui" line="439"/>
+        <location filename="ctrlarea.ui" line="475"/>
         <source>16bits</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="ctrlarea.ui" line="453"/>
+        <location filename="ctrlarea.ui" line="489"/>
         <source>Acquisition size</source>
         <translation>采集尺寸</translation>
     </message>
     <message>
-        <location filename="ctrlarea.ui" line="478"/>
+        <location filename="ctrlarea.ui" line="514"/>
         <source>MB</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="ctrlarea.ui" line="493"/>
+        <location filename="ctrlarea.ui" line="529"/>
         <source>TLS status</source>
         <oldsource>TSL status</oldsource>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">光源电源</translation>
     </message>
     <message>
-        <location filename="ctrlarea.ui" line="500"/>
-        <location filename="ctrlarea.ui" line="520"/>
+        <location filename="ctrlarea.ui" line="536"/>
+        <location filename="ctrlarea.ui" line="556"/>
         <source>TextLabel</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="ctrlarea.ui" line="513"/>
+        <location filename="ctrlarea.ui" line="549"/>
         <source>Runing status</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">流程状态</translation>
     </message>
     <message>
-        <location filename="ctrlarea.ui" line="557"/>
-        <location filename="ctrlarea.cpp" line="310"/>
+        <location filename="ctrlarea.ui" line="569"/>
+        <source>Storage</source>
+        <translation>硬盘使用量</translation>
+    </message>
+    <message>
+        <location filename="ctrlarea.ui" line="613"/>
+        <location filename="ctrlarea.cpp" line="381"/>
         <source>START</source>
         <translation>开始</translation>
     </message>
     <message>
-        <location filename="ctrlarea.ui" line="65"/>
+        <location filename="ctrlarea.ui" line="101"/>
         <source>spatial accuracy</source>
         <translation>空间精度</translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="78"/>
+        <location filename="ctrlarea.cpp" line="83"/>
         <source>READY</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="88"/>
+        <location filename="ctrlarea.cpp" line="93"/>
         <source>COMPLETED</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="95"/>
+        <location filename="ctrlarea.cpp" line="100"/>
         <source>ABORT:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="103"/>
+        <location filename="ctrlarea.cpp" line="108"/>
         <source>RUNNING</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="155"/>
+        <location filename="ctrlarea.cpp" line="226"/>
         <source>Power ON</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="161"/>
+        <location filename="ctrlarea.cpp" line="232"/>
         <source>Power OFF</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="167"/>
+        <location filename="ctrlarea.cpp" line="238"/>
         <source>Unknown</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="296"/>
+        <location filename="ctrlarea.cpp" line="367"/>
         <source>Select save path...</source>
         <translation>选择保存路径...</translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="310"/>
+        <location filename="ctrlarea.cpp" line="381"/>
         <source>STOP</source>
         <translation>停止</translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="334"/>
+        <location filename="ctrlarea.cpp" line="405"/>
         <source>Ensure</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">确认</translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="334"/>
+        <location filename="ctrlarea.cpp" line="405"/>
         <source>Clear history?</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">清空历史记录？</translation>
     </message>
 </context>
 <context>
@@ -565,27 +584,27 @@
         <translation>关于</translation>
     </message>
     <message>
-        <location filename="mw.cpp" line="32"/>
+        <location filename="mw.cpp" line="33"/>
         <source>CTSysControlTool</source>
         <translation>连续测量系统控制工具</translation>
     </message>
     <message>
-        <location filename="mw.cpp" line="143"/>
+        <location filename="mw.cpp" line="156"/>
         <source>Authentication</source>
         <translation>授权</translation>
     </message>
     <message>
-        <location filename="mw.cpp" line="144"/>
+        <location filename="mw.cpp" line="157"/>
         <source>Enter the administrator password to access this page:</source>
         <translation>请输入管理密码以访问此页面：</translation>
     </message>
     <message>
-        <location filename="mw.cpp" line="161"/>
+        <location filename="mw.cpp" line="174"/>
         <source>ERROR</source>
         <translation>错误</translation>
     </message>
     <message>
-        <location filename="mw.cpp" line="161"/>
+        <location filename="mw.cpp" line="174"/>
         <source>Incorrect password~!</source>
         <translation>密码错误~!</translation>
     </message>
@@ -610,12 +629,12 @@
     <name>StatusArea</name>
     <message>
         <location filename="statusarea.cpp" line="41"/>
-        <location filename="statusarea.cpp" line="120"/>
+        <location filename="statusarea.cpp" line="124"/>
         <source>Expand</source>
         <translation>展开</translation>
     </message>
     <message>
-        <location filename="statusarea.cpp" line="118"/>
+        <location filename="statusarea.cpp" line="122"/>
         <source>Fold</source>
         <translation>折叠</translation>
     </message>

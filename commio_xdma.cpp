@@ -188,57 +188,87 @@ void XDMAClient::doWork()
 
         while (!xdma_stopflag.loadAcquire())
         {
-            // 内存池申请
-            carelkit::MempoolItem *mpi = mempool->getWithSetbusyAvailbleItem();
-            if (!mpi)
+            if (!_reset)
             {
-                qWarning() << "内存池满!";
-                continue;
-            }
-
-            void *bufferSrc = mpi->getDataPtr();
-            char *buffer = (char*)mpi->getDataPtr();
-            int _bufferTotal = DMA_SIZE; // 读取长度
-            int _errCnt = 5; // 最大错误次数
-
-            // xdma 驱动读
-            while (_bufferTotal > 0 && !xdma_stopflag.loadAcquire())
-            {
-                int _readSize = xdma_dev_read(x_handle, 0, buffer, _bufferTotal);
-                qDebug() << _readSize;
-                if (_readSize <= 0)
+                // 内存池申请
+                carelkit::MempoolItem *mpi = mempool->getWithSetbusyAvailbleItem();
+                if (!mpi)
                 {
-                    qDebug() << "retry.xdma_dev_read";
-                    if (--_errCnt <= 0)
-                    {
-                        qWarning() << "xdma 读取错误超过最大限制！";
-//                        QMessageBox::warning(this, tr("warning"), tr("xdma read error too much times"), QMessageBox::Ok);
-                        xdma_stopflag.storeRelease(true);
-                        autoSplitting = false;
-                        break;
-                    }
-                    QThread::msleep(10);
+                    qWarning() << "内存池满!";
                     continue;
                 }
-                _bufferTotal -= _readSize;
-                buffer += _readSize;
-            }
-            // xdma_dev_read(x_handle, 0, static_cast<char *>(buffer), DMA_SIZE);
-            quint64 _curSize = mcwf->getTotalSize(0);
-            qInfo() << "采集尺寸到达 " << (_curSize / MB) << " MB";
 
-            if (_curSize >= _totalSize)
-            {
-                mcwf->testTruncFinal(0, _totalSize);
-                
-                emit signalAcquisitionSizeFull(_totalSize);
-                // 等待reset结束，自动停止
-                if (!_reset)
+                void *bufferSrc = mpi->getDataPtr();
+                char *buffer = (char*)mpi->getDataPtr();
+                int _bufferTotal = DMA_SIZE; // 读取长度
+                int _errCnt = 5; // 最大错误次数
+
+                // xdma 驱动读
+                while (_bufferTotal > 0 && !xdma_stopflag.loadAcquire())
                 {
-                    _reset = true;
-                    _fileFullName = mcwf->testGetFileFullPathFinal();
-                    mcwf->reset();
+                    int _readSize = xdma_dev_read(x_handle, 0, buffer, _bufferTotal);
+                    // qDebug() << _readSize;
+                    if (_readSize <= 0)
+                    {
+                        qDebug() << "retry.xdma_dev_read";
+                        if (--_errCnt <= 0)
+                        {
+                            qWarning() << "xdma 读取错误超过最大限制！";
+    //                        QMessageBox::warning(this, tr("warning"), tr("xdma read error too much times"), QMessageBox::Ok);
+                            xdma_stopflag.storeRelease(true);
+                            autoSplitting = false;
+                            break;
+                        }
+                        QThread::msleep(10);
+                        continue;
+                    }
+                    _bufferTotal -= _readSize;
+                    buffer += _readSize;
                 }
+                // xdma_dev_read(x_handle, 0, static_cast<char *>(buffer), DMA_SIZE);
+                quint64 _curSize = mcwf->getTotalSize(0);
+                static quint64 _befSize = 0;
+                quint64 _curSize2 = _curSize / MB;
+                _curSize2 /= 10;
+                if (_curSize2 != _befSize)
+                {
+                    _befSize = _curSize2;
+                    qInfo() << "采集尺寸到达 " << (_curSize / MB) << " MB";
+                }
+
+                if (_curSize >= _totalSize)
+                {
+                    mcwf->testTruncFinal(0, _totalSize);
+                    
+                    emit signalAcquisitionSizeFull(_totalSize);
+                    // 等待reset结束，自动停止
+                    if (!_reset)
+                    {
+                        _reset = true;
+                        _fileFullName = mcwf->testGetFileFullPathFinal();
+                        mcwf->reset();
+                    }
+                    // if (mcwf->resetCheck())
+                    // {
+                    //     xdma_stopflag.storeRelease(true);
+                    // }
+                    // else
+                    // {
+                    //     QThread::msleep(100);
+                    // }
+                }
+                else
+                {
+                    // qDebug() << "wr";
+                    mcwf->write(bufferSrc, DMA_SIZE);
+                }
+
+                // 内存池释放
+                mpi->release();
+            }
+            else
+            {
+                // reset等待
                 if (mcwf->resetCheck())
                 {
                     xdma_stopflag.storeRelease(true);
@@ -248,13 +278,6 @@ void XDMAClient::doWork()
                     QThread::msleep(100);
                 }
             }
-            else
-            {
-                mcwf->write(bufferSrc, DMA_SIZE);
-            }
-
-            // 内存池释放
-            mpi->release();
         }
 
         QThread::msleep(10);

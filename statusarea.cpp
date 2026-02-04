@@ -85,16 +85,18 @@ StatusArea::StatusArea(QWidget *parent)
     // } 
 
     static quint64 lastCycle = -1;
+    static quint64 lastGroup = -1;
     connect(CommIO::INST(), &CommIO::signalFsmStep, this,
-    [&](CommIO::FSM_STEP newStep, CommIO::FSM_STEP oldStep, quint64 curCycle)
+    [&](CommIO::FSM_STEP newStep, CommIO::FSM_STEP oldStep, quint64 curCycle, quint64 curGroup)
     {
-        if (lastCycle != curCycle || !getCurItem())
+        if (lastCycle != curCycle || lastGroup != curGroup || !getCurItem())
         {
             lastCycle = curCycle;
-            addItem();
+            lastGroup = curGroup;
+            addItem(curCycle);
         }
 
-        setCurItem(curCycle, (int)newStep);
+        setCurItem(curCycle, curGroup, (int)newStep);
     });
 
     connect(CommIO::INST(), &CommIO::signalFsm2Idle, this,
@@ -126,9 +128,14 @@ void StatusArea::btnMaxClicked(bool checked)
     emit clickedWhenMin(isMax);
 }
 
-void StatusArea::addItem()
+void StatusArea::addItem(int cycle)
 {
-    PrograssBar *recordItem = new PrograssBar;
+    QVector<QString> _colors = {
+        "red", "blue", "green", "yellow", "white", "black"
+    };
+    cycle %= _colors.size();
+    PrograssBar *recordItem = new PrograssBar(QString("QLCDNumber { color: blue ; background-color: %1; }").arg(_colors[cycle]));
+    
     // RecordItem *recordItem = new RecordItem(msg);
     recordList.push_back(recordItem);
     QListWidgetItem *listWidgetItem = new QListWidgetItem(statusList);
@@ -141,12 +148,12 @@ void StatusArea::addItem()
     statusList->setCurrentItem(listWidgetItem);
 }
 
-void StatusArea::setCurItem(int cycle, int p)
+void StatusArea::setCurItem(int cycle, int group, int p)
 {
     PrograssBar *pb = recordList.last();
     if (!pb)
         return ;
-    pb->setProgress(cycle, p);
+    pb->setProgress(cycle, group, p);
 }
 
 PrograssBar *StatusArea::getCurItem()
