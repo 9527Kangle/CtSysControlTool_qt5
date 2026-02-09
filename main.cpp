@@ -97,6 +97,7 @@ int main(int argc, char *argv[])
                       << "-----------------------------------------------\n";
 
     /**Load font */
+    #if 0
     QString fontRes = ":/res/font/HarmonyOS_SansSC_Light.ttf";
     int fontId = QFontDatabase::addApplicationFont(fontRes);
     if (-1 == fontId)
@@ -112,6 +113,7 @@ int main(int argc, char *argv[])
             QApplication::setFont(QFont(families.first()/*, 10*/));
         }
     }
+    #endif
 
     /**Style Sheet */
     QFile f(":/res/qss/root.css");

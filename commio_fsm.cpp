@@ -111,21 +111,22 @@ void CommIO::fsm()
                 double _stop = DC::INST()["TLS_stop_nm"].toVar().toFloat();
                 double _spe = DC::INST()["TLS_speed_nm_s"].toVar().toFloat();
                 double _lightSourceOpticalPower = DC::INST()["lightSourceOpticalPower"].toVar().toFloat();
-                #if 1
                 if (!curCycleCount && !curGroupCount)
                 {
-                    emit signalSendCommandNetTLS(QString(":WAV:SWE:STAR %1")
-                        .arg(_start));
-                    emit signalSendCommandNetTLS(QString(":WAV:SWE:STOP %1")
-                        .arg(_stop));
-                    emit signalSendCommandNetTLS(QString(":WAV:SWE:SPE %1")
-                        .arg(_spe));
-                    // 模式：步进单次扫描
-                    emit signalSendCommandNetTLS(QString(":WAV:SWE:MOD 0"));
-                    // 设置功率
-                    emit signalSendCommandNetTLS(QString(":POW %1")
-                        .arg(_lightSourceOpticalPower));
-                }
+
+                // 设置功率
+                emit signalSendCommandNetTLS(QString(":POW %1")
+                    .arg(_lightSourceOpticalPower));
+
+                #if 0
+                emit signalSendCommandNetTLS(QString(":WAV:SWE:STAR %1")
+                    .arg(_start));
+                emit signalSendCommandNetTLS(QString(":WAV:SWE:STOP %1")
+                    .arg(_stop));
+                emit signalSendCommandNetTLS(QString(":WAV:SWE:SPE %1")
+                    .arg(_spe));
+                // 模式：步进单次扫描
+                emit signalSendCommandNetTLS(QString(":WAV:SWE:MOD 0"));
                 #else
                 // 起始频率、终止频率、扫描速度、扫描模式(0 - 步进单向、1 - 步进单向)
                 emit signalSendCommandNetTLS(QString(
@@ -134,6 +135,7 @@ void CommIO::fsm()
                     .arg(_stop)
                     .arg(_spe));
                 #endif
+                }
                 // 查询电源状态
                 clearQueryBits(Q_TLS_PWR_START);
                 emit signalSendCommandNetTLS(QString(":POW:STAT?"));
