@@ -167,7 +167,36 @@ public:
     }
 };
 
+/// @brief :WAV:SWE
+class TLS_WAVSEWHandler : public IScpiHandler
+{
+public:
+    QString handle(CommIO* io, const ScpiCommand &cmd, ScpiError &err) override
+    {
+        if (cmd.isQuery /*|| cmd.parameters.size() != 1*/) {
+            err = ScpiError::InvalidCommand;
+            return {};
+        }
 
+        if (io->queryMaskArgs.contains(CommIO::Q_TLS_SWE))
+        {
+            if (cmd.parameters[0].toInt() != io->queryMaskArgs[CommIO::Q_TLS_SWE].toInt()) {
+                err = ScpiError::InvalidCommand;
+                return {};
+            }
+        }
+        else
+        {
+            io->queryMaskArgs.remove(CommIO::Q_TLS_SWE);
+            io->queryMaskArgs.insert(CommIO::Q_TLS_SWE, QVariant(cmd.parameters[0].toInt()));
+        }
+
+        io->queryMask |= CommIO::Q_TLS_SWE;
+
+        err = ScpiError::NoError;
+        return {};
+    }
+};
 
 /// @brief WAVelength
 class TLS_WaveLengthHandler : public IScpiHandler

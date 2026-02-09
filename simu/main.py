@@ -229,9 +229,10 @@ def onRcvECA(cmd: str) -> str:
 _wav_swe_star = 0.
 _wav_swe_stop = 0.
 _wav_swe_spe = 0.
+_wav_swe = 0
 _pow_stat = 0
 def onRcvTLS(cmd: str):
-    global _wav_swe_star, _wav_swe_stop, _wav_swe_spe, _pow_stat
+    global _wav_swe_star, _wav_swe_stop, _wav_swe_spe, _pow_stat, _wav_swe
     resp = ''
     print(f'---onRcvTLS: {cmd}')
     s = cmd
@@ -259,6 +260,10 @@ def onRcvTLS(cmd: str):
     elif _match(r"^:POW:STAT (\d+)", s):
         _pow_stat = int(m.group(1))
         resp = None
+    # SWE
+    elif _match(r"^:WAV:SWE (\d+)", s):
+        _wav_swe = int(m.group(1))
+        resp = None
     # 查:起始波长
     elif _match(r":WAV:SWE:STAR?", s):
         resp = f'{_wav_swe_star}'
@@ -268,6 +273,9 @@ def onRcvTLS(cmd: str):
     # 查:扫描速度
     elif _match(r":WAV:SWE:SPE?", s):
         resp = f'{_wav_swe_spe}'
+    # 查:
+    elif _match(r":WAV:SWE?", s):
+        resp = f'{_wav_swe}'
     # 查:扫描速度
     elif _match(r":POW:STAT?", s):
         resp = f'{_pow_stat}'

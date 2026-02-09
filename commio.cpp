@@ -442,6 +442,7 @@ CommIO::CommIO(
     engineTLS->registerCommand(":WAV:SWE:SPE", new TLS_WavSweSpeHandler);
     engineTLS->registerCommand(":POW", new TLS_PowHandler);
     engineTLS->registerCommand(":POW:STAT", new TLS_PowStatHandler);
+    engineTLS->registerCommand(":WAV:SWE", new TLS_WAVSEWHandler);
     // qDebug() << engineTLS->processLine("IDN 123");
     // qDebug() << engineTLS->processLine("WAVelength 5 PM");
     // scpiDac = new ScpiClient();

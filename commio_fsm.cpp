@@ -233,6 +233,38 @@ void CommIO::fsm()
             if (checkQueryBits(
                 S_OPE_ALL | S_ECA_VOA01))
             {
+                // Startup TLS.
+                emit signalSendCommandNetTLS(QString(":WAV:SWE 1"));
+                clearQueryBits(Q_TLS_PWR_START);
+                emit signalSendCommandNetTLS(QString(":WAV:SWE?"), 3000);
+                qDebug() << "光源启动扫描";
+
+                step = START_SCAN;
+
+                break;
+            }
+            break;
+
+        case START_SCAN:
+        {
+            if (!startFlag)
+            {
+                step = IDLE;
+                abortMsg = "中断流程";
+                break;
+            }
+            if (_check_timeout_time_recorder(8000))
+            {
+                qCritical() << "光源启动扫描 失败";
+                startFlag = false;
+                abortMsg = "光源启动扫描 失败";
+                step = IDLE;
+                break;
+            }
+
+            QVariant _var;
+            if (checkQueryBits(Q_TLS_SWE, _var) && _var.toInt() == 1)
+            {
                 qDebug() << "让采集卡进入采集模式";
 
                 int DAC_REFVOL = DC::INST()["DAC_REFVOL"].toVar().toInt();
@@ -251,18 +283,14 @@ void CommIO::fsm()
                     step = IDLE;
                     break;
                 }
-                // Ensure DAC Ready.
-                QThread::msleep(1000);
-
-                // Startup TLS.
-                emit signalSendCommandNetTLS(QString(":WAV:SWE 1"));
 
                 // 进入数据处理
                 step = DATAHANDLE_XFER;
                 restartFlag = false;
                 fullFlag = false;
             }
-            break;
+            
+        } break;
 
         case DATAHANDLE_XFER:
         case DATAHANDLE_SPLITTING:
@@ -380,10 +408,10 @@ QString CommIO::StepToString(FSM_STEP step)
         {CHECKCOMM, "通信检查"},
         {CHECKTLS_POWER, "检查光源电源"},
         // {SET_TLS, "光源设置"},
-        {SETUP_TLS, "光源设置&预热"},
-        {SET_SER, "OPE&ECA设置"},
+        {SETUP_TLS, "光源配置"},
+        {SET_SER, "串口设备配置"},
         // {SET_NET, "TLS&DAC设置"},
-        // {START, "启动采集&扫描触发"},
+        {START_SCAN, "启动扫描"},
         {DATAHANDLE_XFER, "数据传输"},
         {DATAHANDLE_SPLITTING, "数据拆分"},
         {REST_INTERVAL, "组间歇"},

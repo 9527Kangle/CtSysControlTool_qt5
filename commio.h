@@ -88,6 +88,7 @@ class TLS_WavSweStopHandler;
 class TLS_WavSweSpeHandler;
 class TLS_PowStatHandler;
 class TLS_PowHandler;
+class TLS_WAVSEWHandler;
 class CommIO : public QObject
 {
     friend class TLS_IDNHandler;
@@ -97,6 +98,7 @@ class CommIO : public QObject
     friend class TLS_WavSweSpeHandler;
     friend class TLS_PowStatHandler;
     friend class TLS_PowHandler;
+    friend class TLS_WAVSEWHandler;
     Q_OBJECT
 public:
 
@@ -110,6 +112,7 @@ public:
         CHECKTLS_POWER,         ///< 检查光源电源
         SETUP_TLS,              ///< 光源设置并上电
         SET_SER,                ///< 下发串口设置
+        START_SCAN,             ///< 启动扫描
         DATAHANDLE_XFER,        ///< 数据处理:传输
         DATAHANDLE_SPLITTING,   ///< 数据处理:拆分
         MAX,
@@ -136,6 +139,7 @@ public:
         S_OPE_SAVEALL = 1 << 13,
         Q_TLS_PWR_START = 1 << 14,
         S_ECA_VOA01 = 1 << 15,
+        Q_TLS_SWE = 1 << 16,
     };
 
     struct DataParserResult
