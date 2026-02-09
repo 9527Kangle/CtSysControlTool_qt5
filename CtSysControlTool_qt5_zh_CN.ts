@@ -161,7 +161,7 @@
     </message>
     <message>
         <location filename="ctrlarea.ui" line="613"/>
-        <location filename="ctrlarea.cpp" line="381"/>
+        <location filename="ctrlarea.cpp" line="345"/>
         <source>START</source>
         <translation>开始</translation>
     </message>
@@ -191,37 +191,37 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="226"/>
+        <location filename="ctrlarea.cpp" line="190"/>
         <source>Power ON</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="232"/>
+        <location filename="ctrlarea.cpp" line="196"/>
         <source>Power OFF</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="238"/>
+        <location filename="ctrlarea.cpp" line="202"/>
         <source>Unknown</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="367"/>
+        <location filename="ctrlarea.cpp" line="331"/>
         <source>Select save path...</source>
         <translation>选择保存路径...</translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="381"/>
+        <location filename="ctrlarea.cpp" line="345"/>
         <source>STOP</source>
         <translation>停止</translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="405"/>
+        <location filename="ctrlarea.cpp" line="369"/>
         <source>Ensure</source>
         <translation type="unfinished">确认</translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="405"/>
+        <location filename="ctrlarea.cpp" line="369"/>
         <source>Clear history?</source>
         <translation type="unfinished">清空历史记录？</translation>
     </message>

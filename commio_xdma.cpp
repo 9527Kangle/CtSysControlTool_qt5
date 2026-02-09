@@ -130,7 +130,10 @@ bool XDMAClient::start(
 
     // 发送开始信号
     wc.wakeAll();
-
+#if defined(__x86_64__) || defined(_M_X64)
+    extern void xdma_dev_read_simu_reset();
+    xdma_dev_read_simu_reset();
+#endif
     return true;
 }
 
@@ -313,12 +316,13 @@ bool XDMAClient::channel6split(const QString& sourcePath)
     }
 
     const int channelCount = 6;
-    const int bytesPerSample = 2; // 16 bits
-    const int frameSize = channelCount * bytesPerSample; // 12 bytes
+    const int bytesPerSample = 4; // 16 bits or float32 ??
+    const int frameSize = channelCount * bytesPerSample; // 12 bytes 
     
     // 性能参数调整：缓冲区大小
     // 每次从硬盘读取 1MB 的原始数据块（必须是 frameSize 的整数倍）
-    const int readBufferSize = 1024 * 1200; 
+    // const int readBufferSize = 1024 * 1200; 
+    const int readBufferSize = 1024 * 2400; 
     // 每个通道在内存中积攒 512KB 后再写入硬盘
     const int writeBufferThreshold = 512 * 1024; 
 
@@ -326,8 +330,14 @@ bool XDMAClient::channel6split(const QString& sourcePath)
     QVector<QFile*> destFiles;
     QVector<QByteArray> writeBuffers(channelCount);
     
-    for (int i = 0; i < channelCount; ++i) {
-        QFile *file = new QFile(QString("%1.split%2").arg(sourcePath).arg(i + 1));
+    splitsRecord.clear();
+    for (int i = 0; i < channelCount; ++i) 
+    {
+        QString fileName = QString("%1.split%2").arg(sourcePath).arg(i + 1);
+        // 记录分片文件名
+        splitsRecord.push_back(fileName);
+
+        QFile *file = new QFile(fileName);
         if (!file->open(QIODevice::WriteOnly | QIODevice::Truncate)) {
             qDebug() << "创建文件失败";
             return false; 

@@ -60,6 +60,9 @@ public:
     );
     bool stop();
     // bool set();
+    QVector<QString> getSplitsRecord() {
+        return splitsRecord;
+    };
 
 private:
     QMutex mtx;
@@ -72,6 +75,7 @@ private:
     carelkit::MCWF *mcwf;
     // QAtomicInteger<bool> xdma_running{false};
     QAtomicInteger<bool> xdma_stopflag{false};
+    QVector<QString> splitsRecord;
 
     void doWork();
 

@@ -602,6 +602,13 @@ CommIO::CommIO(
             return ;
 
         restartFlag = true;
+        // debug 解析
+        // dataParser
+        // QVector<QString> splits = DACCli->getSplitsRecord();
+        // if (splits.size() == 6)
+        // {
+        //     dataParser(splits);
+        // }
     });
 }
 
@@ -671,6 +678,7 @@ void CommIO::start(bool c)
     {
         startFlag = true;
         curCycleCount = 0;
+        curGroupCount = 0;
 
         // 确定目录
         QString savePath = DC::INST()["savePath"].toVar().toString();

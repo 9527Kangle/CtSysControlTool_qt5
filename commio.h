@@ -138,6 +138,13 @@ public:
         S_ECA_VOA01 = 1 << 15,
     };
 
+    struct DataParserResult
+    {
+        int points;
+        QVector<double> wavelengths;
+        QVector<QVector<double>> allChannelVoltages;
+    };
+
     // enum COMM_DEV : int
     // {
     //     NET_TLS,            ///< 可调谐光源
@@ -172,6 +179,8 @@ public:
         const QString& ecaCom, uint ecaBaud
     );
     QString getFileName();
+
+    static double voltageToDBm(double voltage, double responsivity = 0.85, double ampGain = 10000.0);
 
 private:
     
@@ -224,6 +233,9 @@ private:
     static QString getOPESet(int curCycle);
     static QString getECASet(int curCycle);
 
+    void dataParser(QVector<QString> splits);
+    
+
 private slots:
     void fsm();
 
@@ -246,6 +258,8 @@ signals:
     /// @param oldStep 上一个Step
     /// @param curCycle 当前轮次
     void signalFsmStep(FSM_STEP newStep, FSM_STEP oldStep, quint64 curCycle, quint64 curGroup);
+
+    void signalDataParser(DataParserResult result);
 };
 
-#endif // COMMIO_H
+#endif // COMMIO_HQVector<QVector<double>>

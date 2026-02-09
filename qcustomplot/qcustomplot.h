@@ -28,6 +28,9 @@
 
 #include <QtCore/qglobal.h>
 
+// carel
+#define QT_NO_PRINTER             1
+
 // some Qt version/configuration dependent macros to include or exclude certain code paths:
 #ifdef QCUSTOMPLOT_USE_OPENGL
 #  if QT_VERSION < QT_VERSION_CHECK(5, 0, 0)
@@ -94,7 +97,7 @@
 #else
 #  include <QtNumeric>
 #  include <QtWidgets/QWidget>
-#  include <QtPrintSupport/QtPrintSupport>
+//#  include <QtPrintSupport/QtPrintSupport>
 #endif
 #if QT_VERSION >= QT_VERSION_CHECK(4, 8, 0)
 #  include <QtCore/QElapsedTimer>

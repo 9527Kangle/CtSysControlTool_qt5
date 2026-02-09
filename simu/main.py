@@ -277,7 +277,7 @@ def onRcvTLS(cmd: str):
 
 def newConn():
     global _pow_stat
-    _pow_stat = 0
+    _pow_stat = 1
     ...
 
 # def onRcvDAC(cmd: str) -> str:

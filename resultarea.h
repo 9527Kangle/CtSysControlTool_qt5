@@ -3,8 +3,8 @@
 
 #include <QWidget>
 
-class QQuickWidget;
-// class QMLTest;
+// class QQuickWidget;
+class PlotFFT;
 
 class ResultArea : public QWidget
 {
@@ -13,8 +13,9 @@ public:
     explicit ResultArea(QWidget *parent = nullptr);
 
 private:
-    QQuickWidget *quickTs;
+    // QQuickWidget *quickTs;
     // QMLTest *qmlts;
+    PlotFFT *fft;
 signals:
 
 public slots:

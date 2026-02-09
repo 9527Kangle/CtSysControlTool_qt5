@@ -80,18 +80,23 @@ add_executable(CtSysControlTool_qt5
   halconfig.h halconfig.cpp halconfig.ui
   dialogabout.h dialogabout.cpp dialogabout.ui
   # qmltest.h qmltest.cpp qmltest.ui
-  # qcustomplot/qcustomplot.cpp qcustomplot/qcustomplot.h
-  commio.h commio.cpp commio_fsm.cpp
-  commio_xdma.h commio_xdma.cpp
+  qcustomplot/qcustomplot.cpp qcustomplot/qcustomplot.h
+  commio.h commio.cpp commio_fsm.cpp 
+  commio_xdma.h commio_xdma.cpp commio_parser.cpp 
   scpi.h scpi.cpp
   dc.h dc.cpp
   prograssbar.cpp prograssbar.h prograssbar.ui
   logBridge.cpp logBridge.h
+  plotFFT.cpp plotFFT.h
   
   res.qrc
   # ${TS_FILES}
   ${QM_FILES}
 )
+
+# target_compile_definitions(CtSysControlTool_qt5
+#     PRIVATE -DQT_NO_PRINTER
+# )
 
 target_link_libraries(CtSysControlTool_qt5 
   PRIVATE Qt5::Widgets
