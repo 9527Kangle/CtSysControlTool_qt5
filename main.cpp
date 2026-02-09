@@ -97,7 +97,7 @@ int main(int argc, char *argv[])
                       << "-----------------------------------------------\n";
 
     /**Load font */
-    #if 0
+    #if 1
     QString fontRes = ":/res/font/HarmonyOS_SansSC_Light.ttf";
     int fontId = QFontDatabase::addApplicationFont(fontRes);
     if (-1 == fontId)
