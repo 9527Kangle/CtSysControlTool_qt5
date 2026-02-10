@@ -140,7 +140,7 @@ bool XDMAClient::start(
 bool XDMAClient::stop()
 {
     xdma_stopflag.storeRelease(true);
-    splitStopFlag = true;
+    // splitStopFlag = true;
 
     ///@todo 等待相关线程处理结束
     quint64 _timeout = 500;
@@ -170,6 +170,7 @@ void XDMAClient::doWork()
         QMutexLocker _(&mtx);
         QString _fileFullName;
         bool _reset = false;
+        bool _succ = true;
 
         // 等待开始
         qInfo() << "等待开始采集..";
@@ -180,12 +181,12 @@ void XDMAClient::doWork()
         QSettings settings;
         quint64 _totalSize = settings.value("DAC_AcquisitionSize").toUInt();
         // 获取拆分使能
-        bool autoSplitting = settings.value("autoSplitting").toBool();
+        // bool autoSplitting = settings.value("autoSplitting").toBool();
 #else
         quint64 _totalSize = DC::INST()["acq_size"].toVar().toUInt();
 
         // 获取拆分使能
-        bool autoSplitting = DC::INST()["autoSplitting"].toVar().toBool();
+        // bool autoSplitting = DC::INST()["autoSplitting"].toVar().toBool();
 #endif
         qInfo() << "开始采集！目标尺寸 " << (_totalSize/MB) << " MB";
 
@@ -219,7 +220,8 @@ void XDMAClient::doWork()
                             qWarning() << "xdma 读取错误超过最大限制！";
     //                        QMessageBox::warning(this, tr("warning"), tr("xdma read error too much times"), QMessageBox::Ok);
                             xdma_stopflag.storeRelease(true);
-                            autoSplitting = false;
+                            // autoSplitting = false;
+                            _succ = false;
                             break;
                         }
                         QThread::msleep(10);
@@ -288,18 +290,18 @@ void XDMAClient::doWork()
         xdma_dev_reg_write(x_handle, 0x00, 0);
 
         // 拆分(16bits)
-        if (autoSplitting)
-        {
-            qInfo() << "数据拆分开始: " << _fileFullName;
-            splitStopFlag = false;
-            if (!channel6split(_fileFullName))
-            {
-                qWarning() << "拆分出错！";
-            }
-            qInfo() << "数据拆分完成";
-        }
+        // if (autoSplitting)
+        // {
+        //     qInfo() << "数据拆分开始: " << _fileFullName;
+        //     splitStopFlag = false;
+        //     if (!channel6split(_fileFullName))
+        //     {
+        //         qWarning() << "拆分出错！";
+        //     }
+        //     qInfo() << "数据拆分完成";
+        // }
 
-        emit signalSplittingComplete();
+        emit signalXferComplete(_succ, _fileFullName);
 
         // TODO ...
         qInfo() << "当前状态不是ST_RUNNING!";
@@ -316,13 +318,12 @@ bool XDMAClient::channel6split(const QString& sourcePath)
     }
 
     const int channelCount = 6;
-    const int bytesPerSample = 4; // 16 bits or float32 ??
+    const int bytesPerSample = 2; // 16 bits or float32 ??
     const int frameSize = channelCount * bytesPerSample; // 12 bytes 
     
     // 性能参数调整：缓冲区大小
     // 每次从硬盘读取 1MB 的原始数据块（必须是 frameSize 的整数倍）
-    // const int readBufferSize = 1024 * 1200; 
-    const int readBufferSize = 1024 * 2400; 
+    const int readBufferSize = 1024 * 1200; 
     // 每个通道在内存中积攒 512KB 后再写入硬盘
     const int writeBufferThreshold = 512 * 1024; 
 

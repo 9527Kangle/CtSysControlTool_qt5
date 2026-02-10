@@ -593,16 +593,19 @@ CommIO::CommIO(
         if (!startFlag || (step != DATAHANDLE_XFER && step != DATAHANDLE_SPLITTING))
             return ;
 
-        fullFlag = true;
+        // fullFlag = true;
     });
 
-    // 单轮拆分完成
-    connect(DACCli, &XDMAClient::signalSplittingComplete, this, [&]()
+    // 单轮采集完成
+    connect(DACCli, &XDMAClient::signalXferComplete, this, [&](bool succ, const QString& fullFile)
     {
         if (!startFlag || (step != DATAHANDLE_XFER && step != DATAHANDLE_SPLITTING))
             return ;
 
+        if (!succ)
+            abortFlag = true;
         restartFlag = true;
+        curFilesFullName << fullFile;
         // debug 解析
         // dataParser
         // QVector<QString> splits = DACCli->getSplitsRecord();
@@ -680,6 +683,7 @@ void CommIO::start(bool c)
         startFlag = true;
         curCycleCount = 0;
         curGroupCount = 0;
+        curFilesFullName.clear();
 
         // 确定目录
         QString savePath = DC::INST()["savePath"].toVar().toString();

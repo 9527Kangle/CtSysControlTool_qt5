@@ -4,6 +4,10 @@
 #include <QThread>
 #include <QDebug>
 #include <qmath.h>
+#include <vector>
+#include <cmath>
+#include <cstring>
+#include <algorithm>
 #include "carelkit.h"
 #include "dc.h"
 
@@ -40,6 +44,10 @@ void xdma_dev_read_simu_reset()
     _xdma_dev_read_reset = true;
 }
 
+/**
+ * @brief 模拟 PCIe 905 AD 读取函数（交织模式）
+ * 数据格式：16bit (2字节) 每样本，6个通道数据循环出现
+ */
 int xdma_dev_read(xdma_handle handle, int channel_id, char *buf, size_t size)
 {
     Q_UNUSED(handle);
@@ -48,6 +56,62 @@ int xdma_dev_read(xdma_handle handle, int channel_id, char *buf, size_t size)
     // memcpy(buf, ba.data(), size);
     QThread::msleep(50); // 延时模拟
 
+    // 全局位置偏移，用于模拟连续扫描时波长的变化
+    static size_t g_total_sample_index = 0;
+
+    // 忽略 channel_id 或仅判断是否为 0
+    if (buf == nullptr || size == 0) return 0;
+
+    int16_t *ptr = reinterpret_cast<int16_t*>(buf);
+    size_t num_samples = size / 2; // 总样本数（所有通道相加）
+
+    // 模拟 6 个通道在扫描时的不同中心峰值
+    double centers[6] = {1000.0, 2000.0, 3000.0, 4000.0, 5000.0, 6000.0};
+    double sigma = 400.0;
+    double max_val = 30000.0;
+
+    for (size_t i = 0; i < num_samples; ++i) {
+        // 计算当前样本属于哪个通道 (0-5)
+        int ch = (g_total_sample_index + i) % 6;
+        
+        // 模拟当前通道在该时间点的电压值（对应 6317 扫描位置）
+        // 这里的 time_step 模拟波长随时间的线性变化
+        size_t time_step = (g_total_sample_index + i) / 6; 
+        
+        double diff = static_cast<double>(time_step) - centers[ch];
+        double val = max_val * std::exp(-(diff * diff) / (2 * sigma * sigma));
+        
+        // 加入底噪
+        val += (rand() % 1500);
+
+        ptr[i] = static_cast<int16_t>(std::clamp(val, -32768.0, 32767.0));
+    }
+
+    g_total_sample_index += num_samples;
+    return static_cast<int>(size);
+
+#if 0
+    static uint16_t _seq = 0;
+    static int _ch = 0;
+    
+    uint16_t *buf_u16 = (uint16_t *)buf;
+
+    for (size_t i = 0; i < size / sizeof(uint16_t); ++i)
+    {
+        buf_u16[0] = _seq;
+        buf_u16 ++;
+        if (++_ch >= 6)
+        {
+            _ch = 0;
+            if (++_seq >= UINT16_MAX)
+            {
+                _seq = 0;
+            }
+        }
+    }
+#endif
+
+#if 0
     // 为 6 个通道定义不同的中心波长（模拟 AWG 器件）
     // 假设 6317 正在 1260-1360nm 扫描，我们把峰值设在中间
     static const double centers[6] = {1280.0, 1290.0, 1300.0, 1310.0, 1320.0, 1330.0};
@@ -119,7 +183,7 @@ int xdma_dev_read(xdma_handle handle, int channel_id, char *buf, size_t size)
 
        
     }
-
+#endif
     return size;
 }
 

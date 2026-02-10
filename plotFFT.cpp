@@ -46,25 +46,42 @@ void PlotFFT::plotILData(const QVector<double>& wavelengths,
                     const QVector<QVector<double>>& allChannelVoltages, 
                     double refPower)
 {
-    for (int ch = 0; ch < 1; ++ch) 
+    QVector<double> _xxx;
+    for (int i = 0; i < allChannelVoltages[0].size(); ++i) {
+        _xxx.append(static_cast<double>(i));
+    }
+
+    for (int ch = 0; ch < 6; ++ch) 
     {
         QVector<double> ilData;
-        for (double volt : allChannelVoltages[ch]) 
+        for (double rawValue : allChannelVoltages[ch]) 
         {
-            // A. 将电压转为功率 dBm (假设采集卡已配置好光电探测器的增益)
-            double powerDBm = CommIO::voltageToDBm(volt); 
+            // 码值转电压 (假设 ±10V 量程)
+            double voltage = (rawValue / 32768.0) * 10.0;
             
-            // B. 计算插入损耗 IL = 激光源输出功率 - 探测器接收功率
-            // 根据手册，6317 输出功率平坦性为 ±0.2dB [cite: 140, 994]
-            double ilValue = refPower - powerDBm; 
-            ilData.append(ilValue);
+            // A. 将电压转为功率 dBm (假设采集卡已配置好光电探测器的增益)
+            // double powerDBm = CommIO::voltageToDBm(voltage); 
+            
+            // // B. 计算插入损耗 IL = 激光源输出功率 - 探测器接收功率
+            // // 根据手册，6317 输出功率平坦性为 ±0.2dB [cite: 140, 994]
+            // double ilValue = refPower - powerDBm; 
+            ilData.append(voltage);
         }
 
         // 优化性能：自适应采样开启
         customPlot->graph(ch)->setAdaptiveSampling(true);
 
+        // for (int x = 0; x < _xxx.size() && x < 1000; ++x)
+        // {
+        //     qDebug() << QString("%1 - %2 - %3")
+        //                 .arg(x).arg(_xxx[x])
+        //                 .arg(ilData[x]);
+        // }
+
         // 注入数据
-        customPlot->graph(ch)->setData(wavelengths, ilData);
+        _xxx.resize(5000);
+        ilData.resize(5000);
+        customPlot->graph(ch)->setData(_xxx, ilData);
     }
 
     // 自动缩放轴范围以显示完整波段 (如 1260nm-1360nm) [cite: 816, 994]

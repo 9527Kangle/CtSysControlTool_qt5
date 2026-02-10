@@ -12,6 +12,7 @@
 #include <QDateTime>
 #include <QDir>
 #include "dc.h"
+#include "commio_xdma.h"
 
 /// @brief 主状态机
 void CommIO::fsm()
@@ -287,21 +288,28 @@ void CommIO::fsm()
                 // 进入数据处理
                 step = DATAHANDLE_XFER;
                 restartFlag = false;
-                fullFlag = false;
+                // fullFlag = false;
+                abortFlag = false;
             }
             
         } break;
 
         case DATAHANDLE_XFER:
         case DATAHANDLE_SPLITTING:
-            if (DATAHANDLE_XFER == step)
+            // if (DATAHANDLE_XFER == step)
+            // {
+            //     // 采集满
+            //     if (fullFlag)
+            //     {
+            //         step = DATAHANDLE_SPLITTING;
+            //         qInfo() << "开始拆分..";
+            //     }
+            // }
+
+            if (abortFlag)
             {
-                // 采集满
-                if (fullFlag)
-                {
-                    step = DATAHANDLE_SPLITTING;
-                    qInfo() << "开始拆分..";
-                }
+                qCritical() << "传输失败！中断";
+                startFlag = false;
             }
 
             if (!startFlag || restartFlag)
@@ -328,7 +336,26 @@ void CommIO::fsm()
 
                     if (++curGroupCount >= numOfGroup)
                     {
+                        // 一轮完成，开始拆分
+                        qDebug() << "一轮完成，开始拆分";
+                        step = DATAHANDLE_SPLITTING;
+                        emit signalFsmStep(step, _last_step, curCycleCount + 1, curGroupCount);
+                        
                         curGroupCount = 0;
+
+                        for (auto cf : curFilesFullName)
+                        {
+                            qDebug() << "正在拆分:" << cf;
+                            if (!DACCli->channel6split(cf))
+                            {
+                                qCritical() << cf << " 拆分失败！";
+                                startFlag = false;
+                                step = IDLE;
+                                abortMsg = "中断流程";
+                                break;
+                            }
+                        }
+
                         if (++curCycleCount >= _cntSet)
                         {
                             qInfo() << "已完成设置循环轮次，结束！";

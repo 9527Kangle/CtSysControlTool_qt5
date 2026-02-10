@@ -21,7 +21,7 @@ message(STATUS "非aarch64/arm64架构，使用xdma模拟!")
 set(ENABLE_SIMU ON)
 endif()
 
-set(CMAKE_CXX_STANDARD 11)
+set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 find_package(Qt5 REQUIRED COMPONENTS Widgets LinguistTools SerialPort Network QuickControls2)

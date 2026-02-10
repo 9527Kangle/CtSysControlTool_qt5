@@ -192,13 +192,15 @@ private:
     static CommIO *_inst;
     FSM_STEP step{UNINIT};
     bool startFlag{false};
-    bool fullFlag{false};
+    // bool fullFlag{false};
     bool checkCommFlag{false};
     bool restartFlag{false};
     QString abortMsg;
     QString _dir;
     int curCycleCount{0};
     int curGroupCount{0};
+    QStringList curFilesFullName;
+    bool abortFlag{false};
     quint64 queryMask{0};
     QMap<int, QVariant> queryMaskArgs;
 

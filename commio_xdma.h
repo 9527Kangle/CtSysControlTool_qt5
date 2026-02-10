@@ -63,6 +63,7 @@ public:
     QVector<QString> getSplitsRecord() {
         return splitsRecord;
     };
+    bool channel6split(const QString& sourcePath);
 
 private:
     QMutex mtx;
@@ -80,9 +81,9 @@ private:
     void doWork();
 
     bool splitStopFlag{false};
-    bool channel6split(const QString& sourcePath);
+    
 
 signals:
     void signalAcquisitionSizeFull(quint64 totalMb);
-    void signalSplittingComplete();
+    void signalXferComplete(bool succ, const QString& fullFile);
 };

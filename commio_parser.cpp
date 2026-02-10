@@ -38,19 +38,20 @@ void CommIO::dataParser(QVector<QString> splits)
     DataParserResult result;
 
     // 点数计算
-    result.points = DC::INST()["acq_size"].toVar().toFloat() / 6.0 / sizeof(float);
+    result.points = DC::INST()["acq_size"].toVar().toFloat() / 6.0 / sizeof(int16_t);
     // result.points = (stop - start) / step + 1;
-    qDebug() << "点数计算:" << result.points;
+    // qDebug() << "点数计算:" << result.points;
 
-    double step = qAbs(stop - start) / result.points;
+    // double step = qAbs(stop - start) / result.points;
+    // qDebug() << "STEP计算:" << step;
 
-    result.wavelengths.clear();
+    // result.wavelengths.clear();
 
-    // 计算波长轴
-    for(int i = 0; i < result.points; ++i) 
-    {
-        result.wavelengths.append(start + i * step);
-    }
+    // // 计算波长轴
+    // for(int i = 0; i < result.points; ++i) 
+    // {
+    //     result.wavelengths.append(start + i * step);
+    // }
 
     auto& allChannelVoltages = result.allChannelVoltages;
     allChannelVoltages.clear();
@@ -75,7 +76,8 @@ void CommIO::dataParser(QVector<QString> splits)
         // 根据采集卡存储格式设置字节序（通常是小端 LittleEndian）
         in.setByteOrder(QDataStream::LittleEndian); 
         // 如果存储的是 float，设置为 SinglePrecision；如果是 double，设置为 DoublePrecision
-        in.setFloatingPointPrecision(QDataStream::SinglePrecision);
+        // in.setFloatingPointPrecision(QDataStream::SinglePrecision);
+
 
         allChannelVoltages.push_back(QVector<double>());
         allChannelVoltages[ch].reserve(result.points);
@@ -83,7 +85,7 @@ void CommIO::dataParser(QVector<QString> splits)
 
         for (int i = 0; i < result.points && !in.atEnd(); ++i) {
             // qDebug() << 4 << "- " << i;
-            float rawValue; // 假设采集卡存的是 32位 float
+            int16_t rawValue; // 假设采集卡存的是 32位 float
             in >> rawValue;
             allChannelVoltages[ch].append(static_cast<double>(rawValue));
         }
