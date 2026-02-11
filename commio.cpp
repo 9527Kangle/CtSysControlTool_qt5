@@ -101,7 +101,7 @@ void ScpiClient::checkConnection()
                 else {
                     tcpSocket->disconnectFromHost();
                     timerForDisconn->setSingleShot(true);
-                    timerForDisconn->start(2000);
+                    timerForDisconn->start(6000);
                 }
             }
             break;

@@ -343,10 +343,12 @@ void CommIO::fsm()
 
             if (!startFlag || restartFlag)
             {
+                
+                // 停止扫描(立即)
+                emit signalSendCommandNetTLS(QString(":WAV:SWE 0"), 1);
+                QThread::sleep(1);
                 // 停止采集
                 DACCli->stop();
-                // 停止扫描
-                emit signalSendCommandNetTLS(QString(":WAV:SWE 0"), 3000);
                 if (!startFlag)
                 {
                     step = IDLE;
