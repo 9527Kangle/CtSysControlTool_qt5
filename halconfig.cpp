@@ -8,6 +8,7 @@
 #include <QMessageBox>
 #include <QFileDialog>
 #include "dc.h"
+#include "tools.h"
 
 extern void initSettingsForce();
 
@@ -341,6 +342,7 @@ HalConfig::HalConfig(QWidget *parent)
     // }
     connect(ui->comboBox_5, &QComboBox::currentTextChanged, this, [&](const QString &text)
     {
+        timerInterfaceMonitor->stop();
         if (ui->comboBox_5->currentIndex() == 0)
             return ;
         if (QMessageBox::StandardButton::Cancel == QMessageBox::warning(this, "切换LAN接口警告", "请不要选择其它网卡！\n否则将导致该网卡不可上网！", 
@@ -637,6 +639,36 @@ HalConfig::HalConfig(QWidget *parent)
     //     caluSize();
     // });
     // _t->start(100);
+
+    timerInterfaceMonitor = new QTimer(this);
+    timerInterfaceMonitor->setInterval(3000);
+    timerInterfaceMonitor->setTimerType(Qt::TimerType::VeryCoarseTimer);
+    connect(timerInterfaceMonitor, &QTimer::timeout, this, [&](){
+        
+        QString interface = ui->comboBox_5->currentText();
+        if (Tools::NetGetIpv4Addr(interface).isEmpty())
+        {
+            QString _msg = QString("检测到网卡 %1 异常！光源可能卡死/重启，是否重新设置网卡？").arg(interface);
+            qCritical() << _msg;
+            timerInterfaceMonitor->stop();
+            if (QMessageBox::warning(this, "警告", _msg, 
+                    QMessageBox::StandardButton::Yes, QMessageBox::StandardButton::No)
+                    == QMessageBox::StandardButton::Yes) 
+            {
+                _commio_reconnect();
+            }
+            
+        }
+    });
+
+    connect(CommIO::INST()->getScpiClient(), &ScpiClient::signalConnStatus, this, [&](bool succ){
+        timerInterfaceMonitor->stop();
+        if (succ)
+        {
+            qInfo() << "重置网卡检测周期";
+            timerInterfaceMonitor->start();
+        }
+    });
 }
 
 HalConfig::~HalConfig()

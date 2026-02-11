@@ -50,7 +50,7 @@ public slots:
 
 signals:
     void signalSendCmdResp(bool ok, const QString& resp);
-
+    void signalConnStatus(bool succOrFail);
 };
 
 /// @class 串口自定义程控客户端 
@@ -185,6 +185,7 @@ public:
     QString getFileName();
 
     static double voltageToDBm(double voltage, double responsivity = 0.85, double ampGain = 10000.0);
+    ScpiClient *getScpiClient() { return scpiCliTLS; }
 
 private:
     
@@ -266,6 +267,7 @@ signals:
     void signalFsmStep(FSM_STEP newStep, FSM_STEP oldStep, quint64 curCycle, quint64 curGroup);
 
     void signalDataParser(DataParserResult result);
+
 };
 
 #endif // COMMIO_HQVector<QVector<double>>

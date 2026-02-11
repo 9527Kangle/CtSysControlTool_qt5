@@ -25,6 +25,7 @@ signals:
 
 private:
     Ui::HalConfig *ui;
+    QTimer *timerInterfaceMonitor;
     // void saveSetting();
     void _commio_reconnect();
     void _setGroupBoxColor(QGroupBox* box, QString colorName);

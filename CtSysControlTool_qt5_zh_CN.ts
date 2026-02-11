@@ -494,53 +494,53 @@
         <translation>导出</translation>
     </message>
     <message>
-        <location filename="halconfig.cpp" line="21"/>
+        <location filename="halconfig.cpp" line="22"/>
         <source>not selected</source>
         <translation type="unfinished">未选择</translation>
     </message>
     <message>
-        <location filename="halconfig.cpp" line="325"/>
+        <location filename="halconfig.cpp" line="326"/>
         <source>not select</source>
         <translation type="unfinished">未选择</translation>
     </message>
     <message>
-        <location filename="halconfig.cpp" line="389"/>
+        <location filename="halconfig.cpp" line="391"/>
         <source>Are you ensure?</source>
         <translation type="unfinished">是否确认?</translation>
     </message>
     <message>
-        <location filename="halconfig.cpp" line="789"/>
+        <location filename="halconfig.cpp" line="821"/>
         <source>Select config file...</source>
         <translation type="unfinished">选择配置文件...</translation>
     </message>
     <message>
-        <location filename="halconfig.cpp" line="825"/>
+        <location filename="halconfig.cpp" line="857"/>
         <source>warning</source>
         <translation type="unfinished">警告</translation>
     </message>
     <message>
-        <location filename="halconfig.cpp" line="825"/>
+        <location filename="halconfig.cpp" line="857"/>
         <source>The file doesn&apos;t seem to be correct!</source>
         <translation type="unfinished">文件好像无效!</translation>
     </message>
     <message>
-        <location filename="halconfig.cpp" line="839"/>
+        <location filename="halconfig.cpp" line="871"/>
         <source>Export config file to...</source>
         <translation type="unfinished">导出配置文件至...</translation>
     </message>
     <message>
-        <location filename="halconfig.cpp" line="854"/>
-        <location filename="halconfig.cpp" line="858"/>
+        <location filename="halconfig.cpp" line="886"/>
+        <location filename="halconfig.cpp" line="890"/>
         <source>Result</source>
         <translation type="unfinished">结果</translation>
     </message>
     <message>
-        <location filename="halconfig.cpp" line="854"/>
+        <location filename="halconfig.cpp" line="886"/>
         <source>Success</source>
         <translation type="unfinished">成功</translation>
     </message>
     <message>
-        <location filename="halconfig.cpp" line="858"/>
+        <location filename="halconfig.cpp" line="890"/>
         <source>Failed</source>
         <translation type="unfinished">失败</translation>
     </message>

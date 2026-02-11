@@ -47,6 +47,8 @@ set(CARELKIT_SOURCES
     carelkit/mempool.cpp
     carelkit/mempool.h
     carelkit/carelkit.h
+    carelkit/tools.cpp
+    carelkit/tools.h
 )
 
 if(ENABLE_SIMU)

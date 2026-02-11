@@ -89,6 +89,22 @@ void ScpiClient::checkConnection()
     QMutexLocker locker(&rmutex);
     switch (tcpSocket->state())
     {
+        
+        case QAbstractSocket::ConnectingState:
+        case QAbstractSocket::ConnectedState:
+            if (addrChangedFlag)
+            {
+                if (timerForDisconn->isActive())
+                {
+                    qDebug() << "断开中";
+                }
+                else {
+                    tcpSocket->disconnectFromHost();
+                    timerForDisconn->setSingleShot(true);
+                    timerForDisconn->start(2000);
+                }
+            }
+            break;
         case QAbstractSocket::UnconnectedState:
             if (addrChangedFlag)
             {
@@ -111,21 +127,6 @@ void ScpiClient::checkConnection()
                 tcpSocket->connectToHost(QHostAddress(ipStr), port);
             }
             break;
-        case QAbstractSocket::ConnectingState:
-        case QAbstractSocket::ConnectedState:
-            if (addrChangedFlag)
-            {
-                if (timerForDisconn->isActive())
-                {
-                    qDebug() << "断开中";
-                }
-                else {
-                    tcpSocket->disconnectFromHost();
-                    timerForDisconn->setSingleShot(true);
-                    timerForDisconn->start(2000);
-                }
-            }
-            break;
         default:
             break;
     }
@@ -135,10 +136,12 @@ void ScpiClient::onConnected()
 {
     QMutexLocker locker(&rmutex);
     qDebug() << "连接成功";
+    emit signalConnStatus(true);
 }
 
 void ScpiClient::onDisconnected()
 {
+    emit signalConnStatus(false);
     QMutexLocker locker(&rmutex);
     if (newAddr.isEmpty())
         return ;
