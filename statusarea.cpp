@@ -5,6 +5,8 @@
 #include <QTimer>
 #include <QList>
 #include "prograssbar.h"
+#include "commio.h"
+#include "commio_xdma.h"
 
 RecordItem::RecordItem(const QString& msg)
 {
@@ -111,6 +113,18 @@ StatusArea::StatusArea(QWidget *parent)
     {
         if (c)
             clear();
+    });
+
+    // 单轮采集完成
+    connect(CommIO::INST()->getXDMAClient(), &XDMAClient::signalXferComplete, this, [&](bool succ, const QString& fullFile)
+    {
+        if (!succ)
+            return ;
+
+        if (auto pb = getCurItem())
+        {
+            pb->setAssociatedFile(fullFile);
+        }
     });
 }   
 

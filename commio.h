@@ -186,6 +186,7 @@ public:
 
     static double voltageToDBm(double voltage, double responsivity = 0.85, double ampGain = 10000.0);
     ScpiClient *getScpiClient() { return scpiCliTLS; }
+    XDMAClient *getXDMAClient() { return DACCli; };
 
 private:
     

@@ -15,9 +15,14 @@ public:
     explicit PrograssBar(const QString& styleForLcd, QWidget *parent = nullptr);
     ~PrograssBar();
     void setProgress(int cycle, int group, int p);
+    void setAssociatedFile(const QString& af) { associatedFile = af; };
 
 private:
     Ui::PrograssBar *ui;
+    QString associatedFile;
+
+protected:
+    // void mousePressEvent(QMouseEvent *event) override;
 };
 
 #endif // PROGRASSBAR_H

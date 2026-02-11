@@ -4,6 +4,7 @@
 #include <QLabel>
 #include <QProgressBar>
 #include <QLCDNumber>
+#include <QListWidget>
 #include "dc.h"
 #include "commio.h"
 
@@ -12,6 +13,9 @@ PrograssBar::PrograssBar(const QString& styleForLcd, QWidget *parent) :
     ui(new Ui::PrograssBar)
 {
     ui->setupUi(this);
+
+    // 让整个 Widget 不处理鼠标事件，从而透传给底层的 ListWidgetItem
+    this->setAttribute(Qt::WA_TransparentForMouseEvents);
 
     ui->lcdNumber->setStyleSheet(styleForLcd);
 
@@ -55,3 +59,21 @@ void PrograssBar::setProgress(int cycle, int group, int p)
     ui->progressBar->setValue(p);
     // qDebug() << "--value: " <<  ui->progressBar->value();
 }
+
+
+// // 在自定义的子 Widget 类中重写鼠标按下事件
+// void PrograssBar::mousePressEvent(QMouseEvent *event) 
+// {
+//     // 1. 找到该 Widget 所在的 QListWidget
+//     QListWidget *listPtr = qobject_cast<QListWidget*>(this->parentWidget()->parentWidget());
+    
+//     if (listPtr) 
+//     {
+//         // 2. 找到该 Widget 对应的 QListWidgetItem 并设为选中
+//         QListWidgetItem *item = listPtr->itemAt(this->pos());
+//         listPtr->setCurrentItem(item);
+//     }
+    
+//     // 3. 继续执行原有的事件流（保证子控件可能有的逻辑）
+//     QWidget::mousePressEvent(event);
+// }

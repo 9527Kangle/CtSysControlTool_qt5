@@ -152,3 +152,26 @@ QLabel#statusIndicator {
 .IconfontBtn:pressed {
     color: #004a8f;
 }
+
+QProgressBar {
+    background-color: transparent;
+    border: 0px solid black;
+}
+
+QListWidget::item:selected {
+    background-color: #dddddd;
+    color: white;
+    border-radius: 0px;
+}
+
+/* 选中的背景颜色和文字颜色 */
+QListWidget::item:selected {
+    background-color: grey;
+    color: white;
+    border-radius: 0px;
+}
+
+/* 鼠标悬停时的效果 */
+QListWidget::item:hover {
+    background-color: #ab958b;
+}
