@@ -20,7 +20,8 @@ XDMAClient::XDMAClient() : QObject{nullptr}
         //     .arg(QDateTime::currentDateTime().toString("yyyy-MM-dd-HH-mm-ss-zzz"))
         //     .arg(6);
         // return QDir(savePath).filePath(filePath);
-        return CommIO::INST()->getFileName();
+        QString _name = CommIO::INST()->getFileName();
+        return _name;
     }, 1);
 
     thr = new QThread();
@@ -175,6 +176,14 @@ void XDMAClient::doWork()
         // 等待开始
         qInfo() << "等待开始采集..";
         wc.wait(&mtx);
+
+        // 多通道写重置
+        qInfo() << "多通道写重置..";
+        mcwf->reset();
+        while (!mcwf->resetCheck())
+            QThread::msleep(100);
+
+        qInfo() << "DONE";
 
         // 获取采集尺寸设置
 #if 0
