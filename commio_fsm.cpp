@@ -119,7 +119,7 @@ void CommIO::fsm()
                 emit signalSendCommandNetTLS(QString(":POW %1")
                     .arg(_lightSourceOpticalPower));
 
-                #if 0
+                #if 1
                 emit signalSendCommandNetTLS(QString(":WAV:SWE:STAR %1")
                     .arg(_start));
                 emit signalSendCommandNetTLS(QString(":WAV:SWE:STOP %1")
