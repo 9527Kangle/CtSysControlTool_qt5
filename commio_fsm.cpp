@@ -127,7 +127,9 @@ void CommIO::fsm()
                 emit signalSendCommandNetTLS(QString(":WAV:SWE:SPE %1")
                     .arg(_spe));
                 // 模式：步进单次扫描
-                emit signalSendCommandNetTLS(QString(":WAV:SWE:MOD 0"));
+                emit signalSendCommandNetTLS(QString(":WAV:SWE:MOD 1"));
+                // 模式：触发位置(起始)
+                emit signalSendCommandNetTLS(QString(":TRIG:OUPT 2"));
                 #else
                 // 起始频率、终止频率、扫描速度、扫描模式(0 - 步进单向、1 - 步进单向)
                 emit signalSendCommandNetTLS(QString(
@@ -234,38 +236,6 @@ void CommIO::fsm()
             if (checkQueryBits(
                 S_OPE_ALL | S_ECA_VOA01))
             {
-                // Startup TLS.
-                emit signalSendCommandNetTLS(QString(":WAV:SWE 1"));
-                clearQueryBits(Q_TLS_PWR_START);
-                emit signalSendCommandNetTLS(QString(":WAV:SWE?"), 3000);
-                qDebug() << "光源启动扫描";
-
-                step = START_SCAN;
-
-                break;
-            }
-            break;
-
-        case START_SCAN:
-        {
-            if (!startFlag)
-            {
-                step = IDLE;
-                abortMsg = "中断流程";
-                break;
-            }
-            if (_check_timeout_time_recorder(8000))
-            {
-                qCritical() << "光源启动扫描 失败";
-                startFlag = false;
-                abortMsg = "光源启动扫描 失败";
-                step = IDLE;
-                break;
-            }
-
-            QVariant _var;
-            if (checkQueryBits(Q_TLS_SWE, _var) && _var.toInt() == 1)
-            {
                 qDebug() << "让采集卡进入采集模式";
 
                 int DAC_REFVOL = DC::INST()["DAC_REFVOL"].toVar().toInt();
@@ -285,14 +255,73 @@ void CommIO::fsm()
                     break;
                 }
 
+                // QThread::sleep(100);
+
+                // Startup TLS.
+                qDebug() << "光源启动扫描";
+                emit signalSendCommandNetTLS(QString(":WAV:SWE 1"));
+                // clearQueryBits(Q_TLS_PWR_START);
+                // emit signalSendCommandNetTLS(QString(":WAV:SWE?"), 3000);
+                
+                // step = START_SCAN;
                 // 进入数据处理
+                qDebug() << "进入数据处理";
                 step = DATAHANDLE_XFER;
                 restartFlag = false;
                 // fullFlag = false;
                 abortFlag = false;
+
+                break;
             }
+            break;
+
+        // case START_SCAN:
+        // {
+        //     if (!startFlag)
+        //     {
+        //         step = IDLE;
+        //         abortMsg = "中断流程";
+        //         break;
+        //     }
+        //     if (_check_timeout_time_recorder(8000))
+        //     {
+        //         qCritical() << "光源启动扫描 失败";
+        //         startFlag = false;
+        //         abortMsg = "光源启动扫描 失败";
+        //         step = IDLE;
+        //         break;
+        //     }
+
+        //     QVariant _var;
+        //     if (checkQueryBits(Q_TLS_SWE, _var) && _var.toInt() == 1)
+        //     {
+        //         qDebug() << "让采集卡进入采集模式";
+
+        //         int DAC_REFVOL = DC::INST()["DAC_REFVOL"].toVar().toInt();
+        //         int DAC_SampleFreq = DC::INST()["DAC_SampleFreq"].toVar().toInt();
+        //         int DAC_REFCLK = DC::INST()["DAC_REFCLK"].toVar().toInt();
+        //         int DAC_TriggerMode = DC::INST()["DAC_TriggerMode"].toVar().toInt();
+
+        //         if (!DACCli->start(static_cast<XDMAClient::RefVoltage>(DAC_REFVOL),
+        //                       static_cast<XDMAClient::SampleFreq>(DAC_SampleFreq),
+        //                       static_cast<XDMAClient::TriggerMode>(DAC_TriggerMode),
+        //                       static_cast<XDMAClient::RefClock>(DAC_REFCLK)))
+        //         {
+        //             qCritical() << "让采集卡进入采集模式 失败";
+        //             startFlag = false;
+        //             abortMsg = "让采集卡进入采集模式 失败";
+        //             step = IDLE;
+        //             break;
+        //         }
+
+        //         // 进入数据处理
+        //         step = DATAHANDLE_XFER;
+        //         restartFlag = false;
+        //         // fullFlag = false;
+        //         abortFlag = false;
+        //     }
             
-        } break;
+        // } break;
 
         case DATAHANDLE_XFER:
         case DATAHANDLE_SPLITTING:
@@ -438,7 +467,7 @@ QString CommIO::StepToString(FSM_STEP step)
         {SETUP_TLS, "光源配置"},
         {SET_SER, "串口设备配置"},
         // {SET_NET, "TLS&DAC设置"},
-        {START_SCAN, "启动扫描"},
+        // {START_SCAN, "启动扫描"},
         {DATAHANDLE_XFER, "数据传输"},
         {DATAHANDLE_SPLITTING, "数据拆分"},
         {REST_INTERVAL, "组间歇"},

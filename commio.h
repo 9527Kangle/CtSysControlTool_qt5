@@ -112,7 +112,7 @@ public:
         CHECKTLS_POWER,         ///< 检查光源电源
         SETUP_TLS,              ///< 光源设置并上电
         SET_SER,                ///< 下发串口设置
-        START_SCAN,             ///< 启动扫描
+        // START_SCAN,             ///< 启动扫描
         DATAHANDLE_XFER,        ///< 数据处理:传输
         DATAHANDLE_SPLITTING,   ///< 数据处理:拆分
         MAX,
