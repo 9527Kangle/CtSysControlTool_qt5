@@ -158,7 +158,7 @@ QProgressBar {
     border: 0px solid black;
 }
 
-QListWidget::item:selected {
+QListWidget::item {
     background-color: #dddddd;
     color: white;
     border-radius: 0px;

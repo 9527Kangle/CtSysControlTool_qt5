@@ -7,6 +7,7 @@
 #include <QSerialPort>
 #include <QMap>
 #include <QTimer>
+#include <functional>
 #include "commio_xdma.h"
 
 class QThread;
@@ -187,6 +188,7 @@ public:
     static double voltageToDBm(double voltage, double responsivity = 0.85, double ampGain = 10000.0);
     ScpiClient *getScpiClient() { return scpiCliTLS; }
     XDMAClient *getXDMAClient() { return DACCli; };
+    void dataParser(QVector<QString> splits, );
 
 private:
     
@@ -240,7 +242,7 @@ private:
     static QString getOPESet(int curCycle);
     static QString getECASet(int curCycle);
 
-    void dataParser(QVector<QString> splits);
+    
     
 
 private slots:

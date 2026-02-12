@@ -87,7 +87,7 @@ CMakeLists.txt.user*
 ~$*
 doc/local/
 /.qtcreator/
-/.vscode/
+.vscode/
 /kylin_*/
 .vscode-*
 !/xdma/*.so

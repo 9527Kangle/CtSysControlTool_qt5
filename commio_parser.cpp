@@ -20,6 +20,16 @@
 /// @param splits 每个通道的RAW数据文件名
 void CommIO::dataParser(QVector<QString> splits)
 {
+    static QThread *_thr = nullptr;
+    if (_thr)
+    {
+        qCritical() << "解析器忙!";
+        return ;
+    }
+
+    _thr = new QThread(this);
+
+
     if (splits.size() != 6)
     {
         qCritical() << "参数错误!";

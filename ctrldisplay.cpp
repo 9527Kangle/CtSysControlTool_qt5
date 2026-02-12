@@ -76,7 +76,7 @@ void CtrlDisplay::setStatusMax(bool max)
     }
     else
     {
-        statusArea->setMaximumHeight(80);
+        statusArea->setMaximumHeight(200);
         statusArea->setSizePolicy(QSizePolicy::Policy::Preferred, QSizePolicy::Policy::Preferred);
         resultArea->show();
     }

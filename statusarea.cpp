@@ -126,6 +126,15 @@ StatusArea::StatusArea(QWidget *parent)
             pb->setAssociatedFile(fullFile);
         }
     });
+
+    // item选中
+    connect(statusList, &QListWidget::currentItemChanged, this, 
+    [&](QListWidgetItem *current, QListWidgetItem *previous){
+        if (PrograssBar *pb = static_cast<PrograssBar *>(statusList->itemWidget(current)))
+        {
+            pb->selectNotify();
+        }
+    });
 }   
 
 void StatusArea::btnMaxClicked(bool checked)
@@ -160,6 +169,9 @@ void StatusArea::addItem(int cycle)
     statusList->scrollToBottom();
     // 选中
     statusList->setCurrentItem(listWidgetItem);
+
+    // 安装过滤
+    recordItem->installEventFilter(this);
 }
 
 void StatusArea::setCurItem(int cycle, int group, int p)
@@ -186,12 +198,21 @@ void StatusArea::clear()
 
 bool StatusArea::eventFilter(QObject *obj, QEvent *event)
 {
-    // qDebug() << event->type();
-    // if (event->type() == QEvent::MouseButtonPress)
-    // {
-    //     // QMouseEvent *mouseEvent = static_cast<QMouseEvent *>(event);
-    //     emit clickedWhenMin();
-    // }
+    for (auto& pb : recordList)
+    {
+        if (pb == obj)
+        {
+            if (event->type() == QEvent::Enter) 
+            {
+                pb->setEnterStatus(true);
+            } 
+            else if (event->type() == QEvent::Leave) 
+            {
+                pb->setEnterStatus(false);
+            }
+            break;
+        }
+    }
     
     return QObject::eventFilter(obj, event);
 }

@@ -18,13 +18,18 @@ public:
     ~PrograssBar();
     void setProgress(int cycle, int group, int p);
     void setAssociatedFile(const QString& af) { associatedFile = af; };
+    void setEnterStatus(bool en);
+    void selectNotify();
 
 private:
     Ui::PrograssBar *ui;
     QString associatedFile;
     QLabel *fileInfo;
 
+    // bool eventFilter(QObject *watched, QEvent *event);
+
 protected:
+
     // void mousePressEvent(QMouseEvent *event) override;
 };
 
