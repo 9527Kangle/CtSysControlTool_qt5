@@ -172,7 +172,7 @@ public:
         emit signalSendCommandNetTLS("WAVelength?");
     };
 
-    void start(bool c);
+    void start(bool c, bool debug = false);
     void stop();
     bool checkComm();
     void reconnect(
@@ -190,7 +190,6 @@ public:
 
 private:
     
-
     static CommIO *_inst;
     FSM_STEP step{UNINIT};
     bool startFlag{false};

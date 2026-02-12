@@ -618,6 +618,19 @@
       </widget>
      </item>
      <item>
+      <widget class="QCheckBox" name="checkBox_2">
+       <property name="text">
+        <string>断点运行</string>
+       </property>
+       <property name="checked">
+        <bool>false</bool>
+       </property>
+       <property name="tristate">
+        <bool>false</bool>
+       </property>
+      </widget>
+     </item>
+     <item>
       <spacer name="horizontalSpacer_2">
        <property name="orientation">
         <enum>Qt::Vertical</enum>

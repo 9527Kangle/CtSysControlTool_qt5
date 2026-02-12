@@ -33,9 +33,9 @@ DC::DC()
 void DC::setDefault(bool force)
 {
     QSettings settings;
-    auto __setDefaultValue = [&](const QString &key, const QVariant &value)
+    auto __setDefaultValue = [&](const QString &key, const QVariant &value, bool forceSelf = false)
     {
-        if (force || !settings.contains(key)) {
+        if (force || forceSelf || !settings.contains(key)) {
             qWarning() << QString("DC set %1 -> %2").arg(key).arg(0);
             settings.setValue(key, value);
         }
@@ -74,6 +74,7 @@ void DC::setDefault(bool force)
 
     __setDefaultValue("TLS_status", false);                     // TLS运行状态
     __setDefaultValue("numOfGroup", 0);                         // 组数
+    __setDefaultValue("breakRun", false, true);                         // 断点运行
     
 }
 

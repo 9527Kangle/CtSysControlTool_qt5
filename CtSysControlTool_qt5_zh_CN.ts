@@ -160,8 +160,13 @@
         <translation>硬盘使用量</translation>
     </message>
     <message>
+        <location filename="ctrlarea.ui" line="623"/>
+        <source>断点运行</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="ctrlarea.ui" line="613"/>
-        <location filename="ctrlarea.cpp" line="345"/>
+        <location filename="ctrlarea.cpp" line="352"/>
         <source>START</source>
         <translation>开始</translation>
     </message>
@@ -171,57 +176,57 @@
         <translation>空间精度</translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="83"/>
+        <location filename="ctrlarea.cpp" line="88"/>
         <source>READY</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="93"/>
+        <location filename="ctrlarea.cpp" line="98"/>
         <source>COMPLETED</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="100"/>
+        <location filename="ctrlarea.cpp" line="105"/>
         <source>ABORT:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="108"/>
+        <location filename="ctrlarea.cpp" line="113"/>
         <source>RUNNING</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="190"/>
+        <location filename="ctrlarea.cpp" line="197"/>
         <source>Power ON</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="196"/>
+        <location filename="ctrlarea.cpp" line="203"/>
         <source>Power OFF</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="202"/>
+        <location filename="ctrlarea.cpp" line="209"/>
         <source>Unknown</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="331"/>
+        <location filename="ctrlarea.cpp" line="338"/>
         <source>Select save path...</source>
         <translation>选择保存路径...</translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="345"/>
+        <location filename="ctrlarea.cpp" line="352"/>
         <source>STOP</source>
         <translation>停止</translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="369"/>
+        <location filename="ctrlarea.cpp" line="376"/>
         <source>Ensure</source>
         <translation type="unfinished">确认</translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="369"/>
+        <location filename="ctrlarea.cpp" line="376"/>
         <source>Clear history?</source>
         <translation type="unfinished">清空历史记录？</translation>
     </message>
@@ -628,13 +633,13 @@
 <context>
     <name>StatusArea</name>
     <message>
-        <location filename="statusarea.cpp" line="41"/>
-        <location filename="statusarea.cpp" line="124"/>
+        <location filename="statusarea.cpp" line="43"/>
+        <location filename="statusarea.cpp" line="138"/>
         <source>Expand</source>
         <translation>展开</translation>
     </message>
     <message>
-        <location filename="statusarea.cpp" line="122"/>
+        <location filename="statusarea.cpp" line="136"/>
         <source>Fold</source>
         <translation>折叠</translation>
     </message>

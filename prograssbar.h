@@ -3,6 +3,8 @@
 
 #include <QWidget>
 
+class QLabel;
+
 namespace Ui {
 class PrograssBar;
 }
@@ -20,6 +22,7 @@ public:
 private:
     Ui::PrograssBar *ui;
     QString associatedFile;
+    QLabel *fileInfo;
 
 protected:
     // void mousePressEvent(QMouseEvent *event) override;

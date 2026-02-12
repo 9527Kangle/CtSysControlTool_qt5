@@ -679,7 +679,7 @@ bool CommIO::sendCommandQuerySerial()
     return serCusCliECA->sendCommand(cmds);
 }
 
-void CommIO::start(bool c)
+void CommIO::start(bool c, bool debug)
 {
     if (!startFlag)
     {

@@ -6,6 +6,7 @@
 #include <QMessageBox>
 #include <cmath>
 #include <QStorageInfo>
+#include <QCheckBox>
 #include "commio.h"
 #include "dc.h"
 
@@ -60,6 +61,10 @@ CtrlArea::CtrlArea(QWidget *parent)
 
     connect(ui->toolButton, &QToolButton::clicked, this, &CtrlArea::selectSavePath);
     connect(ui->pushButton, &QPushButton::clicked, this, &CtrlArea::btnStartClicked);
+
+    connect(ui->checkBox_2, &QCheckBox::clicked, this, [&](bool checked){
+        DC::INST()["breakRun"] = checked;
+    });
 
     // connect(ui->pushButton, &QPushButton::clicked, this, [&](bool checked){
     //     if (checked)
@@ -121,6 +126,8 @@ CtrlArea::CtrlArea(QWidget *parent)
             setTLSStatus(_st ? TS_ON : TS_OFF);
         }
     });
+
+    
 
     // 设置采集尺寸
     quint64 acq_size = DC::INST()["acq_size"].toVar().toUInt();

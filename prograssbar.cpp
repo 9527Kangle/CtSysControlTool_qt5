@@ -14,6 +14,15 @@ PrograssBar::PrograssBar(const QString& styleForLcd, QWidget *parent) :
 {
     ui->setupUi(this);
 
+    // // 创建文件显示标签
+    // fileInfo = new QLabel(this);
+    // fileInfo->setFixedSize(this->size().width() + 50, this->size().height());
+    // // fileInfo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+    // fileInfo->setAlignment(Qt::Alignment::enum_type::AlignLeft);
+    // fileInfo->raise();
+    // fileInfo->move(0, 0);
+    // fileInfo->setText("1-----------------------------2");
+
     // 让整个 Widget 不处理鼠标事件，从而透传给底层的 ListWidgetItem
     this->setAttribute(Qt::WA_TransparentForMouseEvents);
 

@@ -11,6 +11,7 @@
 #include <QProcess>
 #include <QDateTime>
 #include <QDir>
+#include <QMessageBox>
 #include "dc.h"
 #include "commio_xdma.h"
 
@@ -243,16 +244,39 @@ void CommIO::fsm()
                 int DAC_REFCLK = DC::INST()["DAC_REFCLK"].toVar().toInt();
                 int DAC_TriggerMode = DC::INST()["DAC_TriggerMode"].toVar().toInt();
 
-                if (!DACCli->start(static_cast<XDMAClient::RefVoltage>(DAC_REFVOL),
-                              static_cast<XDMAClient::SampleFreq>(DAC_SampleFreq),
-                              static_cast<XDMAClient::TriggerMode>(DAC_TriggerMode),
-                              static_cast<XDMAClient::RefClock>(DAC_REFCLK)))
+                if (DC::INST()["breakRun"].toVar().toBool())
                 {
-                    qCritical() << "让采集卡进入采集模式 失败";
+                    qWarning() << "断点处理";
+                    QMessageBox::information(nullptr, 
+                        "断点处理", "请使用第三方软件启动AD采集后点击OK!", 
+                        QMessageBox::StandardButton::Ok);
+                    qDebug() << "光源启动扫描";
+                    emit signalSendCommandNetTLS(QString(":WAV:SWE 1"));
+
+                    QMessageBox::information(nullptr, 
+                        "断点处理", "第三方软件AD采集完成后点击OK!", 
+                        QMessageBox::StandardButton::Ok);
+
+                    emit signalSendCommandNetTLS(QString(":WAV:SWE 0"), 10);
+
                     startFlag = false;
-                    abortMsg = "让采集卡进入采集模式 失败";
+                    abortMsg = "断点处理 结束";
                     step = IDLE;
                     break;
+                }
+                else
+                {
+                    if (!DACCli->start(static_cast<XDMAClient::RefVoltage>(DAC_REFVOL),
+                                static_cast<XDMAClient::SampleFreq>(DAC_SampleFreq),
+                                static_cast<XDMAClient::TriggerMode>(DAC_TriggerMode),
+                                static_cast<XDMAClient::RefClock>(DAC_REFCLK)))
+                    {
+                        qCritical() << "让采集卡进入采集模式 失败";
+                        startFlag = false;
+                        abortMsg = "让采集卡进入采集模式 失败";
+                        step = IDLE;
+                        break;
+                    }
                 }
 
                 // QThread::sleep(100);
@@ -270,7 +294,6 @@ void CommIO::fsm()
                 restartFlag = false;
                 // fullFlag = false;
                 abortFlag = false;
-
                 break;
             }
             break;
