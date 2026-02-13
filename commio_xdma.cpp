@@ -76,6 +76,12 @@ bool XDMAClient::start(
 {
     QMutexLocker _(&mtx);
 
+    qDebug() << QString("参考电压：%1 采样频率: %2 触发模式:%3 时钟：%4")
+                    .arg(rv)
+                    .arg(sf)
+                    .arg(tm)
+                    .arg(rc);
+
     if (!x_handle)
         return false;
 
@@ -219,7 +225,7 @@ void XDMAClient::doWork()
                 void *bufferSrc = mpi->getDataPtr();
                 char *buffer = (char*)mpi->getDataPtr();
                 int _bufferTotal = DMA_SIZE; // 读取长度
-                int _errCnt = 5; // 最大错误次数
+                int _errCnt = 3; // 最大错误次数
 
                 // xdma 驱动读
                 while (_bufferTotal > 0 && !xdma_stopflag.loadAcquire())

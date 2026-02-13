@@ -2,6 +2,7 @@
 #define MW_H
 
 #include <QMainWindow>
+#include <QDialog>
 
 QT_BEGIN_NAMESPACE
 namespace Ui { class MW; }
@@ -36,6 +37,7 @@ private:
     const QString PROTECTED_TAB_PASSWD = "1111";
 
     void restartApplication();
+    void blockPopup(bool show);
 
 protected:
     // 事件拦截器

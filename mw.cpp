@@ -102,6 +102,15 @@ MW::MW(QWidget *parent)
             .arg(curCycle)
             .arg(curGroup)
             .arg(CommIO::StepToString(newStep)));
+        if (newStep == CommIO::FSM_STEP::DATAHANDLE_XFER)
+        {
+            // QMessageBox::information(this, "", "数据处理中", QMessageBox::NoButton);
+            blockPopup(true);
+        }
+        else
+        {
+            blockPopup(false);
+        }
     });
 
     // 计算采集尺寸
@@ -120,7 +129,36 @@ MW::MW(QWidget *parent)
     });
 }
 
+void MW::blockPopup(bool show)
+{   
+    static QDialog *topDlg = nullptr;
+    if (show)
+    {
+        if (!topDlg)
+        {
+            topDlg = new QDialog(); 
+            topDlg->setWindowTitle("数据处理中");
+            topDlg->resize(200, 0);
+            // Qt::Window 是基础标志，Qt::WindowStaysOnTopHint 确保置顶
+            topDlg->setWindowFlags(Qt::Window | Qt::WindowStaysOnTopHint);
 
+            // 设置属性：关闭时自动释放内存（非常重要，因为没法手动 delete）
+            topDlg->setAttribute(Qt::WA_DeleteOnClose);
+
+            // 使用 show() 而不是 exec()
+            // show() 不会阻塞主 UI 线程，用户仍可以操作主界面
+            topDlg->show();
+        }
+    }
+    else
+    {
+        if (topDlg)
+        {
+            delete topDlg;
+            topDlg = nullptr;
+        }
+    }
+}
 
 
 MW::~MW()

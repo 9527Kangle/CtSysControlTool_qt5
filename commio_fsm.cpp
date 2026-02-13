@@ -396,6 +396,7 @@ void CommIO::fsm()
                         emit signalFsmStep(step, _last_step, curCycleCount + 1, curGroupCount);
                         
                         curGroupCount = 0;
+                        QThread::msleep(100);
 
                         for (auto cf : curFilesFullName)
                         {
