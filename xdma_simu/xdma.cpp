@@ -55,7 +55,7 @@ int xdma_dev_read(xdma_handle handle, int channel_id, char *buf, size_t size)
     // QByteArray ba = carelkit::MCWF::generateRandomBytes(size);
     // memcpy(buf, ba.data(), size);
     QThread::msleep(50); // 延时模拟
-
+#if 0
     // 全局位置偏移，用于模拟连续扫描时波长的变化
     static size_t g_total_sample_index = 0;
 
@@ -89,8 +89,8 @@ int xdma_dev_read(xdma_handle handle, int channel_id, char *buf, size_t size)
 
     g_total_sample_index += num_samples;
     return static_cast<int>(size);
-
-#if 0
+#endif
+#if 1
     static uint16_t _seq = 0;
     static int _ch = 0;
     
@@ -98,15 +98,12 @@ int xdma_dev_read(xdma_handle handle, int channel_id, char *buf, size_t size)
 
     for (size_t i = 0; i < size / sizeof(uint16_t); ++i)
     {
-        buf_u16[0] = _seq;
+        buf_u16[0] = _seq + _ch;
         buf_u16 ++;
         if (++_ch >= 6)
         {
             _ch = 0;
-            if (++_seq >= UINT16_MAX)
-            {
-                _seq = 0;
-            }
+            ++_seq;
         }
     }
 #endif

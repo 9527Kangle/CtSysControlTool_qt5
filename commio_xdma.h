@@ -49,6 +49,7 @@ public:
     };
 
     XDMAClient();
+    virtual ~XDMAClient();
     bool open();
     void close();
     bool start(

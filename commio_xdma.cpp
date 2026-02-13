@@ -30,6 +30,11 @@ XDMAClient::XDMAClient() : QObject{nullptr}
     thr->start();
 }
 
+XDMAClient::~XDMAClient()
+{
+    xdma_device_destroy(x_handle);
+}
+
 bool XDMAClient::open()
 {
     if (x_handle)
@@ -47,8 +52,8 @@ bool XDMAClient::open()
     // xdma_get_device_id(x_handle, &x_name_info);
 
     /**Initial. ?? */
-    if (xdma_dev_reg_write(x_handle, 0, 0) < 0)
-        return false;
+    // if (xdma_dev_reg_write(x_handle, 0, 0) < 0)
+    //     return false;
 
     return true;
 }
@@ -105,7 +110,7 @@ bool XDMAClient::start(
     // 2 - 外部
     if (xdma_dev_reg_write(x_handle,0x14, rc) < 0)
         return false;
-
+#if 0
     // Param Refresh
     if (xdma_dev_reg_write(x_handle, 0x18, 1) < 0)
         return false;
@@ -115,7 +120,7 @@ bool XDMAClient::start(
 
     //Wait FPGA Param Config Delay
     QThread::msleep(900);
-
+#endif
     // Start.
     if (xdma_dev_reg_write(x_handle, 0x00, 1) < 0)
         return false;
