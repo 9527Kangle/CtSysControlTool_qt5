@@ -48,8 +48,10 @@ QVector<MemPoolBlock*> MCWF::memPoolAvailble;
 
 MCWF::MCWF(
     std::function<QString(quint64 ch, quint64 idx)> nameMaker,
+    std::function<void(void *data)> freeData,
     quint64 channelNum, quint64 cellBytes) : QObject{},
-        curNameMaker{nameMaker}, 
+        curNameMaker{nameMaker},
+        curFreeData{freeData},
         curCellBytes{cellBytes}, curChannelNum{channelNum},
         dataQueueWc{new QWaitCondition}
 {   
@@ -130,41 +132,46 @@ bool MCWF::checkBlockIsAllEmpty()
     return true;
 }
 
-bool MCWF::write(const QByteArray& data, qint64 chReloc)
-{
-    QMutexLocker _(&dataQueueMtx);
+// bool MCWF::write(const QByteArray& data, qint64 chReloc)
+// {
+//     QMutexLocker _(&dataQueueMtx);
 
-    if (!data.size())
-        return false;
+//     if (!data.size())
+//         return false;
 
-    MemPoolBlock *block = getBlockAvailbleWithSetBusy();
-    if (!block)
-    {
-        qWarning() << "failed to getBlockAvailbleWithSetBusy.";
-        return false;
-    }
+//     MemPoolBlock *block = getBlockAvailbleWithSetBusy();
+//     if (!block)
+//     {
+//         qWarning() << "failed to getBlockAvailbleWithSetBusy.";
+//         return false;
+//     }
 
-    if (-1 != chReloc)
-    {
-        curChannel = chReloc;
-    }
+//     if (-1 != chReloc)
+//     {
+//         curChannel = chReloc;
+//     }
 
-    ///! 这里遵循写时复制原则, 因此不会发生实际的数据copy!
-    *block->data = data;
+//     ///! 这里遵循写时复制原则, 因此不会发生实际的数据copy!
+//     *block->data = data;
 
-    // totalFileSize += data.size();
-    dataQueue.enqueue(block);
-    dataQueueWc->wakeAll();
+//     // totalFileSize += data.size();
+//     dataQueue.enqueue(block);
+//     dataQueueWc->wakeAll();
 
-    return true;
-}
+//     return true;
+// }
 
 bool MCWF::write(const void *data, quint64 size, qint64 chReloc)
 {
     QMutexLocker _(&dataQueueMtx);
 
     if (!size)
+        return true;
+
+    if (!data)
         return false;
+
+#if 0
 
     MemPoolBlock *block = getBlockAvailbleWithSetBusy();
     if (!block)
@@ -192,6 +199,18 @@ bool MCWF::write(const void *data, quint64 size, qint64 chReloc)
 #endif
     // totalFileSize += size;
     dataQueue.enqueue(block);
+#endif
+
+    if (-1 != chReloc)
+    {
+        curChannel = chReloc;
+    }
+
+    DataWithSize dws;
+    dws.data = (void *)data;
+    dws.size = size;
+
+    dataQueue.enqueue(dws);
 
     return true;
 }
@@ -275,16 +294,18 @@ void MCWF::doWork()
         /**取队列 
          * 每次block取出后自动更换channel
         */
-        MemPoolBlock *block = dataQueue.dequeue();
-        QByteArray *data = block->data;
-        quint64 _dataSize = data->size();
-        if (!data)
+        // MemPoolBlock *block = dataQueue.dequeue();
+        // QByteArray *data = block->data;
+        DataWithSize dws = dataQueue.dequeue();
+        // quint64 _dataSize = data->size();
+        quint64 _dataSize = dws.size;
+        if (!dws.data)
         {
             continue;
         }
 
         // 写完data
-        while (data->size() > 0)
+        while (dws.size > 0)
         {
             QFile *f = files[curChannel];
             if (!f)
@@ -317,14 +338,15 @@ void MCWF::doWork()
 
             // 0 表示无限大
             // 或者当前文件还写得下完整data
-            if (!curCellBytes || _diff > data->size())
+            if (!curCellBytes || _diff > dws.size)
             {
-                f->write(*data);
+                f->write((const char *)dws.data, dws.size);
                 break;
             }
 
-            f->write(*data, _diff);
-            data->mid(_diff);
+            f->write((const char *)dws.data, _diff);
+            // data->mid(_diff);
+            dws.size -= _diff;
             f->close();
             delete f;
             // 标记为空，这样下次会自动创建新文件
@@ -332,7 +354,9 @@ void MCWF::doWork()
             curIndex++;
         }
 
-        block->clearBusy();
+        // block->clearBusy();
+        curFreeData(dws.data);
+
         totalFileSizeList[curChannel] += _dataSize;
         if ((totalFileSizeList[curChannel] - \
             totalFileSizeLastList[curChannel]) >= (10 * MB))

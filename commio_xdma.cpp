@@ -9,7 +9,7 @@
 XDMAClient::XDMAClient() : QObject{nullptr}
 {
     // 内存池
-    mempool = new carelkit::Mempool(1, DMA_SIZE);
+    mempool = new carelkit::Mempool(300, DMA_SIZE);
 
     // 多通道写(此处6通道合并为1通道, 不分片)
     mcwf = new carelkit::MCWF([](quint64 ch, quint64 idx)->QString{
@@ -22,7 +22,14 @@ XDMAClient::XDMAClient() : QObject{nullptr}
         // return QDir(savePath).filePath(filePath);
         QString _name = CommIO::INST()->getFileName();
         return _name;
-    }, 1);
+    },
+    [&](void *data){
+        if (auto mpi = mempool->getItemByDataPtr(data))
+        {
+            mpi->release();
+        }
+    }
+    , 1);
 
     thr = new QThread();
     connect(thr, &QThread::started, this, &XDMAClient::doWork);
@@ -214,11 +221,13 @@ void XDMAClient::doWork()
         {
             if (!_reset)
             {
+                qDebug() << "内存池剩余: " << mempool->getAvailbleItemCount();
                 // 内存池申请
                 carelkit::MempoolItem *mpi = mempool->getWithSetbusyAvailbleItem();
                 if (!mpi)
                 {
                     qWarning() << "内存池满!";
+                    QThread::msleep(100);
                     continue;
                 }
 
@@ -289,7 +298,7 @@ void XDMAClient::doWork()
                 }
 
                 // 内存池释放
-                mpi->release();
+                // mpi->release();
             }
             else
             {

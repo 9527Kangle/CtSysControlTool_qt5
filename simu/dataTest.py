@@ -4,7 +4,7 @@ import struct
 
 # split_file = r"{_path}/1-OSW_SW_01_01_01_01_01_02-VOA_01_ATT_12.00.dat.split2"
 
-_path = r'/root/data/2026-02-13-10-14-56-265'
+_path = r'/home/li/data/2026-02-14-18-36-10-242'
 
 split_files = (
     f"{_path}/1-OSW_SW_01_01_01_01_01_02-VOA_01_ATT_12.00.dat.split1",
