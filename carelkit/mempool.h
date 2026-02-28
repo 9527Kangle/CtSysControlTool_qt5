@@ -32,6 +32,7 @@ public:
     bool checkHasAvailbleItem();
     quint64 getAvailbleItemCount();
     quint64 getTotalItemCount();
+    MempoolItem *getItemByDataPtr(void *dataPtr);
 
     virtual ~Mempool();
 

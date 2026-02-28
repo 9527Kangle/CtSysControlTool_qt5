@@ -23,12 +23,13 @@ class MCWF : public QObject
 public:
     MCWF(
         std::function<QString(quint64 ch, quint64 idx)> nameMaker,
+        std::function<void(void *data)> freeData,
         quint64 channelNum = 6, quint64 cellBytes = 0
     );
     MCWF(const MCWF&) = delete;
     MCWF(MCWF&&) = delete;
     virtual ~MCWF();
-    bool write(const QByteArray& data, qint64 chReloc = -1);
+    // bool write(const QByteArray& data, qint64 chReloc = -1);
     bool write(const void *data, quint64 size, qint64 chReloc = -1);
     void reset();
     bool resetCheck();
@@ -38,6 +39,12 @@ public:
     QString testGetFileFullPathFinal(quint64 channelIndex = 0);
 
 private:
+    struct DataWithSize
+    {
+        void *data;
+        quint64 size{0};
+    };
+
     static QVector<MemPoolBlock*> memPoolAvailble;
     static MemPoolBlock* getBlockAvailbleWithSetBusy();
     static quint64 getBlockAvailbleCount();
@@ -50,7 +57,8 @@ private:
     // quint64 totalFileSizeWrited{0};
     // QRecursiveMutex rmtx;
     QMutex dataQueueMtx;
-    QQueue<MemPoolBlock*> dataQueue;
+    // QQueue<MemPoolBlock*> dataQueue;
+    QQueue<DataWithSize> dataQueue;
     QWaitCondition *dataQueueWc;
     QThread *thrWork{nullptr};
     void doWork();
@@ -60,6 +68,7 @@ private:
     quint64 curIndex{0};
     QString curCellFileName;
     std::function<QString(quint64,quint64)> curNameMaker;
+    std::function<void(void *data)> curFreeData;
     quint64 curCellBytes; // 0 - ∞, >0 - ..
     quint64 curChannelNum;
 #if __USE_WAIO

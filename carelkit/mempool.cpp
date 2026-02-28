@@ -44,6 +44,19 @@ void *MempoolItem::getDataPtr()
     return static_cast<void*>(_data);
 }
 
+MempoolItem *Mempool::getItemByDataPtr(void *dataPtr)
+{
+    for (auto& ba : pool)
+    {
+        if (ba->getDataPtr() == dataPtr)
+        {
+            return ba;
+        }
+    }
+
+    return nullptr;
+}
+
 Mempool::Mempool(quint64 itemNum, quint64 itemBaseBytes)
 {
     for (int i = 0; i < itemNum; ++i)
@@ -95,7 +108,7 @@ quint64 Mempool::getAvailbleItemCount()
     quint64 cnt = 0;
     for (auto& item : pool)
     {
-        if (item->checkBusy())
+        if (!item->checkBusy())
         {
             ++cnt;
         }
