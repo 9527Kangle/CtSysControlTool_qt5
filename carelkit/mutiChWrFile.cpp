@@ -212,7 +212,7 @@ bool MCWF::write(const void *data, quint64 size, qint64 chReloc)
     }
 
     DataWithSize dws;
-    dws.data = (void *)data;
+    dws.curPtr = dws.data = (void *)data;
     dws.size = size;
 
     dataQueue.enqueue(dws);
@@ -356,14 +356,15 @@ void MCWF::doWork()
 
             // 0 表示无限大
             // 或者当前文件还写得下完整data
-            if (!curCellBytes || _diff > data->size())
+            if (!curCellBytes || _diff > dws.size)
             {
-                tk_aio_write_file_data(af, data->size(), data->data());
+                tk_aio_write_file_data(af, dws.size, dws.curPtr);
                 break;
             }
 
-            tk_aio_write_file_data(af, _diff, data->data());
-            data->mid(_diff);
+            tk_aio_write_file_data(af, _diff, dws.curPtr);
+            dws.curPtr += _diff;
+            dws.size -= _diff;
             Close_File(af);
 #else 
 
@@ -400,7 +401,7 @@ void MCWF::doWork()
             // 或者当前文件还写得下完整data
             if (!curCellBytes || _diff > dws.size)
             {
-                f->write((const char *)dws.data, dws.size);
+                f->write((const char *)dws.curPtr, dws.size);
                 break;
             }
 

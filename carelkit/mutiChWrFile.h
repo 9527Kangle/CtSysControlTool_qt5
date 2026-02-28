@@ -42,6 +42,7 @@ private:
     struct DataWithSize
     {
         void *data;
+        void *curPtr;
         quint64 size{0};
     };
 
