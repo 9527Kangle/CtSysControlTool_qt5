@@ -49,6 +49,8 @@ set(CARELKIT_SOURCES
     carelkit/carelkit.h
     carelkit/tools.cpp
     carelkit/tools.h
+    carelkit/waio.cpp
+    carelkit/waio.h
 )
 
 if(ENABLE_SIMU)
@@ -105,6 +107,7 @@ target_link_libraries(CtSysControlTool_qt5
   PRIVATE Qt5::SerialPort
   PRIVATE Qt5::Network
   PRIVATE Qt5::QuickControls2
+  PRIVATE aio
 )
 
 target_include_directories(CtSysControlTool_qt5

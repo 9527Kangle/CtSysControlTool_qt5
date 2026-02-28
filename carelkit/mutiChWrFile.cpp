@@ -6,6 +6,7 @@
 #include <QIODevice>
 __CARELKIT_NAMESPCE_BEGIN
 
+
 struct MemPoolBlock
 {
     QByteArray *data;
@@ -65,7 +66,11 @@ MCWF::MCWF(
 
     for (int i = 0; i < channelNum; ++i)
     {
+#if __USE_WAIO
+        files.push_back(tk_aio_init(256, NULL, 0));
+#else
         files.push_back(nullptr);
+#endif
     }
 
     thrWork = new QThread;
@@ -214,22 +219,42 @@ quint64 MCWF::getTotalSize(quint64 channelIndex)
 
 void MCWF::testTruncFinal(quint64 channelIndex, quint64 size)
 {
+#if __USE_WAIO
+    tk_aio_t *af = files[channelIndex];
+    if ((af->cur_depth + af->sup_depth) * af->page_size > size)
+    { 
+        QFile::resize(QString((const char *)af->file_name), size);
+    }
+#else
     QFile *f = files[channelIndex];
     if (f->size() > (qint64)size)
         f->resize(size);
+#endif
 }
 
 QString MCWF::testGetFileFullPathFinal(quint64 channelIndex)
 {
+#if __USE_WAIO
+    tk_aio_t *af = files[channelIndex];
+    return (const char *)af->file_name;
+#else
     QFile *f = files[channelIndex];
     return f->fileName();
+#endif
 }
 
 void MCWF::doWork()
 {
+    int err;
     ///@closure: 关闭所有文件
     auto _fileCloseAll = [&]()
     {
+#if __USE_WAIO
+        for (auto& af : files)
+        {
+            Close_File(af);
+        }
+#else
         for (auto& f : files)
         {
             if (f)
@@ -239,6 +264,7 @@ void MCWF::doWork()
                 f = nullptr;
             }
         }
+#endif
     };
 
     qInfo() << "doWork RUNNing..";
@@ -286,6 +312,40 @@ void MCWF::doWork()
         // 写完data
         while (data->size() > 0)
         {
+#if __USE_WAIO 
+            tk_aio_t *af = files[curChannel];
+            if (af->fd == -1)
+            {
+                // 创建文件
+                QString _nameWithPath = curNameMaker(curChannel, curIndex);
+                QFileInfo info(_nameWithPath);
+                QString dirPath = info.path();
+                QDir dir;
+                if (!dir.mkpath(dirPath))
+                {
+                    qCritical() << QString("创建目录%1失败!").arg(dirPath);
+                    QThread::msleep(100);
+                    continue;
+                }
+                err = tk_aio_file_create(af, (char *)_nameWithPath.toStdString().c_str(), 0);
+                Q_ASSERT(err == 0);
+            }
+
+            quint64 _diff = curCellBytes - tk_aio_get_size(af);
+
+            // 0 表示无限大
+            // 或者当前文件还写得下完整data
+            if (!curCellBytes || _diff > data->size())
+            {
+                tk_aio_write_file_data(af, data->size(), data->data());
+                break;
+            }
+
+            tk_aio_write_file_data(af, _diff, data->data());
+            data->mid(_diff);
+            Close_File(af);
+#else 
+
             QFile *f = files[curChannel];
             if (!f)
             {
@@ -329,6 +389,7 @@ void MCWF::doWork()
             delete f;
             // 标记为空，这样下次会自动创建新文件
             files[curChannel] = nullptr; 
+#endif
             curIndex++;
         }
 

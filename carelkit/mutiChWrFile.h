@@ -8,8 +8,10 @@
 #include <QFile>
 #include <QWaitCondition>
 #include <QRandomGenerator>
+#include "./waio.h"
 __CARELKIT_NAMESPCE_BEGIN
 
+#define __USE_WAIO                  1
 #define MEMPOOLBLOCK_NUMBER         50//200
 #define MEMPOOLBLOCK_MIN_SIZE       (32 * MB)
 
@@ -60,7 +62,11 @@ private:
     std::function<QString(quint64,quint64)> curNameMaker;
     quint64 curCellBytes; // 0 - ∞, >0 - ..
     quint64 curChannelNum;
+#if __USE_WAIO
+    QVector<tk_aio_t*> files;
+#else
     QVector<QFile *> files;
+#endif
 };
 
 

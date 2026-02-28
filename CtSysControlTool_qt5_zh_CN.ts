@@ -594,22 +594,22 @@
         <translation>连续测量系统控制工具</translation>
     </message>
     <message>
-        <location filename="mw.cpp" line="156"/>
+        <location filename="mw.cpp" line="194"/>
         <source>Authentication</source>
         <translation>授权</translation>
     </message>
     <message>
-        <location filename="mw.cpp" line="157"/>
+        <location filename="mw.cpp" line="195"/>
         <source>Enter the administrator password to access this page:</source>
         <translation>请输入管理密码以访问此页面：</translation>
     </message>
     <message>
-        <location filename="mw.cpp" line="174"/>
+        <location filename="mw.cpp" line="212"/>
         <source>ERROR</source>
         <translation>错误</translation>
     </message>
     <message>
-        <location filename="mw.cpp" line="174"/>
+        <location filename="mw.cpp" line="212"/>
         <source>Incorrect password~!</source>
         <translation>密码错误~!</translation>
     </message>
@@ -634,12 +634,12 @@
     <name>StatusArea</name>
     <message>
         <location filename="statusarea.cpp" line="43"/>
-        <location filename="statusarea.cpp" line="138"/>
+        <location filename="statusarea.cpp" line="147"/>
         <source>Expand</source>
         <translation>展开</translation>
     </message>
     <message>
-        <location filename="statusarea.cpp" line="136"/>
+        <location filename="statusarea.cpp" line="145"/>
         <source>Fold</source>
         <translation>折叠</translation>
     </message>
