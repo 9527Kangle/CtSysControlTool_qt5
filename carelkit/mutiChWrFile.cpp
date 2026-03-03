@@ -271,7 +271,8 @@ void MCWF::doWork()
 #if __USE_WAIO
         for (auto& af : files)
         {
-            Close_File(af);
+            if (af->fd != -1)
+                Close_File(af);
         }
 #else
         for (auto& f : files)
@@ -385,7 +386,7 @@ void MCWF::doWork()
 
                 f = new QFile(_nameWithPath);
                 files[curChannel] = f;
-                if (!f->open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Unbuffered))
+                if (!f->open(QIODevice::WriteOnly | QIODevice::Truncate /*| QIODevice::Unbuffered*/))
                 {
                     qCritical() << "open failed";
                     delete f;

@@ -43,6 +43,7 @@ void Close_File(tk_aio_t *phandle)
         printf("--Close file error--\n");
         return;
     }
+    
     close(phandle->fd);
     phandle->fd = -1;
 }
