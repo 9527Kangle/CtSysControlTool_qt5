@@ -182,6 +182,27 @@ bool XDMAClient::stop()
     return true;
 }
 
+static int __xdma_dev_read_simu(xdma_handle handle, int channel_id, char *buf, size_t size)
+{
+    static uint16_t _seq = 0;
+    static int _ch = 0;
+    
+    uint16_t *buf_u16 = (uint16_t *)buf;
+
+    for (size_t i = 0; i < size / sizeof(uint16_t); ++i)
+    {
+        buf_u16[0] = _seq + _ch;
+        buf_u16 ++;
+        if (++_ch >= 6)
+        {
+            _ch = 0;
+            ++_seq;
+        }
+    }
+
+    return size;
+}
+
 void XDMAClient::doWork()
 {
     while (1)
@@ -239,7 +260,11 @@ void XDMAClient::doWork()
                 // xdma 驱动读
                 while (_bufferTotal > 0 && !xdma_stopflag.loadAcquire())
                 {
+                    #if 1 // 数据验证测试
+                    int _readSize = __xdma_dev_read_simu(x_handle, 0, buffer, _bufferTotal);
+                    #else
                     int _readSize = xdma_dev_read(x_handle, 0, buffer, _bufferTotal);
+                    #endif
                     // qDebug() << _readSize;
                     if (_readSize <= 0)
                     {
