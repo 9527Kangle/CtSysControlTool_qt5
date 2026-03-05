@@ -168,7 +168,7 @@ bool MCWF::checkBlockIsAllEmpty()
 
 bool MCWF::write(const void *data, quint64 size, qint64 chReloc)
 {
-    QMutexLocker _(&dataQueueMtx);
+    
 
     if (!size)
         return true;
@@ -208,6 +208,7 @@ bool MCWF::write(const void *data, quint64 size, qint64 chReloc)
 
     if (-1 != chReloc)
     {
+        QMutexLocker _(&dataQueueMtx);
         curChannel = chReloc;
     }
 
@@ -215,7 +216,12 @@ bool MCWF::write(const void *data, quint64 size, qint64 chReloc)
     dws.curPtr = dws.data = (void *)data;
     dws.size = size;
 
-    dataQueue.enqueue(dws);
+    {
+        QMutexLocker _(&dataQueueMtx);
+        dataQueue.enqueue(dws);
+    }
+
+    dataQueueWc->wakeOne();
 
     return true;
 }
@@ -318,6 +324,9 @@ void MCWF::doWork()
             }
         }
 
+        if (dataQueue.isEmpty())
+            continue;
+
         /**取队列 
          * 每次block取出后自动更换channel
         */
@@ -409,6 +418,7 @@ void MCWF::doWork()
             f->write((const char *)dws.data, _diff);
             // data->mid(_diff);
             dws.size -= _diff;
+            f->flush();
             f->close();
             delete f;
             // 标记为空，这样下次会自动创建新文件
