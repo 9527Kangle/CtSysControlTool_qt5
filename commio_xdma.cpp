@@ -254,9 +254,10 @@ void XDMAClient::doWork()
 
                 void *bufferSrc = mpi->getDataPtr();
                 char *buffer = (char*)mpi->getDataPtr();
+                
+#if 0
                 int _bufferTotal = DMA_SIZE; // 读取长度
                 int _errCnt = 3; // 最大错误次数
-
                 // xdma 驱动读
                 while (_bufferTotal > 0 && !xdma_stopflag.loadAcquire())
                 {
@@ -284,7 +285,12 @@ void XDMAClient::doWork()
                     _bufferTotal -= _readSize;
                     buffer += _readSize;
                 }
-                // xdma_dev_read(x_handle, 0, static_cast<char *>(buffer), DMA_SIZE);
+#else
+                if (xdma_dev_read(x_handle, 0, static_cast<char *>(buffer), DMA_SIZE) <= 0)
+                {
+                    memset(buffer, 0, DMA_SIZE);
+                }
+#endif
                 quint64 _curSize = mcwf->getTotalSize(0);
                 static quint64 _befSize = 0;
                 quint64 _curSize2 = _curSize / MB;
