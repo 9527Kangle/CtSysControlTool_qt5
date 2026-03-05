@@ -123,7 +123,7 @@ bool XDMAClient::start(
     // 2 - 外部
     if (xdma_dev_reg_write(x_handle,0x14, rc) < 0)
         return false;
-#if 0
+#if 1
     // Param Refresh
     if (xdma_dev_reg_write(x_handle, 0x18, 1) < 0)
         return false;
