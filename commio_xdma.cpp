@@ -260,7 +260,7 @@ void XDMAClient::doWork()
                 // xdma 驱动读
                 while (_bufferTotal > 0 && !xdma_stopflag.loadAcquire())
                 {
-                    #if 1 // 数据验证测试
+                    #if 0 // 数据验证测试
                     int _readSize = __xdma_dev_read_simu(x_handle, 0, buffer, _bufferTotal);
                     #else
                     int _readSize = xdma_dev_read(x_handle, 0, buffer, _bufferTotal);
