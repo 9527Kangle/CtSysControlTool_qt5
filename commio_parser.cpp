@@ -20,14 +20,15 @@
 /// @param splits 每个通道的RAW数据文件名
 void CommIO::dataParser(QVector<QString> splits)
 {
-    static QThread *_thr = nullptr;
-    if (_thr)
-    {
-        qCritical() << "解析器忙!";
-        return ;
-    }
+    // qDebug() << "++++++++++++++++++++++++++++++++++++++++++";
+    // static QThread *_thr = nullptr;
+    // if (_thr)
+    // {
+    //     qCritical() << "解析器忙!";
+    //     return ;
+    // }
 
-    _thr = new QThread(this);
+    // _thr = new QThread(this);
 
 
     if (splits.size() != 6)
@@ -36,50 +37,29 @@ void CommIO::dataParser(QVector<QString> splits)
         return ;
     }
 
-    double start = DC::INST()["TLS_start_nm"].toVar().toFloat();
-    double stop = DC::INST()["TLS_stop_nm"].toVar().toFloat();
-    // double step = DC::INST()["TLS_speed_nm_s"].toVar().toFloat();
-    
+    // double start = DC::INST()["TLS_start_nm"].toVar().toFloat();
+    // double stop = DC::INST()["TLS_stop_nm"].toVar().toFloat();
 
     static double startOld = 0;
     static double stopOld  = 0;
     static double stepOld  = 0;
 
-    DataParserResult result;
+    DataParserResultDirect resultDirect;
 
-    // 点数计算
-    result.points = DC::INST()["acq_size"].toVar().toFloat() / 6.0 / sizeof(int16_t);
-    // result.points = (stop - start) / step + 1;
-    // qDebug() << "点数计算:" << result.points;
+    // double _TLS_start_nm = DC::INST()["TLS_start_nm"].toVar().toFloat();
 
-    // double step = qAbs(stop - start) / result.points;
-    // qDebug() << "STEP计算:" << step;
-
-    // result.wavelengths.clear();
-
-    // // 计算波长轴
-    // for(int i = 0; i < result.points; ++i) 
-    // {
-    //     result.wavelengths.append(start + i * step);
-    // }
-
-    auto& allChannelVoltages = result.allChannelVoltages;
-    allChannelVoltages.clear();
-    // allChannelVoltages.reserve(6);
-    // qDebug() << allChannelVoltages.size();
-    // QVector<QVector<double>> allChannelVoltages(6, QVector<double>(result.points));
     // 循环解析 6 个通道文件
     for (int ch = 0; ch < 6; ++ch) 
     {
         QString fileName = splits[ch];
-        // QString fileName = QString("%1/channel_%2.bin").arg(baseDir).arg(ch + 1);
         QFile file(fileName);
-        // qDebug() << 1;
         if (!file.open(QIODevice::ReadOnly)) {
             qCritical() << "无法打开文件:" << fileName;
             return;
         }
-        // qDebug() << 2;
+
+        resultDirect.values.push_back(QVector<double>());
+        resultDirect.keys.push_back(QVector<double>());
 
         // 使用 DataStream 读取二进制流
         QDataStream in(&file);
@@ -87,23 +67,20 @@ void CommIO::dataParser(QVector<QString> splits)
         in.setByteOrder(QDataStream::LittleEndian); 
         // 如果存储的是 float，设置为 SinglePrecision；如果是 double，设置为 DoublePrecision
         // in.setFloatingPointPrecision(QDataStream::SinglePrecision);
-
-
-        allChannelVoltages.push_back(QVector<double>());
-        allChannelVoltages[ch].reserve(result.points);
-        // qDebug() << 3;
-
-        for (int i = 0; i < result.points && !in.atEnd(); ++i) {
-            // qDebug() << 4 << "- " << i;
-            int16_t rawValue; // 假设采集卡存的是 32位 float
+        int i = 0;
+        while (!in.atEnd())
+        {
+            int16_t rawValue; // 16bits 数据宽度
             in >> rawValue;
-            allChannelVoltages[ch].append(static_cast<double>(rawValue));
+            resultDirect.values[ch].append(static_cast<double>(rawValue));
+            resultDirect.keys[ch].append(static_cast<double>(i++));
         }
+
         file.close();
     }
-
+    // qDebug() << "++++++++++++++++++++++++++++++++++++++++++";
     // 显示
-    emit signalDataParser(result);
+    emit signalDataParser(resultDirect);
 }
 
 /**

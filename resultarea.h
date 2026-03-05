@@ -4,7 +4,8 @@
 #include <QWidget>
 
 // class QQuickWidget;
-class PlotFFT;
+// class PlotFFT;
+class PlotDirect;
 
 class ResultArea : public QWidget
 {
@@ -15,7 +16,7 @@ public:
 private:
     // QQuickWidget *quickTs;
     // QMLTest *qmlts;
-    PlotFFT *fft;
+    PlotDirect *directPlot;
 signals:
 
 public slots:

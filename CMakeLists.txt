@@ -6,6 +6,7 @@ project(CtSysControlTool_qt5
 )
 
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTOMOC ON)
@@ -91,7 +92,8 @@ add_executable(CtSysControlTool_qt5
   dc.h dc.cpp
   prograssbar.cpp prograssbar.h prograssbar.ui
   logBridge.cpp logBridge.h
-  plotFFT.cpp plotFFT.h
+#   plotFFT.cpp plotFFT.h
+  plotDirect.cpp plotDirect.h
   
   res.qrc
   # ${TS_FILES}

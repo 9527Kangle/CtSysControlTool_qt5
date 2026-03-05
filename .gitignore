@@ -93,3 +93,5 @@ doc/local/
 !/xdma/*.so
 *venv/
 __pycache__/
+.cache/
+compile_commands.json

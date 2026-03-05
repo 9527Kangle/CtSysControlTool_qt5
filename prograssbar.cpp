@@ -114,4 +114,12 @@ void PrograssBar::selectNotify()
         return ;
     qDebug() << "选中! 当前数据文件: " << associatedFile;
 
+    // debug 解析
+    QVector<QString> splits;
+    for (int i = 0; i < 6; ++i)
+    {
+        QString splitx = QString("%1.split%2").arg(associatedFile).arg(i + 1);
+        splits.push_back(splitx);
+    }
+    CommIO::INST()->dataParser(splits);
 }

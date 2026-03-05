@@ -143,11 +143,10 @@ public:
         Q_TLS_SWE = 1 << 16,
     };
 
-    struct DataParserResult
+    struct DataParserResultDirect
     {
-        int points;
-        QVector<double> wavelengths;
-        QVector<QVector<double>> allChannelVoltages;
+        QVector<QVector<double>> keys;
+        QVector<QVector<double>> values;
     };
 
     // enum COMM_DEV : int
@@ -268,7 +267,7 @@ signals:
     /// @param curCycle 当前轮次
     void signalFsmStep(FSM_STEP newStep, FSM_STEP oldStep, quint64 curCycle, quint64 curGroup);
 
-    void signalDataParser(DataParserResult result);
+    void signalDataParser(DataParserResultDirect result);
 
 };
 

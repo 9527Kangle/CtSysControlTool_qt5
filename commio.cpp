@@ -7,6 +7,7 @@
 #include <QSerialPortInfo>
 #include <QSettings>
 #include <QElapsedTimer>
+#include <qdebug.h>
 #include <regex>
 #include <QHostAddress>
 #include <QProcess>
@@ -609,9 +610,14 @@ CommIO::CommIO(
             abortFlag = true;
         restartFlag = true;
         curFilesFullName << fullFile;
-        // debug 解析
-        // dataParser
+        
+        // // debug 解析
+        // // dataParser
         // QVector<QString> splits = DACCli->getSplitsRecord();
+        // qDebug() << "-------------------------------------)))" << splits.size();
+        // for (auto& split : splits) {
+        //     qDebug() << split;
+        // }
         // if (splits.size() == 6)
         // {
         //     dataParser(splits);

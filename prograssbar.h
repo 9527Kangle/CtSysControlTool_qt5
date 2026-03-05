@@ -2,6 +2,7 @@
 #define PROGRASSBAR_H
 
 #include <QWidget>
+#include <qvector.h>
 
 class QLabel;
 
