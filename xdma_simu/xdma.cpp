@@ -109,6 +109,10 @@ int xdma_dev_read(xdma_handle handle, int channel_id, char *buf, size_t size)
 #endif
 
 #if 0
+    bzero(buf, size);
+#endif
+
+#if 0
     // 为 6 个通道定义不同的中心波长（模拟 AWG 器件）
     // 假设 6317 正在 1260-1360nm 扫描，我们把峰值设在中间
     static const double centers[6] = {1280.0, 1290.0, 1300.0, 1310.0, 1320.0, 1330.0};

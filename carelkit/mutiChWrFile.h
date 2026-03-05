@@ -11,7 +11,7 @@
 #include "./waio.h"
 __CARELKIT_NAMESPCE_BEGIN
 
-#define __USE_WAIO                  1
+#define __USE_WAIO                  0
 #define MEMPOOLBLOCK_NUMBER         50//200
 #define MEMPOOLBLOCK_MIN_SIZE       (32 * MB)
 
