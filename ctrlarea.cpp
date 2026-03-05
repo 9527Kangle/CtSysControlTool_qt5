@@ -7,6 +7,8 @@
 #include <cmath>
 #include <QStorageInfo>
 #include <QCheckBox>
+#include <qchar.h>
+#include <qvector.h>
 #include "commio.h"
 #include "dc.h"
 
@@ -115,6 +117,22 @@ CtrlArea::CtrlArea(QWidget *parent)
             background-color: yellow;
         )");
     });
+
+    // 第三方bin文件解包
+    // 点击按钮选择bin文件
+    // 然后调用数据解析
+    connect(ui->toolButton_2, &QToolButton::clicked, this, [&](){
+        QString binFile = QFileDialog::getOpenFileName(this, tr("Select bin ..."));
+        if (CommIO::INST()->getXDMAClient()->channel6split(binFile))
+        {
+            QVector<QString> splits;
+            for (int i = 0; i < 6; i++)
+            {
+                splits.append(QString("%1.split%2").arg(binFile).arg(i + 1));
+            }
+            CommIO::INST()->dataParser(splits);
+        }
+    }); 
 
     /**监测TLS status. */
     setTLSStatus(TS_UNKNOWN);
