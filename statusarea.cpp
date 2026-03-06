@@ -70,13 +70,13 @@ StatusArea::StatusArea(QWidget *parent)
     connect(btnMax, &QPushButton::clicked, this, &StatusArea::btnMaxClicked);
 
     //TODO test
-    QTimer *ts = new QTimer(this);
-    ts->setSingleShot(true);
-    ts->start(1000);
-    connect(ts, &QTimer::timeout, this, [&](){
-        btnMax->setChecked(true);
-        btnMaxClicked(true);
-    });
+    // QTimer *ts = new QTimer(this);
+    // ts->setSingleShot(true);
+    // ts->start(1000);
+    // connect(ts, &QTimer::timeout, this, [&](){
+    //     btnMax->setChecked(true);
+    //     btnMaxClicked(true);
+    // });
     
 
     // debug
