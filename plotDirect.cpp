@@ -24,7 +24,7 @@ PlotDirect::PlotDirect(QWidget *parent) : QWidget(parent)
         plot->graph(0)->setName(channelNames[i]);
         plot->graph(0)->setAdaptiveSampling(true);
         
-        plot->setInteractions(QCP::iRangeDrag | QCP::iRangeZoom | QCP::iSelectPlottables);
+        // plot->setInteractions(QCP::iRangeDrag | QCP::iRangeZoom | QCP::iSelectPlottables);
         
         if (i >= 3) {
             plot->xAxis->setLabel("波长(nm)");
@@ -72,7 +72,9 @@ void PlotDirect::plotData(const QVector<QVector<double>>& keys,
         // if (padding < 0.1) padding = 0.1;
         // customPlots[ch]->yAxis->setRange(minVal - padding, maxVal + padding);
     
-        customPlots[ch]->rescaleAxes();
+        customPlots[ch]->yAxis->setRange(-12000, 12000);
+        customPlots[ch]->xAxis->rescale();
+        // customPlots[ch]->rescaleAxes();
         customPlots[ch]->replot();
     }
 }
