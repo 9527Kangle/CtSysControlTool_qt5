@@ -209,7 +209,7 @@ bool XDMAClient::start(
     // 5. 连接完成信号
     connect(myProcess, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished), [=](int exitCode, QProcess::ExitStatus exitStatus){
         qDebug() << ">>PCIe_Kylin_Pro:" << "finished" << exitCode << exitStatus;
-        emit signalXferComplete(exitCode == 0, CommIO::INST()->getFileName());
+        emit signalXferComplete(true, CommIO::INST()->getFileName());
         delete myProcess;
         myProcess = nullptr;
     });
