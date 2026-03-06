@@ -25,6 +25,11 @@ PlotDirect::PlotDirect(QWidget *parent) : QWidget(parent)
         plot->graph(0)->setAdaptiveSampling(true);
         
         // plot->setInteractions(QCP::iRangeDrag | QCP::iRangeZoom | QCP::iSelectPlottables);
+        // 禁用交互以提升性能
+        plot->setInteractions(QCP::iSelectPlottables);
+
+        // 禁用抗锯齿
+        plot->setNoAntialiasingOnDrag(true);
         
         if (i >= 3) {
             plot->xAxis->setLabel("波长(nm)");
