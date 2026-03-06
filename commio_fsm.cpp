@@ -283,7 +283,7 @@ void CommIO::fsm()
 
                 // Startup TLS.
                 qDebug() << "光源启动扫描";
-                emit signalSendCommandNetTLS(QString(":WAV:SWE 1"));
+                emit signalSendCommandNetTLS(QString(":WAV:SWE 1"), 8000);
                 // clearQueryBits(Q_TLS_PWR_START);
                 // emit signalSendCommandNetTLS(QString(":WAV:SWE?"), 3000);
                 

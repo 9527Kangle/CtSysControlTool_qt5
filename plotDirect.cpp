@@ -23,6 +23,8 @@ PlotDirect::PlotDirect(QWidget *parent) : QWidget(parent)
         plot->graph(0)->setPen(QPen(colors[i], 1.5));
         plot->graph(0)->setName(channelNames[i]);
         plot->graph(0)->setAdaptiveSampling(true);
+        // 降低曲线质量
+        plot->graph(0)->setScatterStyle(QCPScatterStyle(QCPScatterStyle::ssNone));
         
         // plot->setInteractions(QCP::iRangeDrag | QCP::iRangeZoom | QCP::iSelectPlottables);
         // 禁用交互以提升性能
