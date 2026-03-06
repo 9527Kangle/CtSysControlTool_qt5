@@ -4,10 +4,12 @@
 #include <QMutex>
 #include <QWaitCondition>
 #include <QThread>
+#include <QProcess>
 #include "carelkit.h"
 #include "xdma.h"
 
 #define DMA_SIZE        (4 * MB)
+#define __XDMA_3RD      1
 
 class XDMAClient : public QObject
 {
@@ -67,6 +69,7 @@ public:
     bool channel6split(const QString& sourcePath);
 
 private:
+    QProcess *myProcess{nullptr};
     QMutex mtx;
     QWaitCondition wc;
     QThread *thr;
@@ -85,6 +88,6 @@ private:
     
 
 signals:
-    void signalAcquisitionSizeFull(quint64 totalMb);
+    // void signalAcquisitionSizeFull(quint64 totalMb);
     void signalXferComplete(bool succ, const QString& fullFile);
 };

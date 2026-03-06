@@ -591,14 +591,14 @@ CommIO::CommIO(
     connect(timer, &QTimer::timeout, this, &CommIO::fsm);
     timer->start(100); // 100ms
 
-    // 到达单轮次采集长度
-    connect(DACCli, &XDMAClient::signalAcquisitionSizeFull, this, [&](quint64 totalMb)
-    {
-        if (!startFlag || (step != DATAHANDLE_XFER && step != DATAHANDLE_SPLITTING))
-            return ;
+    // // 到达单轮次采集长度
+    // connect(DACCli, &XDMAClient::signalAcquisitionSizeFull, this, [&](quint64 totalMb)
+    // {
+    //     if (!startFlag || (step != DATAHANDLE_XFER && step != DATAHANDLE_SPLITTING))
+    //         return ;
 
-        // fullFlag = true;
-    });
+    //     // fullFlag = true;
+    // });
 
     // 单轮采集完成
     connect(DACCli, &XDMAClient::signalXferComplete, this, [&](bool succ, const QString& fullFile)

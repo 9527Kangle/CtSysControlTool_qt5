@@ -3,11 +3,16 @@
 #include <QDir>
 #include <QDebug>
 #include <QMessageBox>
+#include <cstddef>
+#include <qcoreapplication.h>
+#include <qglobal.h>
+#include "_macros.h"
 #include "dc.h"
 #include "commio.h"
 
 XDMAClient::XDMAClient() : QObject{nullptr}
 {
+#if (!__XDMA_3RD)
     // 内存池
     mempool = new carelkit::Mempool(300, DMA_SIZE);
 
@@ -30,20 +35,23 @@ XDMAClient::XDMAClient() : QObject{nullptr}
         }
     }
     , 1);
-
     thr = new QThread();
     connect(thr, &QThread::started, this, &XDMAClient::doWork);
     moveToThread(thr);
     thr->start();
+#endif
 }
 
 XDMAClient::~XDMAClient()
 {
+#if (!__XDMA_3RD)
     xdma_device_destroy(x_handle);
+#endif
 }
 
 bool XDMAClient::open()
 {
+#if (!__XDMA_3RD)
     if (x_handle)
         return true;
 
@@ -61,17 +69,19 @@ bool XDMAClient::open()
     /**Initial. ?? */
     // if (xdma_dev_reg_write(x_handle, 0, 0) < 0)
     //     return false;
-
+#endif
     return true;
 }
 
 void XDMAClient::close()
 {
+#if (!__XDMA_3RD)
     if (x_handle)
     {
         xdma_device_destroy(x_handle);
         x_handle = nullptr;
     }
+#endif
 }
 
 bool XDMAClient::start(
@@ -88,7 +98,7 @@ bool XDMAClient::start(
                     .arg(sf)
                     .arg(tm)
                     .arg(rc);
-
+#if (!__XDMA_3RD)
     if (!x_handle)
         return false;
 
@@ -153,11 +163,63 @@ bool XDMAClient::start(
     extern void xdma_dev_read_simu_reset();
     xdma_dev_read_simu_reset();
 #endif
+#else
+    if (myProcess)
+        return true;
+
+    // 创建目录
+    QFileInfo info(CommIO::INST()->getFileName());
+    QString dirPath = info.path();
+    QDir dir;
+    if (!dir.mkpath(dirPath))
+    {
+        qCritical() << QString("创建目录%1失败!").arg(dirPath);
+        return false;
+    }
+
+    // 1. 创建进程对象
+    myProcess = new QProcess(this);
+
+    // 2. 准备程序路径和参数列表
+    // ./PCIe_Kylin_Pro -b -a 80 -c 3 -r 4 -s 3 -t 2 -e 1 --storagePath="/home/li/data/1234567891.data"
+    QString program = QCoreApplication::applicationDirPath() + "/PCIe_Kylin_Pro";
+    QStringList arguments;
+    arguments << "-b"
+              << "-a" << QString::number(DC::INST()["acq_size"].toVar().toUInt() / MB)
+              << "-c" << "3"
+              << "-r" << QString::number(DC::INST()["DAC_REFVOL"].toVar().toUInt())
+              << "-s" << QString::number(DC::INST()["DAC_SampleFreq"].toVar().toUInt())
+              << "-t" << QString::number(DC::INST()["DAC_TriggerMode"].toVar().toUInt())
+              << "-e" << QString::number(DC::INST()["DAC_REFCLK"].toVar().toUInt())
+              << "--storagePath=" + CommIO::INST()->getFileName();
+
+
+    // 3. 启动程序
+    myProcess->start(program, arguments);
+
+    // 4. 获取输出
+    connect(myProcess, &QProcess::readyReadStandardOutput, [=](){
+        qDebug() << ">>PCIe_Kylin_Pro:" << myProcess->readAllStandardOutput();
+    });
+
+    connect(myProcess, &QProcess::readyReadStandardError, [=](){
+        qInfo() << ">>PCIe_Kylin_Pro:" << myProcess->readAllStandardError();
+    });
+
+    // 5. 连接完成信号
+    connect(myProcess, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished), [=](int exitCode, QProcess::ExitStatus exitStatus){
+        qDebug() << ">>PCIe_Kylin_Pro:" << "finished" << exitCode << exitStatus;
+        emit signalXferComplete(exitCode == 0, CommIO::INST()->getFileName());
+        delete myProcess;
+        myProcess = nullptr;
+    });
+#endif
     return true;
 }
 
 bool XDMAClient::stop()
 {
+#if (!__XDMA_3RD)
     xdma_stopflag.storeRelease(true);
     // splitStopFlag = true;
 
@@ -179,6 +241,16 @@ bool XDMAClient::stop()
     mcwf->reset();
 
     
+#else
+    // 杀死进程
+    if (myProcess)
+    {
+        myProcess->kill();
+        delete myProcess;
+        myProcess = nullptr;
+    }
+#endif
+
     return true;
 }
 
@@ -205,6 +277,7 @@ static int __xdma_dev_read_simu(xdma_handle handle, int channel_id, char *buf, s
 
 void XDMAClient::doWork()
 {
+#if (!__XDMA_3RD)
     while (1)
     {
         QMutexLocker _(&mtx);
@@ -253,9 +326,8 @@ void XDMAClient::doWork()
                 }
 
                 void *bufferSrc = mpi->getDataPtr();
-                char *buffer = (char*)mpi->getDataPtr();
-                
 #if 0
+                char *buffer = (char*)mpi->getDataPtr();
                 int _bufferTotal = DMA_SIZE; // 读取长度
                 int _errCnt = 3; // 最大错误次数
                 // xdma 驱动读
@@ -286,9 +358,9 @@ void XDMAClient::doWork()
                     buffer += _readSize;
                 }
 #else
-                if (xdma_dev_read(x_handle, 0, static_cast<char *>(buffer), DMA_SIZE) <= 0)
+                if (xdma_dev_read(x_handle, 0, static_cast<char *>(bufferSrc), DMA_SIZE) <= 0)
                 {
-                    memset(buffer, 0, DMA_SIZE);
+                    memset(bufferSrc, 0, DMA_SIZE);
                 }
 #endif
                 quint64 _curSize = mcwf->getTotalSize(0);
@@ -305,7 +377,7 @@ void XDMAClient::doWork()
                 {
                     mcwf->testTruncFinal(0, _totalSize);
                     
-                    emit signalAcquisitionSizeFull(_totalSize);
+                    // emit signalAcquisitionSizeFull(_totalSize);
                     // 等待reset结束，自动停止
                     if (!_reset)
                     {
@@ -367,6 +439,8 @@ void XDMAClient::doWork()
         qInfo() << "当前状态不是ST_RUNNING!";
         xdma_stopflag.storeRelease(false);
     }
+
+#endif
 }
 
 bool XDMAClient::channel6split(const QString& sourcePath)
