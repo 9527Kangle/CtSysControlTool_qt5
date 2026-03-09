@@ -298,66 +298,7 @@ void CommIO::fsm()
             }
             break;
 
-        // case START_SCAN:
-        // {
-        //     if (!startFlag)
-        //     {
-        //         step = IDLE;
-        //         abortMsg = "中断流程";
-        //         break;
-        //     }
-        //     if (_check_timeout_time_recorder(8000))
-        //     {
-        //         qCritical() << "光源启动扫描 失败";
-        //         startFlag = false;
-        //         abortMsg = "光源启动扫描 失败";
-        //         step = IDLE;
-        //         break;
-        //     }
-
-        //     QVariant _var;
-        //     if (checkQueryBits(Q_TLS_SWE, _var) && _var.toInt() == 1)
-        //     {
-        //         qDebug() << "让采集卡进入采集模式";
-
-        //         int DAC_REFVOL = DC::INST()["DAC_REFVOL"].toVar().toInt();
-        //         int DAC_SampleFreq = DC::INST()["DAC_SampleFreq"].toVar().toInt();
-        //         int DAC_REFCLK = DC::INST()["DAC_REFCLK"].toVar().toInt();
-        //         int DAC_TriggerMode = DC::INST()["DAC_TriggerMode"].toVar().toInt();
-
-        //         if (!DACCli->start(static_cast<XDMAClient::RefVoltage>(DAC_REFVOL),
-        //                       static_cast<XDMAClient::SampleFreq>(DAC_SampleFreq),
-        //                       static_cast<XDMAClient::TriggerMode>(DAC_TriggerMode),
-        //                       static_cast<XDMAClient::RefClock>(DAC_REFCLK)))
-        //         {
-        //             qCritical() << "让采集卡进入采集模式 失败";
-        //             startFlag = false;
-        //             abortMsg = "让采集卡进入采集模式 失败";
-        //             step = IDLE;
-        //             break;
-        //         }
-
-        //         // 进入数据处理
-        //         step = DATAHANDLE_XFER;
-        //         restartFlag = false;
-        //         // fullFlag = false;
-        //         abortFlag = false;
-        //     }
-            
-        // } break;
-
         case DATAHANDLE_XFER:
-        case DATAHANDLE_SPLITTING:
-            // if (DATAHANDLE_XFER == step)
-            // {
-            //     // 采集满
-            //     if (fullFlag)
-            //     {
-            //         step = DATAHANDLE_SPLITTING;
-            //         qInfo() << "开始拆分..";
-            //     }
-            // }
-
             if (abortFlag)
             {
                 qCritical() << "传输失败！中断";
@@ -388,60 +329,88 @@ void CommIO::fsm()
                         .arg(curCycleCount + 1).arg(_cntSet)
                         .arg(curGroupCount + 1).arg(numOfGroup);
 
-                    if (++curGroupCount >= numOfGroup)
+                    if ((curGroupCount + 1) >= numOfGroup)
                     {
                         // 一轮完成，开始拆分
                         qDebug() << "一轮完成，开始拆分";
                         step = DATAHANDLE_SPLITTING;
-                        emit signalFsmStep(step, _last_step, curCycleCount + 1, curGroupCount);
-                        
-                        curGroupCount = 0;
-                        QThread::msleep(100);
+                        // curGroupCount = 0;
 
-                        for (auto cf : curFilesFullName)
+                        if (!thrSplitting->commandStart(curFilesFullName))
                         {
-                            qDebug() << "正在拆分:" << cf;
-                            if (!DACCli->channel6split(cf))
-                            {
-                                qCritical() << cf << " 拆分失败！";
-                                startFlag = false;
-                                step = IDLE;
-                                abortMsg = "中断流程";
-                                break;
-                            }
-                        }
-
-                        if (++curCycleCount >= _cntSet)
-                        {
-                            qInfo() << "已完成设置循环轮次，结束！";
+                            qCritical() << "拆分失败！";
                             startFlag = false;
                             step = IDLE;
-                            break;
+                            abortMsg = "拆分失败";
                         }
-                    }
 
+                        // if (thrSplitting)
+                        //     delete thrSplitting;
+                        // thrSplitting = new ThreadSplitting(curFilesFullName, this);
+                        // connect(thrSplitting, &ThreadSplitting::signalSplittingFinished, this, [&](bool succ){
+                        //     splittingResult = succ;
+                        // });
+                        // emit signalSplittingRateShare(0); // 归零
+                        // connect(thrSplitting, &ThreadSplitting::signalSplittingRate, this, [&](int rate){
+                        //     // qDebug() << "转发拆分进度:" << rate;
+                        //     emit signalSplittingRateShare(rate);
+                        // });
+                        // thrSplitting->start();
+                        break;
+                    }
+                    curGroupCount ++;
                     qInfo() << "进入组间歇!";
                     step = REST_INTERVAL;
-
-                    // ++curCycleCount;
-                    // qInfo() << "完成轮次：" << curCycleCount;
-                    // int _cntSet = DC::INST()["numberOfCyclesOfMeasurement"].toVar().toInt();
-                    // // 循环，判断次数
-                    // if (curCycleCount >= _cntSet)
-                    // {
-                    //     qInfo() << "已到达设置循环轮次，结束！";
-                    //     startFlag = false;
-                    //     step = IDLE;
-                    // }
-                    // else
-                    // {
-                    //     qInfo() << "进入组间歇!";
-                    //     step = REST_INTERVAL;
-                    // }
                 }
                 break;
             }
 
+            break;
+
+            
+        case DATAHANDLE_SPLITTING:
+            if (abortFlag)
+            {
+                qCritical() << "传输失败！中断";
+                startFlag = false;
+            }
+
+            if (!startFlag)
+            {
+                step = IDLE;
+                abortMsg = "中断流程";
+            }
+
+            // if (thrSplitting->isFinished())
+            if (!checkBusySplitParse())
+            {
+                curGroupCount = 0;
+                qDebug() << "拆分完成";
+                // delete thrSplitting;
+                // thrSplitting = nullptr;
+                if (!thrSplitting->checkResult())
+                {
+                    qCritical() << "拆分失败！";
+                    startFlag = false;
+                    step = IDLE;
+                    abortMsg = "拆分失败";
+                }
+                else 
+                {
+                    qDebug() << "拆分成功";
+                    // 总轮次
+                    int _cntSet = DC::INST()["numberOfCyclesOfMeasurement"].toVar().toInt();
+                    if (++curCycleCount >= _cntSet)
+                    {
+                        qInfo() << "已完成设置循环轮次，结束！";
+                        startFlag = false;
+                        step = IDLE;
+                        break;
+                    }
+                    qInfo() << "进入组间歇!";
+                    step = REST_INTERVAL;
+                }
+            }
             break;
 
         case REST_INTERVAL:

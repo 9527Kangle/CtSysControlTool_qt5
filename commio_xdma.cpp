@@ -443,7 +443,7 @@ void XDMAClient::doWork()
 #endif
 }
 
-bool XDMAClient::channel6split(const QString& sourcePath)
+bool XDMAClient::channel6split(const QString& sourcePath, std::function<void(int)> cb)
 {
     QFile srcFile(sourcePath);
     if (!srcFile.open(QIODevice::ReadOnly)) {
@@ -464,7 +464,7 @@ bool XDMAClient::channel6split(const QString& sourcePath)
     // 1. 初始化输出文件和对应的内存缓冲区
     QVector<QFile*> destFiles;
     QVector<QByteArray> writeBuffers(channelCount);
-    
+    cb(0);
     splitsRecord.clear();
     for (int i = 0; i < channelCount; ++i) 
     {
@@ -482,7 +482,7 @@ bool XDMAClient::channel6split(const QString& sourcePath)
         // 预分配缓冲区空间，减少频繁分配内存的开销
         writeBuffers[i].reserve(writeBufferThreshold + 1024);
     }
-
+    cb(5);
     // 2. 主循环：分块读取
     while (!srcFile.atEnd() && !splitStopFlag) {
         
@@ -508,6 +508,9 @@ bool XDMAClient::channel6split(const QString& sourcePath)
                 writeBuffers[i].clear(); // 清空缓冲区，等待下次积攒
             }
         }
+
+        quint64 progress = srcFile.pos() * 90 / srcFile.size();
+        cb(progress + 5);
     }
 
     if (splitStopFlag)
@@ -524,6 +527,7 @@ bool XDMAClient::channel6split(const QString& sourcePath)
         delete destFiles[i];
     }
     srcFile.close();
+    cb(100);
     qDebug() << "大数据拆分结束！";
     splitStopFlag = false;
     return true;

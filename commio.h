@@ -7,7 +7,13 @@
 #include <QSerialPort>
 #include <QMap>
 #include <QTimer>
+#include <QWaitCondition>
+#include <QMetaType>
+#include <QDialog>
 #include <functional>
+#include <qmutex.h>
+#include <qobjectdefs.h>
+#include <qwaitcondition.h>
 #include "commio_xdma.h"
 
 class QThread;
@@ -82,6 +88,36 @@ private slots:
     void slotError(const QSerialPort::SerialPortError& err);
 };
 
+class CommIO;
+class ThreadSplitting : public QThread
+{
+    friend class CommIO;
+    Q_OBJECT
+public:
+    ThreadSplitting(CommIO *commio);
+    ~ThreadSplitting();
+    
+private:
+    QStringList _curFilesFullName;
+    CommIO *_commio;
+    QMutex mtx;
+    QWaitCondition wc;
+    bool runningFlag{false};
+    bool ifSplit{false};
+    bool ifParser{false};
+    bool splittingResult{false};
+    bool commandStart(QStringList curFilesFullName, bool ifSplit = true, bool ifParser = false);
+    bool checkResult() { return splittingResult; };
+
+protected:
+    void run() override;
+signals:
+    void signalSplittingRate(int rate);
+    void signalSplittingFinished(bool succ);
+    void signalParserStatus(bool true_start_false_end);
+};
+
+
 class TLS_IDNHandler;
 // class DAC_IDNHandler;
 class TLS_WavSweStarHandler;
@@ -92,6 +128,7 @@ class TLS_PowHandler;
 class TLS_WAVSEWHandler;
 class CommIO : public QObject
 {
+    friend class ThreadSplitting;
     friend class TLS_IDNHandler;
     // friend class DAC_IDNHandler;
     friend class TLS_WavSweStarHandler;
@@ -187,7 +224,11 @@ public:
     static double voltageToDBm(double voltage, double responsivity = 0.85, double ampGain = 10000.0);
     ScpiClient *getScpiClient() { return scpiCliTLS; }
     XDMAClient *getXDMAClient() { return DACCli; };
-    void dataParser(QVector<QString> splits);
+    
+    bool commandStartSplitParse(QStringList curFilesFullName, bool ifSplit = true, bool ifParser = false);
+    bool checkBusySplitParse();
+    QDialog *loadingDlgGet() { return loadingDlg; }
+    void showLoadingDlgParser(bool show);
 
 private:
     
@@ -205,6 +246,8 @@ private:
     bool abortFlag{false};
     quint64 queryMask{0};
     QMap<int, QVariant> queryMaskArgs;
+    ThreadSplitting *thrSplitting{nullptr};
+    // bool splittingResult{false};
 
     /// @brief 构造
     /// @param ipTunableLaserSource ip 可调谐光源
@@ -241,8 +284,9 @@ private:
     static QString getOPESet(int curCycle);
     static QString getECASet(int curCycle);
 
-    
-    
+    void dataParser(QVector<QString> splits);
+    QDialog *loadingDlg{nullptr};
+    // void showMsgBoxParser(bool show);
 
 private slots:
     void fsm();
@@ -269,6 +313,11 @@ signals:
 
     void signalDataParser(DataParserResultDirect result);
 
+    /// @brief 拆分进度转发
+    /// @param rate 拆分进度0-100
+    void signalSplittingRateShare(int rate);
+
+    void signalSplittingFinishedShare(bool succ);
 };
 
 #endif // COMMIO_HQVector<QVector<double>>

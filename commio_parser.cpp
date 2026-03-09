@@ -6,6 +6,7 @@
 #include <QSerialPortInfo>
 #include <QSettings>
 #include <QElapsedTimer>
+#include <qmutex.h>
 #include <regex>
 #include <QHostAddress>
 #include <QProcess>
@@ -15,6 +16,22 @@
 #include <QDataStream>
 #include <qmath.h>
 #include "dc.h"
+
+bool CommIO::commandStartSplitParse(QStringList curFilesFullName, bool ifSplit, bool ifParser)
+{
+    bool err = thrSplitting->commandStart(curFilesFullName, ifSplit, ifParser);
+    if(err)
+    {
+        emit signalSplittingRateShare(0);
+    }
+    return err;
+}
+
+bool CommIO::checkBusySplitParse()
+{
+    // QMutexLocker locker(&thrSplitting->mtx);
+    return thrSplitting->runningFlag;
+}
 
 /// @brief 数据解析
 /// @param splits 每个通道的RAW数据文件名

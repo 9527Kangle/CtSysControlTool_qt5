@@ -7,13 +7,18 @@
 #include <QSerialPortInfo>
 #include <QSettings>
 #include <QElapsedTimer>
+#include <qapplication.h>
 #include <qdebug.h>
+#include <qmessagebox.h>
+#include <qthread.h>
 #include <regex>
 #include <QHostAddress>
 #include <QProcess>
 #include <QEventLoop>
 #include <QCoreApplication>
 #include <QDateTime>
+#include <QVBoxLayout>
+#include <QLabel>
 #include "./commio_handler_tls.hpp"
 #include "dc.h"
 // #include "./commio_handler_dac.hpp"
@@ -623,7 +628,59 @@ CommIO::CommIO(
         //     dataParser(splits);
         // }
     });
+
+    // 拆分解析线程
+    thrSplitting = new ThreadSplitting(this);
+    connect(thrSplitting, &ThreadSplitting::signalSplittingFinished, this, [&](bool succ){
+        // splittingResult = succ;
+        emit signalSplittingFinishedShare(succ);
+    });
+    emit signalSplittingRateShare(0); // 归零
+    connect(thrSplitting, &ThreadSplitting::signalSplittingRate, this, [&](int rate){
+        // qDebug() << "转发拆分进度:" << rate;
+        emit signalSplittingRateShare(rate);
+    });
+    
+    {
+        loadingDlg = new QDialog(qApp->activeWindow());
+        // 设置为窗口模态（锁定父窗口，但不阻塞代码逻辑）
+        loadingDlg->setWindowModality(Qt::WindowModal);
+        
+        // 样式设置：无边框、无关闭按钮
+        // loadingDlg->setWindowFlags(Qt::Window | Qt::FramelessWindowHint | Qt::CustomizeWindowHint);
+        loadingDlg->setWindowFlags(Qt::Window | Qt::Tool | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint);
+        loadingDlg->setStyleSheet("background-color: white; border: 1px solid gray;");
+
+        // 添加布局和文字
+        QVBoxLayout *layout = new QVBoxLayout(loadingDlg);
+        QLabel *label = new QLabel("正在处理解析任务，请稍后...", loadingDlg);
+        layout->addWidget(label);
+    }
+
+    connect(thrSplitting, &ThreadSplitting::signalParserStatus, this, [&](bool true_start_false_end){
+        showLoadingDlgParser(true_start_false_end);
+    });
+    thrSplitting->start();
 }
+
+void CommIO::showLoadingDlgParser(bool show) 
+{ 
+    loadingDlg->setVisible(show); 
+    if (show)
+    {
+        loadingDlg->raise();
+        loadingDlg->activateWindow();
+        // 居中定位
+        loadingDlg->adjustSize();
+        loadingDlg->move(qApp->activeWindow()->geometry().center() - loadingDlg->rect().center());
+    }
+    qApp->activeWindow()->setEnabled(!show);
+}
+
+// void CommIO::showMsgBoxParser(bool show)
+// {
+
+// }
 
 void CommIO::reconnectSendCommandNetTLS()
 {

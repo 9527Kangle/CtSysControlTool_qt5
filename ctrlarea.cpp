@@ -4,10 +4,13 @@
 #include <QDir>
 #include <QFileDialog>
 #include <QMessageBox>
+#include <clocale>
 #include <cmath>
 #include <QStorageInfo>
 #include <QCheckBox>
 #include <qchar.h>
+#include <qdebug.h>
+#include <qglobal.h>
 #include <qvector.h>
 #include "commio.h"
 #include "dc.h"
@@ -46,7 +49,7 @@ CtrlArea::CtrlArea(QWidget *parent)
     connect(ui->comboBox_2, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &CtrlArea::saveSettings);
     connect(ui->lineEdit_3, &QLineEdit::textChanged, this, &CtrlArea::saveSettings);
     connect(ui->lineEdit_4, &QLineEdit::textChanged, this, &CtrlArea::saveSettings);
-    connect(ui->comboBox, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &CtrlArea::saveSettings);
+    // connect(ui->comboBox, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &CtrlArea::saveSettings);
     connect(ui->lineEdit_6, &QLineEdit::textChanged, this, &CtrlArea::saveSettings);
     connect(ui->lineEdit_7, &QLineEdit::textChanged, this, &CtrlArea::saveSettings);
     connect(ui->lineEdit_8, &QLineEdit::textChanged, this, &CtrlArea::saveSettings);
@@ -123,14 +126,12 @@ CtrlArea::CtrlArea(QWidget *parent)
     // 然后调用数据解析
     connect(ui->toolButton_2, &QToolButton::clicked, this, [&](){
         QString binFile = QFileDialog::getOpenFileName(this, tr("Select bin ..."));
-        if (CommIO::INST()->getXDMAClient()->channel6split(binFile))
+        QStringList splits;
+        splits << binFile;
+        if (CommIO::INST()->commandStartSplitParse(splits, true, true))
         {
-            QVector<QString> splits;
-            for (int i = 0; i < 6; i++)
-            {
-                splits.append(QString("%1.split%2").arg(binFile).arg(i + 1));
-            }
-            CommIO::INST()->dataParser(splits);
+            qDebug() << "解析器忙!";
+            return ;
         }
     }); 
 
@@ -178,6 +179,12 @@ CtrlArea::CtrlArea(QWidget *parent)
         }
     });
     t->start();
+
+    // 拆分进度
+    connect(CommIO::INST(), &CommIO::signalSplittingRateShare, this, [&](int progress)
+    {
+        ui->progressBar_2->setValue(progress);
+    });
 }
 
 CtrlArea::~CtrlArea()
@@ -273,9 +280,9 @@ void CtrlArea::loadSettings()
 
     ui->lineEdit_4->setText(QString::number(lightSourceOpticalPower));
 
-    if (measurementMode_index < 0 || measurementMode_index >= ui->comboBox->count())
-        measurementMode_index = 0;
-    ui->comboBox->setCurrentIndex(measurementMode_index);
+    // if (measurementMode_index < 0 || measurementMode_index >= ui->comboBox->count())
+    //     measurementMode_index = 0;
+    // ui->comboBox->setCurrentIndex(measurementMode_index);
 
     ui->lineEdit_6->setText(QString::number(numberOfCyclesOfMeasurement));
 
@@ -324,9 +331,9 @@ void CtrlArea::saveSettings()
         // settings.setValue("lightSourceOpticalPower", lightSourceOpticalPower);
     }
 
-    int measurementMode_index = ui->comboBox->currentIndex();
+    // int measurementMode_index = ui->comboBox->currentIndex();
     
-    DC::INST()["measurementMode_index"] = measurementMode_index;
+    // DC::INST()["measurementMode_index"] = measurementMode_index;
     // settings.setValue("measurementMode_index", measurementMode_index);
 
     int numberOfCyclesOfMeasurement = ui->lineEdit_6->text().toInt(&ok);

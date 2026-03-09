@@ -7,6 +7,8 @@ namespace Ui {
 class CtrlArea;
 }
 
+class ThreadSplitting;
+
 class CtrlArea : public QWidget
 {
     Q_OBJECT
@@ -23,6 +25,7 @@ private:
         TS_OFF,
     };
     Ui::CtrlArea *ui;
+    // ThreadSplitting *thrSplitting{nullptr};
     void loadSettings();
     void btnViewSet(bool checked);
     void setTLSStatus(TLS_STATUS st);

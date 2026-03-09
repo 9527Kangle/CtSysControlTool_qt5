@@ -5,6 +5,7 @@
 #include <QWaitCondition>
 #include <QThread>
 #include <QProcess>
+#include <functional>
 #include "carelkit.h"
 #include "xdma.h"
 
@@ -66,7 +67,7 @@ public:
     QVector<QString> getSplitsRecord() {
         return splitsRecord;
     };
-    bool channel6split(const QString& sourcePath);
+    bool channel6split(const QString& sourcePath, std::function<void(int)> cb = [] (int) {} );
 
 private:
     QProcess *myProcess{nullptr};

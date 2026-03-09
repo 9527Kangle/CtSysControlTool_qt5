@@ -168,6 +168,12 @@ MW::~MW()
 
 bool MW::eventFilter(QObject *watched, QEvent *event)
 {
+    // if (!CommIO::INST()->loadingDlgGet()->isHidden())
+    // {
+    //     CommIO::INST()->showLoadingDlgParser(true);
+    //     return false;
+    // }
+
 
     if (watched == scrollArea->viewport() && event->type() == QEvent::Resize)
     {

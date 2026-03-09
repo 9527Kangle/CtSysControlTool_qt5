@@ -98,7 +98,7 @@ int xdma_dev_read(xdma_handle handle, int channel_id, char *buf, size_t size)
 
     for (size_t i = 0; i < size / sizeof(uint16_t); ++i)
     {
-        buf_u16[0] = _seq + _ch * 2000; // *2000
+        buf_u16[0] = _seq + _ch;
         buf_u16 ++;
         if (++_ch >= 6)
         {

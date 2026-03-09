@@ -30,6 +30,9 @@ int main(int argc, char *argv[])
     
     MainApp a(argc, argv);
 
+    // 注册自定义类型，注意：类型名称必须完全匹配
+    qRegisterMetaType<CommIO::DataParserResultDirect>("DataParserResultDirect");
+
     // 获取程序可执行文件所在的绝对路径
     QString appPath = QCoreApplication::applicationDirPath();
     

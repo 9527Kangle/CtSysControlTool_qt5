@@ -86,7 +86,7 @@ add_executable(CtSysControlTool_qt5
   dialogabout.h dialogabout.cpp dialogabout.ui
   # qmltest.h qmltest.cpp qmltest.ui
   qcustomplot/qcustomplot.cpp qcustomplot/qcustomplot.h
-  commio.h commio.cpp commio_fsm.cpp 
+  commio.h commio.cpp commio_fsm.cpp commio_splitting.cpp
   commio_xdma.h commio_xdma.cpp commio_parser.cpp 
   scpi.h scpi.cpp
   dc.h dc.cpp

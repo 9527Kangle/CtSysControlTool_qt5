@@ -221,62 +221,6 @@
       </layout>
      </item>
      <item row="4" column="0">
-      <widget class="QLabel" name="label_13">
-       <property name="minimumSize">
-        <size>
-         <width>0</width>
-         <height>0</height>
-        </size>
-       </property>
-       <property name="text">
-        <string>Measurement Mode</string>
-       </property>
-      </widget>
-     </item>
-     <item row="4" column="1">
-      <layout class="QHBoxLayout" name="horizontalLayout_6">
-       <item>
-        <widget class="QComboBox" name="comboBox">
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
-           <horstretch>0</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
-         </property>
-         <property name="minimumSize">
-          <size>
-           <width>0</width>
-           <height>0</height>
-          </size>
-         </property>
-         <item>
-          <property name="text">
-           <string>capture</string>
-          </property>
-         </item>
-         <item>
-          <property name="text">
-           <string>demodulation</string>
-          </property>
-         </item>
-        </widget>
-       </item>
-       <item>
-        <widget class="QLabel" name="label_24">
-         <property name="minimumSize">
-          <size>
-           <width>55</width>
-           <height>0</height>
-          </size>
-         </property>
-         <property name="text">
-          <string/>
-         </property>
-        </widget>
-       </item>
-      </layout>
-     </item>
-     <item row="5" column="0">
       <widget class="QLabel" name="label_16">
        <property name="minimumSize">
         <size>
@@ -289,7 +233,7 @@
        </property>
       </widget>
      </item>
-     <item row="5" column="1">
+     <item row="4" column="1">
       <layout class="QHBoxLayout" name="horizontalLayout_7">
        <item>
         <widget class="QLineEdit" name="lineEdit_6">
@@ -313,7 +257,7 @@
        </item>
       </layout>
      </item>
-     <item row="6" column="0">
+     <item row="5" column="0">
       <widget class="QLabel" name="label_19">
        <property name="minimumSize">
         <size>
@@ -326,7 +270,7 @@
        </property>
       </widget>
      </item>
-     <item row="6" column="1">
+     <item row="5" column="1">
       <layout class="QHBoxLayout" name="horizontalLayout_8">
        <item>
         <widget class="QLineEdit" name="lineEdit_7">
@@ -350,7 +294,7 @@
        </item>
       </layout>
      </item>
-     <item row="7" column="0">
+     <item row="6" column="0">
       <widget class="QLabel" name="label_22">
        <property name="minimumSize">
         <size>
@@ -363,7 +307,7 @@
        </property>
       </widget>
      </item>
-     <item row="7" column="1">
+     <item row="6" column="1">
       <layout class="QHBoxLayout" name="horizontalLayout_9">
        <item>
         <widget class="QLineEdit" name="lineEdit_8"/>
@@ -383,7 +327,7 @@
        </item>
       </layout>
      </item>
-     <item row="8" column="0">
+     <item row="7" column="0">
       <widget class="QLabel" name="label_17">
        <property name="minimumSize">
         <size>
@@ -396,7 +340,7 @@
        </property>
       </widget>
      </item>
-     <item row="8" column="1">
+     <item row="7" column="1">
       <widget class="QComboBox" name="comboBox_3">
        <property name="sizePolicy">
         <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
@@ -417,7 +361,7 @@
        </item>
       </widget>
      </item>
-     <item row="9" column="0">
+     <item row="8" column="0">
       <widget class="QLabel" name="label_20">
        <property name="minimumSize">
         <size>
@@ -430,7 +374,7 @@
        </property>
       </widget>
      </item>
-     <item row="9" column="1">
+     <item row="8" column="1">
       <widget class="QCheckBox" name="checkBox">
        <property name="text">
         <string>(It will take more time)</string>
@@ -443,7 +387,7 @@
        </property>
       </widget>
      </item>
-     <item row="10" column="0">
+     <item row="9" column="0">
       <widget class="QLabel" name="label_23">
        <property name="minimumSize">
         <size>
@@ -456,7 +400,7 @@
        </property>
       </widget>
      </item>
-     <item row="10" column="1">
+     <item row="9" column="1">
       <widget class="QComboBox" name="comboBox_4">
        <property name="sizePolicy">
         <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
@@ -477,7 +421,7 @@
        </item>
       </widget>
      </item>
-     <item row="11" column="0">
+     <item row="10" column="0">
       <widget class="QLabel" name="label_25">
        <property name="minimumSize">
         <size>
@@ -490,7 +434,7 @@
        </property>
       </widget>
      </item>
-     <item row="11" column="1">
+     <item row="10" column="1">
       <layout class="QHBoxLayout" name="horizontalLayout_10">
        <item>
         <widget class="QLineEdit" name="lineEdit_9">
@@ -517,7 +461,7 @@
        </item>
       </layout>
      </item>
-     <item row="12" column="0">
+     <item row="11" column="0">
       <widget class="QLabel" name="label_27">
        <property name="minimumSize">
         <size>
@@ -530,14 +474,14 @@
        </property>
       </widget>
      </item>
-     <item row="12" column="1">
+     <item row="11" column="1">
       <widget class="QLabel" name="label_2">
        <property name="text">
         <string>TextLabel</string>
        </property>
       </widget>
      </item>
-     <item row="13" column="0">
+     <item row="12" column="0">
       <widget class="QLabel" name="label_28">
        <property name="minimumSize">
         <size>
@@ -550,14 +494,14 @@
        </property>
       </widget>
      </item>
-     <item row="13" column="1">
+     <item row="12" column="1">
       <widget class="QLabel" name="label_5">
        <property name="text">
         <string>TextLabel</string>
        </property>
       </widget>
      </item>
-     <item row="14" column="0">
+     <item row="13" column="0">
       <widget class="QLabel" name="label_29">
        <property name="minimumSize">
         <size>
@@ -570,14 +514,27 @@
        </property>
       </widget>
      </item>
-     <item row="14" column="1">
+     <item row="13" column="1">
       <widget class="QProgressBar" name="progressBar">
        <property name="value">
         <number>0</number>
        </property>
       </widget>
      </item>
-     <item row="15" column="1">
+     <item row="14" column="0">
+      <widget class="QLabel" name="label_30">
+       <property name="minimumSize">
+        <size>
+         <width>0</width>
+         <height>0</height>
+        </size>
+       </property>
+       <property name="text">
+        <string>第三方数据解包</string>
+       </property>
+      </widget>
+     </item>
+     <item row="14" column="1">
       <widget class="QToolButton" name="toolButton_2">
        <property name="minimumSize">
         <size>
@@ -591,7 +548,7 @@
       </widget>
      </item>
      <item row="15" column="0">
-      <widget class="QLabel" name="label_30">
+      <widget class="QLabel" name="label_31">
        <property name="minimumSize">
         <size>
          <width>0</width>
@@ -599,7 +556,14 @@
         </size>
        </property>
        <property name="text">
-        <string>第三方数据解包</string>
+        <string>拆分进度</string>
+       </property>
+      </widget>
+     </item>
+     <item row="15" column="1">
+      <widget class="QProgressBar" name="progressBar_2">
+       <property name="value">
+        <number>0</number>
        </property>
       </widget>
      </item>
