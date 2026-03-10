@@ -17,21 +17,29 @@ PlotDirect::PlotDirect(QWidget *parent) : QWidget(parent)
 
     for (int i = 0; i < 6; ++i) {
         QCustomPlot *plot = new QCustomPlot;
+        // 启用openGL
+        plot->setOpenGl(true);
         customPlots.append(plot);
         
         plot->addGraph();
-        plot->graph(0)->setPen(QPen(colors[i], 1.5));
+        // 线宽 0 被称为 Cosmetic Pen（装饰性画笔），它始终精确占据 1 个物理像素，渲染速度极快
+        plot->graph(0)->setPen(QPen(colors[i], 0));
         plot->graph(0)->setName(channelNames[i]);
         plot->graph(0)->setAdaptiveSampling(true);
         // 降低曲线质量
         plot->graph(0)->setScatterStyle(QCPScatterStyle(QCPScatterStyle::ssNone));
         
-        // plot->setInteractions(QCP::iRangeDrag | QCP::iRangeZoom | QCP::iSelectPlottables);
+        plot->setInteractions(QCP::iRangeDrag | QCP::iRangeZoom | QCP::iSelectPlottables);
+        // 限制拖拽：仅允许水平（X轴）拖拽
+        plot->axisRect()->setRangeDrag(Qt::Horizontal);
+        // 限制缩放：仅允许水平（X轴）缩放
+        plot->axisRect()->setRangeZoom(Qt::Horizontal);
         // 禁用交互以提升性能
-        plot->setInteractions(QCP::iSelectPlottables);
+        // plot->setInteractions(QCP::iSelectPlottables);
 
         // 禁用抗锯齿
         plot->setNoAntialiasingOnDrag(true);
+        plot->graph(0)->setAntialiased(false);
         
         if (i >= 3) {
             plot->xAxis->setLabel("波长(nm)");
@@ -64,13 +72,25 @@ void PlotDirect::plotData(const QVector<QVector<double>>& keys,
         return;
     }
 
+    double startNm = DC::INST()["TLS_start_nm"].toVar().toDouble();
+    double stopNm = DC::INST()["TLS_stop_nm"].toVar().toDouble();
+    double _x = (stopNm - startNm) / keys[0].size();
+
     for (int ch = 0; ch < 6; ++ch) 
     {
         if (keys[ch].size() != values[ch].size()) {
             continue;
         }
 
-        customPlots[ch]->graph(0)->setData(keys[ch], values[ch]);
+        // 创建一个副本用于显示，不破坏原始 keys 变量
+        QVector<double> displayKeys = keys[ch];
+        
+        // 线性映射：将 0 ~ keys[ch].size() 映射到 startNm~stopNm
+        for (double &val : displayKeys) {
+            val = val * _x + startNm;
+        }
+
+        customPlots[ch]->graph(0)->setData(displayKeys, values[ch]);
     
         // customPlots[ch]->xAxis->setRange(keys[ch].first(), keys[ch].last());
         // double minVal = *std::min_element(values[ch].begin(), values[ch].end());
@@ -79,9 +99,18 @@ void PlotDirect::plotData(const QVector<QVector<double>>& keys,
         // if (padding < 0.1) padding = 0.1;
         // customPlots[ch]->yAxis->setRange(minVal - padding, maxVal + padding);
     
+        // 只有当你希望它“自动滚动”时才调用这些
+        // 如果用户正在拖拽，QCustomPlot 会自动处理，你不需要在这里写 setRange
+        // if (!customPlots[ch]->xAxis->selectedParts().testFlag(QCPAxis::spAxis)) { 
+        //     customPlots[ch]->yAxis->setRange(-12000, 12000);
+        //     customPlots[ch]->xAxis->rescale();
+        // }
+
         customPlots[ch]->yAxis->setRange(-12000, 12000);
         customPlots[ch]->xAxis->rescale();
+
         // customPlots[ch]->rescaleAxes();
-        customPlots[ch]->replot();
+        // 队列重绘 (Queued Replot)，它会合并短时间内的多次重绘请求，避免阻塞 UI 线程
+        customPlots[ch]->replot(QCustomPlot::rpQueuedReplot);
     }
 }

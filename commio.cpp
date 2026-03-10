@@ -674,7 +674,7 @@ void CommIO::showLoadingDlgParser(bool show)
         loadingDlg->adjustSize();
         loadingDlg->move(qApp->activeWindow()->geometry().center() - loadingDlg->rect().center());
     }
-    qApp->activeWindow()->setEnabled(!show);
+    // qApp->activeWindow()->setEnabled(!show);
 }
 
 // void CommIO::showMsgBoxParser(bool show)

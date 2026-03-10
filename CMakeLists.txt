@@ -25,7 +25,7 @@ endif()
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(Qt5 REQUIRED COMPONENTS Widgets LinguistTools SerialPort Network QuickControls2)
+find_package(Qt5 REQUIRED COMPONENTS Widgets LinguistTools SerialPort Network QuickControls2 OpenGL)
 
 set(TS_FILES CtSysControlTool_qt5_zh_CN.ts)
 qt5_create_translation(QM_FILES ${CMAKE_SOURCE_DIR} ${TS_FILES})
@@ -100,9 +100,11 @@ add_executable(CtSysControlTool_qt5
   ${QM_FILES}
 )
 
-# target_compile_definitions(CtSysControlTool_qt5
-#     PRIVATE -DQT_NO_PRINTER
-# )
+# 注入全局宏定义，告诉 QCustomPlot 启用 OpenGL 代码分支（非常关键！）
+target_compile_definitions(CtSysControlTool_qt5
+    # PRIVATE -DQT_NO_PRINTER
+    PRIVATE QCUSTOMPLOT_USE_OPENGL
+)
 
 target_link_libraries(CtSysControlTool_qt5 
   PRIVATE Qt5::Widgets
@@ -110,6 +112,8 @@ target_link_libraries(CtSysControlTool_qt5
   PRIVATE Qt5::Network
   PRIVATE Qt5::QuickControls2
   PRIVATE aio
+  PRIVATE Qt5::OpenGL
+  GL
 )
 
 target_include_directories(CtSysControlTool_qt5

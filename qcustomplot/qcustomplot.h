@@ -29,6 +29,9 @@
 #include <QtCore/qglobal.h>
 
 // carel
+#include <QtGui/QOpenGLPaintDevice>
+#include <QtGui/QOpenGLContext>
+#include <QtGui/QOpenGLFunctions>
 #define QT_NO_PRINTER             1
 
 // some Qt version/configuration dependent macros to include or exclude certain code paths:

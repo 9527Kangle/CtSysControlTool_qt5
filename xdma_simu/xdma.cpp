@@ -90,7 +90,7 @@ int xdma_dev_read(xdma_handle handle, int channel_id, char *buf, size_t size)
     g_total_sample_index += num_samples;
     return static_cast<int>(size);
 #endif
-#if 1
+#if 0
     static uint16_t _seq = 0;
     static int _ch = 0;
     
@@ -99,6 +99,25 @@ int xdma_dev_read(xdma_handle handle, int channel_id, char *buf, size_t size)
     for (size_t i = 0; i < size / sizeof(uint16_t); ++i)
     {
         buf_u16[0] = _seq + _ch;
+        buf_u16 ++;
+        if (++_ch >= 6)
+        {
+            _ch = 0;
+            ++_seq;
+        }
+    }
+#endif
+
+#if 1
+    static int16_t _seq = 0;
+    static int _ch = 0;
+    
+    int16_t *buf_u16 = (int16_t *)buf;
+
+    for (size_t i = 0; i < size / sizeof(int16_t); ++i)
+    {
+        buf_u16[0] = std::sin((float)(_seq) * 0.001f) * 8000;
+        // buf_u16[0] = 0;
         buf_u16 ++;
         if (++_ch >= 6)
         {
