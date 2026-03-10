@@ -29,7 +29,7 @@ PlotDirect::PlotDirect(QWidget *parent) : QWidget(parent)
         // 降低曲线质量
         plot->graph(0)->setScatterStyle(QCPScatterStyle(QCPScatterStyle::ssNone));
         
-        plot->setInteractions(QCP::iRangeDrag | QCP::iRangeZoom | QCP::iSelectPlottables);
+        plot->setInteractions(QCP::iRangeDrag | QCP::iRangeZoom/* | QCP::iSelectPlottables*/);
         // 限制拖拽：仅允许水平（X轴）拖拽
         plot->axisRect()->setRangeDrag(Qt::Horizontal);
         // 限制缩放：仅允许水平（X轴）缩放

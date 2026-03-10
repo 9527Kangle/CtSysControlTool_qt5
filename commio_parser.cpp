@@ -14,6 +14,9 @@
 #include <QDir>
 #include <QFile>
 #include <QDataStream>
+#include <QtConcurrent/QtConcurrent>
+#include <QFutureSynchronizer>
+#include <QtEndian> // 用于 qFromLittleEndian
 #include <qmath.h>
 #include "dc.h"
 
@@ -37,34 +40,20 @@ bool CommIO::checkBusySplitParse()
 /// @param splits 每个通道的RAW数据文件名
 void CommIO::dataParser(QVector<QString> splits)
 {
-    // qDebug() << "++++++++++++++++++++++++++++++++++++++++++";
-    // static QThread *_thr = nullptr;
-    // if (_thr)
-    // {
-    //     qCritical() << "解析器忙!";
-    //     return ;
-    // }
-
-    // _thr = new QThread(this);
-
-
     if (splits.size() != 6)
     {
         qCritical() << "参数错误!";
         return ;
     }
 
-    // double start = DC::INST()["TLS_start_nm"].toVar().toFloat();
-    // double stop = DC::INST()["TLS_stop_nm"].toVar().toFloat();
-
-    static double startOld = 0;
-    static double stopOld  = 0;
-    static double stepOld  = 0;
-
     DataParserResultDirect resultDirect;
+    // 提前为 6 个通道分配好外层 QVector 的空间
+    resultDirect.values.resize(6);
+    resultDirect.keys.resize(6);
 
-    // double _TLS_start_nm = DC::INST()["TLS_start_nm"].toVar().toFloat();
-
+    // 使用 QFutureSynchronizer 管理并行任务
+    QFutureSynchronizer<void> synchronizer;
+#if 0
     // 循环解析 6 个通道文件
     for (int ch = 0; ch < 6; ++ch) 
     {
@@ -96,6 +85,58 @@ void CommIO::dataParser(QVector<QString> splits)
         file.close();
     }
     // qDebug() << "++++++++++++++++++++++++++++++++++++++++++";
+
+#else
+    for (int ch = 0; ch < 6; ++ch) 
+    {
+        // 将每个通道的解析抛入线程池并行执行
+        synchronizer.addFuture(QtConcurrent::run([=, &resultDirect]() {
+            QString fileName = splits[ch];
+            QFile file(fileName);
+            if (!file.open(QIODevice::ReadOnly)) {
+                qCritical() << "无法打开文件:" << fileName;
+                return;
+            }
+
+            qint64 fileSize = file.size();
+            // 计算 16-bit 数据的个数
+            int dataCount = fileSize / sizeof(int16_t);
+
+            // 预分配内存，彻底避免 append 导致的扩容耗时
+            resultDirect.values[ch].resize(dataCount);
+            resultDirect.keys[ch].resize(dataCount);
+
+            // 获取底层数据指针，直接操作内存，速度最快
+            double* pValues = resultDirect.values[ch].data();
+            double* pKeys   = resultDirect.keys[ch].data();
+
+            // 文件内存映射 (Memory Mapping)
+            uchar* mappedData = file.map(0, fileSize);
+            if (mappedData) {
+                const int16_t* rawData = reinterpret_cast<const int16_t*>(mappedData);
+                for (int i = 0; i < dataCount; ++i) {
+                    // qFromLittleEndian 确保大小端兼容，在 x86/x64 上会被编译器优化为无开销的强制转换
+                    pValues[i] = static_cast<double>(qFromLittleEndian<int16_t>(rawData[i]));
+                    pKeys[i]   = static_cast<double>(i);
+                }
+                file.unmap(mappedData);
+            } else {
+                // Fallback 方案：如果系统不支持 map 或内存不足，则使用 bulk 一次性读取
+                QByteArray buffer = file.readAll();
+                const int16_t* rawData = reinterpret_cast<const int16_t*>(buffer.constData());
+                for (int i = 0; i < dataCount; ++i) {
+                    pValues[i] = static_cast<double>(qFromLittleEndian<int16_t>(rawData[i]));
+                    pKeys[i]   = static_cast<double>(i);
+                }
+            }
+            file.close();
+        }));
+    }
+
+    // 阻塞等待所有 6 个通道的文件解析完毕
+    synchronizer.waitForFinished();
+#endif
+
     // 显示
     emit signalDataParser(resultDirect);
 }
