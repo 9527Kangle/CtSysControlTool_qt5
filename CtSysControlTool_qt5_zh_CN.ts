@@ -158,7 +158,7 @@
     </message>
     <message>
         <location filename="ctrlarea.ui" line="546"/>
-        <location filename="ctrlarea.cpp" line="125"/>
+        <location filename="ctrlarea.cpp" line="128"/>
         <source>Select bin ...</source>
         <translation type="unfinished"></translation>
     </message>
@@ -179,7 +179,7 @@
     </message>
     <message>
         <location filename="ctrlarea.ui" line="603"/>
-        <location filename="ctrlarea.cpp" line="370"/>
+        <location filename="ctrlarea.cpp" line="377"/>
         <source>START</source>
         <translation>开始</translation>
     </message>
@@ -189,57 +189,57 @@
         <translation>空间精度</translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="90"/>
+        <location filename="ctrlarea.cpp" line="93"/>
         <source>READY</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="100"/>
+        <location filename="ctrlarea.cpp" line="103"/>
         <source>COMPLETED</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="107"/>
+        <location filename="ctrlarea.cpp" line="110"/>
         <source>ABORT:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="115"/>
+        <location filename="ctrlarea.cpp" line="118"/>
         <source>RUNNING</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="215"/>
+        <location filename="ctrlarea.cpp" line="222"/>
         <source>Power ON</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="221"/>
+        <location filename="ctrlarea.cpp" line="228"/>
         <source>Power OFF</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="227"/>
+        <location filename="ctrlarea.cpp" line="234"/>
         <source>Unknown</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="356"/>
+        <location filename="ctrlarea.cpp" line="363"/>
         <source>Select save path...</source>
         <translation>选择保存路径...</translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="370"/>
+        <location filename="ctrlarea.cpp" line="377"/>
         <source>STOP</source>
         <translation>停止</translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="394"/>
+        <location filename="ctrlarea.cpp" line="401"/>
         <source>Ensure</source>
         <translation type="unfinished">确认</translation>
     </message>
     <message>
-        <location filename="ctrlarea.cpp" line="394"/>
+        <location filename="ctrlarea.cpp" line="401"/>
         <source>Clear history?</source>
         <translation type="unfinished">清空历史记录？</translation>
     </message>
@@ -512,53 +512,63 @@
         <translation>导出</translation>
     </message>
     <message>
-        <location filename="halconfig.cpp" line="22"/>
+        <location filename="halconfig.cpp" line="23"/>
         <source>not selected</source>
         <translation type="unfinished">未选择</translation>
     </message>
     <message>
-        <location filename="halconfig.cpp" line="326"/>
+        <location filename="halconfig.cpp" line="327"/>
         <source>not select</source>
         <translation type="unfinished">未选择</translation>
     </message>
     <message>
-        <location filename="halconfig.cpp" line="391"/>
+        <location filename="halconfig.cpp" line="340"/>
+        <source>Network interface confirmation</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="halconfig.cpp" line="401"/>
+        <source>Reconnect tolerance(s)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="halconfig.cpp" line="425"/>
         <source>Are you ensure?</source>
         <translation type="unfinished">是否确认?</translation>
     </message>
     <message>
-        <location filename="halconfig.cpp" line="821"/>
+        <location filename="halconfig.cpp" line="827"/>
         <source>Select config file...</source>
         <translation type="unfinished">选择配置文件...</translation>
     </message>
     <message>
-        <location filename="halconfig.cpp" line="857"/>
+        <location filename="halconfig.cpp" line="863"/>
         <source>warning</source>
         <translation type="unfinished">警告</translation>
     </message>
     <message>
-        <location filename="halconfig.cpp" line="857"/>
+        <location filename="halconfig.cpp" line="863"/>
         <source>The file doesn&apos;t seem to be correct!</source>
         <translation type="unfinished">文件好像无效!</translation>
     </message>
     <message>
-        <location filename="halconfig.cpp" line="871"/>
+        <location filename="halconfig.cpp" line="877"/>
         <source>Export config file to...</source>
         <translation type="unfinished">导出配置文件至...</translation>
     </message>
     <message>
-        <location filename="halconfig.cpp" line="886"/>
-        <location filename="halconfig.cpp" line="890"/>
+        <location filename="halconfig.cpp" line="892"/>
+        <location filename="halconfig.cpp" line="896"/>
         <source>Result</source>
         <translation type="unfinished">结果</translation>
     </message>
     <message>
-        <location filename="halconfig.cpp" line="886"/>
+        <location filename="halconfig.cpp" line="892"/>
         <source>Success</source>
         <translation type="unfinished">成功</translation>
     </message>
     <message>
-        <location filename="halconfig.cpp" line="890"/>
+        <location filename="halconfig.cpp" line="896"/>
         <source>Failed</source>
         <translation type="unfinished">失败</translation>
     </message>
@@ -607,22 +617,22 @@
         <translation>连续测量系统控制工具</translation>
     </message>
     <message>
-        <location filename="mw.cpp" line="194"/>
+        <location filename="mw.cpp" line="200"/>
         <source>Authentication</source>
         <translation>授权</translation>
     </message>
     <message>
-        <location filename="mw.cpp" line="195"/>
+        <location filename="mw.cpp" line="201"/>
         <source>Enter the administrator password to access this page:</source>
         <translation>请输入管理密码以访问此页面：</translation>
     </message>
     <message>
-        <location filename="mw.cpp" line="212"/>
+        <location filename="mw.cpp" line="218"/>
         <source>ERROR</source>
         <translation>错误</translation>
     </message>
     <message>
-        <location filename="mw.cpp" line="212"/>
+        <location filename="mw.cpp" line="218"/>
         <source>Incorrect password~!</source>
         <translation>密码错误~!</translation>
     </message>

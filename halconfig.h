@@ -25,12 +25,12 @@ signals:
 
 private:
     Ui::HalConfig *ui;
-    QTimer *timerInterfaceMonitor;
     // void saveSetting();
     void _commio_reconnect();
     void _setGroupBoxColor(QGroupBox* box, QString colorName);
     // 计算:(起始 - 终止) / 扫描速度 * 采样频率
     void caluSize();
+    bool _startupRestore{false}; // 启动恢复标记，避免双重弹窗
 
 private slots:
     void slotImport();

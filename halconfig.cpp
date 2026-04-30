@@ -7,6 +7,7 @@
 #include <QNetworkInterface>
 #include <QMessageBox>
 #include <QFileDialog>
+#include <QSpinBox>
 #include "dc.h"
 #include "tools.h"
 
@@ -326,25 +327,39 @@ HalConfig::HalConfig(QWidget *parent)
     _nil << tr("not select");
     _nil << getNetInterfaces();
     ui->comboBox_5->addItems(_nil);
-    ui->comboBox_5->setCurrentIndex(0); // 固定未选择！！
-    // if (!_nil.contains(comm_netIf_TLS))
-    // {
-    //     comm_netIf_TLS = "";
-    // }
-    // for (int i = 0; i < _nil.size(); ++i)
-    // {
-    //     auto& _ = _nil[i];
-    //     if (_ == comm_netIf_TLS)
-    //     {
-    //         ui->comboBox_5->setCurrentIndex(i);
-    //         break;
-    //     }
-    // }
+    ui->comboBox_5->setCurrentIndex(0); // 默认未选择
+    // 延迟显示网卡接口确认对话框，避免在构造函数中启动嵌套事件循环导致段错误
+    QTimer::singleShot(0, this, [this]()
+    {
+        QString savedNetIf = DC::INST()["comm_netIf_TLS"].toVar().toString();
+        if (!savedNetIf.isEmpty())
+        {
+            int savedIndex = ui->comboBox_5->findText(savedNetIf);
+            if (savedIndex > 0)
+            {
+                if (QMessageBox::question(this, tr("Network interface confirmation"),
+                        QString("上次使用的网卡接口为 %1，是否继续使用？").arg(savedNetIf),
+                        QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes)
+                    == QMessageBox::Yes)
+                {
+                    _startupRestore = true;
+                    ui->comboBox_5->setCurrentIndex(savedIndex);
+                    _startupRestore = false;
+                }
+            }
+        }
+    });
     connect(ui->comboBox_5, &QComboBox::currentTextChanged, this, [&](const QString &text)
     {
-        timerInterfaceMonitor->stop();
         if (ui->comboBox_5->currentIndex() == 0)
             return ;
+        // 启动恢复时跳过警告弹窗
+        if (_startupRestore)
+        {
+            DC::INST()["comm_netIf_TLS"] = text;
+            _commio_reconnect();
+            return;
+        }
         if (QMessageBox::StandardButton::Cancel == QMessageBox::warning(this, "切换LAN接口警告", "请不要选择其它网卡！\n否则将导致该网卡不可上网！", 
             QMessageBox::StandardButton::Yes, QMessageBox::StandardButton::Cancel))
         {
@@ -352,8 +367,7 @@ HalConfig::HalConfig(QWidget *parent)
             ui->comboBox_5->setCurrentIndex(0);
             return ;
         }
-        // QSettings settings;
-        // settings.setValue("comm_netIf_TLS", text);
+        DC::INST()["comm_netIf_TLS"] = text;
         _commio_reconnect();
     });
 
@@ -381,6 +395,26 @@ HalConfig::HalConfig(QWidget *parent)
 #endif
         _commio_reconnect();
     });
+
+    // 重连等待时间设置
+    {
+        QLabel *labelReconnectTolerance = new QLabel(tr("Reconnect tolerance(s)"), this);
+        QSpinBox *spinReconnectTolerance = new QSpinBox(this);
+        spinReconnectTolerance->setRange(1, 300);
+        spinReconnectTolerance->setSuffix(" s");
+        int _reconnect_tolerance = DC::INST()["reconnect_tolerance_sec"].toVar().toInt();
+        if (_reconnect_tolerance <= 0) _reconnect_tolerance = 15;
+        spinReconnectTolerance->setValue(_reconnect_tolerance);
+        
+        // 添加到 groupBox_5 的 gridLayout_3 中
+        int nextRow = ui->gridLayout_3->rowCount();
+        ui->gridLayout_3->addWidget(labelReconnectTolerance, nextRow, 0);
+        ui->gridLayout_3->addWidget(spinReconnectTolerance, nextRow, 1);
+        
+        connect(spinReconnectTolerance, QOverload<int>::of(&QSpinBox::valueChanged), this, [](int val){
+            DC::INST()["reconnect_tolerance_sec"] = val;
+        });
+    }
 
     _commio_reconnect();
 
@@ -640,35 +674,7 @@ HalConfig::HalConfig(QWidget *parent)
     // });
     // _t->start(100);
 
-    timerInterfaceMonitor = new QTimer(this);
-    timerInterfaceMonitor->setInterval(3000);
-    timerInterfaceMonitor->setTimerType(Qt::TimerType::VeryCoarseTimer);
-    connect(timerInterfaceMonitor, &QTimer::timeout, this, [&](){
-        
-        QString interface = ui->comboBox_5->currentText();
-        if (Tools::NetGetIpv4Addr(interface).isEmpty())
-        {
-            QString _msg = QString("检测到网卡 %1 异常！光源可能卡死/重启，是否重新设置网卡？").arg(interface);
-            qCritical() << _msg;
-            timerInterfaceMonitor->stop();
-            if (QMessageBox::warning(this, "警告", _msg, 
-                    QMessageBox::StandardButton::Yes, QMessageBox::StandardButton::No)
-                    == QMessageBox::StandardButton::Yes) 
-            {
-                _commio_reconnect();
-            }
-            
-        }
-    });
 
-    connect(CommIO::INST()->getScpiClient(), &ScpiClient::signalConnStatus, this, [&](bool succ){
-        timerInterfaceMonitor->stop();
-        if (succ)
-        {
-            qInfo() << "重置网卡检测周期";
-            timerInterfaceMonitor->start();
-        }
-    });
 }
 
 HalConfig::~HalConfig()

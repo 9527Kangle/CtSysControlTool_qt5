@@ -1,9 +1,12 @@
 ﻿cmake_minimum_required(VERSION 3.5)
 
 project(CtSysControlTool_qt5
-    VERSION 1.0.1
+    VERSION 1.0.2
     LANGUAGES CXX
 )
+
+# 生成compile_commands.json
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)

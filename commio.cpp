@@ -17,6 +17,9 @@
 #include <QEventLoop>
 #include <QCoreApplication>
 #include <QDateTime>
+#include <QDir>
+#include <QFile>
+#include <QTextStream>
 #include <QVBoxLayout>
 #include <QLabel>
 #include "./commio_handler_tls.hpp"
@@ -63,6 +66,13 @@ void ScpiClient::reconnect()
     addrChangedFlag = true;
 }
 
+void ScpiClient::setNetworkConfig(const QString& netIf, const QString& localIp)
+{
+    QMutexLocker locker(&rmutex);
+    _netInterface = netIf;
+    _localIp = localIp;
+}
+
 void ScpiClient::initInThread(void)
 {
     qDebug() << "Worker thread id:" << QThread::currentThreadId();
@@ -88,6 +98,7 @@ void ScpiClient::initInThread(void)
         }
     });
     // timerForDisconn->start(1000);
+    _netRecoveryTimer.start();
 }
 
 void ScpiClient::checkConnection()
@@ -128,7 +139,24 @@ void ScpiClient::checkConnection()
                 QString ipStr = QString::fromStdString(match[1].str());
                 QString portStr = QString::fromStdString(match[2].str());
                 ushort port = portStr.toUShort();
-                
+
+                // 自动恢复网卡（5秒冷却）
+                if (!_netInterface.isEmpty() && !_localIp.isEmpty())
+                {
+                    if (!_netRecoveryTimer.isValid() || _netRecoveryTimer.elapsed() >= 5000)
+                    {
+#if !defined(__x86_64__) && !defined(_M_X64)
+                        QString ifconfigCmd = QString("ifconfig %1 %2 netmask %3 up")
+                            .arg(_netInterface).arg(_localIp).arg("255.255.255.0");
+                        qWarning() << "自动恢复网卡:" << ifconfigCmd;
+                        QProcess::execute(ifconfigCmd);
+#else
+                        qWarning() << "跳过ifconfig(x86模拟)";
+#endif
+                        _netRecoveryTimer.restart();
+                    }
+                }
+
                 qDebug() << "准备连接 " << ipStr << ":" << port;
                 tcpSocket->connectToHost(QHostAddress(ipStr), port);
             }
@@ -475,6 +503,11 @@ CommIO::CommIO(
     //         return ;
     //     engineDAC->processLine(QString(resp).remove('\"'));
     // });
+    // 跟踪SCPI连接状态
+    connect(scpiCliTLS, &ScpiClient::signalConnStatus, this, [this](bool succ){
+        _scpiConnected = succ;
+    });
+
     reconnectSendCommandNetTLS();
     // connect(this, &CommIO::signalSendCommandNetTLS, scpiCliTLS, &ScpiClient::slotSendCommand);
     // connect(this, &CommIO::signalSendCommandNetDAC, scpiCliDAC, &ScpiClient::slotSendCommand);
@@ -758,6 +791,9 @@ void CommIO::start(bool c, bool debug)
                 .arg(QDateTime::currentDateTime().toString("yyyy-MM-dd-HH-mm-ss-zzz"));
         qDebug() << "确定目录: " << _dir;
 
+        _cycleRecords.clear();
+        _currentRecord = CycleRecord{};
+
         emit signalStart(c);
         // qDebug() << "---------------------signalStart TX";
     }
@@ -783,21 +819,62 @@ void CommIO::reconnect(
         const QString& opeCom, uint opeBaud,
         const QString& ecaCom, uint ecaBaud)
 {
-#if defined(__x86_64__) || defined(_M_X64)
-    qWarning() << "跳过ifconfig";
-#else
-    // 格式: ifconfig eth0 192.168.1.100 netmask 255.255.255.0 up
-    QString cmd = QString("ifconfig %1 %2 netmask %3 up")
-                .arg(tlsNetIf).arg(tlsIpLocal).arg("255.255.255.0");
-    qWarning() << "###命令:" << cmd;
-    QProcess::execute(cmd);
-#endif
+    // 将网卡配置传递给 ScpiClient，由其在每次重连前自动执行 ifconfig
+    scpiCliTLS->setNetworkConfig(tlsNetIf, tlsIpLocal);
     scpiCliTLS->reconnect(QString("%1:%2").arg(tlsIp).arg(tlsPort));
     // scpiCliDAC->reconnect(QString("%1:%2").arg(dacIp).arg(dacPort));
     serCusCliOPE->close();
     serCusCliECA->close();
     serCusCliOPE->reopen(opeCom, opeBaud);
     serCusCliECA->reopen(ecaCom, ecaBaud);
+}
+
+void CommIO::exportCycleRecords()
+{
+    if (_cycleRecords.isEmpty() || _dir.isEmpty()) return;
+
+    QString fileName = QString("测量记录_%1.txt")
+        .arg(QDateTime::currentDateTime().toString("yyyy-MM-dd_HH-mm-ss"));
+    QString filePath = QDir(_dir).filePath(fileName);
+
+    QFile file(filePath);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Text))
+    {
+        qWarning() << "无法创建测量记录文件:" << filePath;
+        return;
+    }
+
+    QTextStream out(&file);
+    out.setCodec("UTF-8");
+
+    // 标题
+    out << QString("=").repeated(80) << "\n";
+    out << QString("  测量记录\n");
+    out << QString("  导出时间: %1\n").arg(QDateTime::currentDateTime().toString("yyyy-MM-dd HH:mm:ss"));
+    out << QString("  共 %1 条记录\n").arg(_cycleRecords.size());
+    out << QString("=").repeated(80) << "\n\n";
+
+    for (int i = 0; i < _cycleRecords.size(); ++i)
+    {
+        const auto& r = _cycleRecords[i];
+        out << QString("--- 记录 #%1 ---\n").arg(i + 1);
+        out << QString("  大轮次:     %1\n").arg(r.cycle);
+        out << QString("  小轮次(组): %1\n").arg(r.group);
+        out << QString("  开始时间:   %1\n").arg(r.startTime);
+        out << QString("  结束时间:   %1\n").arg(r.endTime);
+        out << QString("  OPE设置:    %1\n").arg(r.opeCmd);
+        out << QString("  ECA设置:    %1\n").arg(r.ecaCmd);
+        out << QString("  TLS命令:    %1\n").arg(r.tlsCmd);
+        out << QString("  数据文件:   %1\n").arg(r.dataFile);
+        out << QString("  状态:       %1\n").arg(r.status);
+        out << "\n";
+    }
+
+    out << QString("=").repeated(80) << "\n";
+    out << "END\n";
+
+    file.close();
+    qInfo() << "测量记录已导出:" << filePath << "共" << _cycleRecords.size() << "条";
 }
 
 void CommIO::clearQueryBits(quint64 bits)

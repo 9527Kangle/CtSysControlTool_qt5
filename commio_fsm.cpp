@@ -11,6 +11,7 @@
 #include <QProcess>
 #include <QDateTime>
 #include <QDir>
+#include <QFileInfo>
 #include <QMessageBox>
 #include "dc.h"
 #include "commio_xdma.h"
@@ -38,6 +39,64 @@ void CommIO::fsm()
     };
     
     FSM_STEP _last_step = step;
+
+    // === 通信失败等待重连逻辑 ===
+    if (startFlag && step != IDLE && step != UNINIT && !_scpiConnected)
+    {
+        if (!_waitingReconnect)
+        {
+            _waitingReconnect = true;
+            _reconnectWaitTimer.restart();
+            qWarning() << "SCPI通信中断，等待重连...";
+        }
+        
+        double toleranceSec = DC::INST()["reconnect_tolerance_sec"].toVar().toDouble();
+        if (toleranceSec <= 0) toleranceSec = 15.0;
+        
+        if (_reconnectWaitTimer.elapsed() >= static_cast<qint64>(toleranceSec * 1000))
+        {
+            qCritical() << QString("重连等待超过%1秒，终止测试").arg(toleranceSec);
+            _waitingReconnect = false;
+            _currentRecord.status = "通信中断超时";
+            _currentRecord.endTime = QDateTime::currentDateTime().toString("yyyy-MM-dd HH:mm:ss");
+            _cycleRecords.append(_currentRecord);
+            exportCycleRecords();
+            startFlag = false;
+            step = IDLE;
+            abortMsg = QString("SCPI通信中断超过%1秒").arg(toleranceSec);
+            // 不 return，让下面的状态变化检测逻辑执行
+        }
+        else
+        {
+            return; // 等待中，跳过正常FSM处理
+        }
+    }
+    else if (_waitingReconnect && _scpiConnected)
+    {
+        qInfo() << "SCPI通信恢复，重新开始当前组测试";
+        _waitingReconnect = false;
+        _currentRecord.status = "通信中断，已重试";
+
+        // 如果正在采集或拆分中，停止采集卡
+        if (step == DATAHANDLE_XFER || step == DATAHANDLE_SPLITTING)
+        {
+            DACCli->stop();
+        }
+
+        // 清理当前组的中间状态
+        queryMask = 0;
+        queryMaskArgs.clear();
+        restartFlag = false;
+        abortFlag = false;
+
+        // 清空SCPI信号队列，避免残留命令干扰
+        reconnectSendCommandNetTLS();
+
+        // 回退到IDLE，保持 startFlag=true、curCycleCount 和 curGroupCount 不变
+        // 下一个FSM周期会自动从 IDLE → CHECKCOMM 重新开始当前组的测试流程
+        step = IDLE;
+    }
+
     switch (step)
     {
         case UNINIT:
@@ -237,6 +296,21 @@ void CommIO::fsm()
             if (checkQueryBits(
                 S_OPE_ALL | S_ECA_VOA01))
             {
+                // 初始化当前组测量记录
+                _currentRecord = CycleRecord{};
+                _currentRecord.cycle = curCycleCount + 1;
+                _currentRecord.group = curGroupCount + 1;
+                _currentRecord.startTime = QDateTime::currentDateTime().toString("yyyy-MM-dd HH:mm:ss");
+                _currentRecord.opeCmd = getOPESet(curGroupCount);
+                _currentRecord.ecaCmd = getECASet(curGroupCount);
+                {
+                    double _start = DC::INST()["TLS_start_nm"].toVar().toFloat();
+                    double _stop = DC::INST()["TLS_stop_nm"].toVar().toFloat();
+                    double _spe = DC::INST()["TLS_speed_nm_s"].toVar().toFloat();
+                    _currentRecord.tlsCmd = QString("STAR:%1nm STOP:%2nm SPE:%3nm/s")
+                        .arg(_start).arg(_stop).arg(_spe);
+                }
+
                 qDebug() << "让采集卡进入采集模式";
 
                 int DAC_REFVOL = DC::INST()["DAC_REFVOL"].toVar().toInt();
@@ -259,6 +333,14 @@ void CommIO::fsm()
 
                     emit signalSendCommandNetTLS(QString(":WAV:SWE 0"), 10);
 
+                    // 记录当前未完成的组
+                    if (!_currentRecord.startTime.isEmpty() && _currentRecord.endTime.isEmpty())
+                    {
+                        _currentRecord.endTime = QDateTime::currentDateTime().toString("yyyy-MM-dd HH:mm:ss");
+                        _currentRecord.status = "测试中断";
+                        _cycleRecords.append(_currentRecord);
+                    }
+                    exportCycleRecords();
                     startFlag = false;
                     abortMsg = "断点处理 结束";
                     step = IDLE;
@@ -272,6 +354,14 @@ void CommIO::fsm()
                                 static_cast<XDMAClient::RefClock>(DAC_REFCLK)))
                     {
                         qCritical() << "让采集卡进入采集模式 失败";
+                        // 记录当前未完成的组
+                        if (!_currentRecord.startTime.isEmpty() && _currentRecord.endTime.isEmpty())
+                        {
+                            _currentRecord.endTime = QDateTime::currentDateTime().toString("yyyy-MM-dd HH:mm:ss");
+                            _currentRecord.status = "测试中断";
+                            _cycleRecords.append(_currentRecord);
+                        }
+                        exportCycleRecords();
                         startFlag = false;
                         abortMsg = "让采集卡进入采集模式 失败";
                         step = IDLE;
@@ -315,11 +405,27 @@ void CommIO::fsm()
                 DACCli->stop();
                 if (!startFlag)
                 {
+                    // 记录当前未完成的组
+                    if (!_currentRecord.startTime.isEmpty() && _currentRecord.endTime.isEmpty())
+                    {
+                        _currentRecord.endTime = QDateTime::currentDateTime().toString("yyyy-MM-dd HH:mm:ss");
+                        _currentRecord.status = "测试中断";
+                        _cycleRecords.append(_currentRecord);
+                    }
+                    exportCycleRecords();
                     step = IDLE;
                     abortMsg = "中断流程";
                 }
                 else
                 {
+                    // 记录当前组完成信息
+                    _currentRecord.dataFile = curFilesFullName.isEmpty()
+                        ? QString() : QFileInfo(curFilesFullName.last()).fileName();
+                    _currentRecord.endTime = QDateTime::currentDateTime().toString("yyyy-MM-dd HH:mm:ss");
+                    if (_currentRecord.status.isEmpty())
+                        _currentRecord.status = "成功";
+                    _cycleRecords.append(_currentRecord);
+
                     // 总组数
                     int numOfGroup = DC::INST()["numOfGroup"].toVar().toInt();
                     // 总轮次
@@ -339,6 +445,7 @@ void CommIO::fsm()
                         if (!thrSplitting->commandStart(curFilesFullName))
                         {
                             qCritical() << "拆分失败！";
+                            exportCycleRecords();
                             startFlag = false;
                             step = IDLE;
                             abortMsg = "拆分失败";
@@ -377,6 +484,14 @@ void CommIO::fsm()
 
             if (!startFlag)
             {
+                // 记录当前未完成的组
+                if (!_currentRecord.startTime.isEmpty() && _currentRecord.endTime.isEmpty())
+                {
+                    _currentRecord.endTime = QDateTime::currentDateTime().toString("yyyy-MM-dd HH:mm:ss");
+                    _currentRecord.status = "测试中断";
+                    _cycleRecords.append(_currentRecord);
+                }
+                exportCycleRecords();
                 step = IDLE;
                 abortMsg = "中断流程";
             }
@@ -391,6 +506,7 @@ void CommIO::fsm()
                 if (!thrSplitting->checkResult())
                 {
                     qCritical() << "拆分失败！";
+                    exportCycleRecords();
                     startFlag = false;
                     step = IDLE;
                     abortMsg = "拆分失败";
@@ -403,6 +519,7 @@ void CommIO::fsm()
                     if (++curCycleCount >= _cntSet)
                     {
                         qInfo() << "已完成设置循环轮次，结束！";
+                        exportCycleRecords();
                         startFlag = false;
                         step = IDLE;
                         break;
@@ -424,6 +541,14 @@ void CommIO::fsm()
                 }
                 else
                 {
+                    // 记录当前未完成的组
+                    if (!_currentRecord.startTime.isEmpty() && _currentRecord.endTime.isEmpty())
+                    {
+                        _currentRecord.endTime = QDateTime::currentDateTime().toString("yyyy-MM-dd HH:mm:ss");
+                        _currentRecord.status = "测试中断";
+                        _cycleRecords.append(_currentRecord);
+                    }
+                    exportCycleRecords();
                     abortMsg = "中断流程";
                 }
                 step = IDLE;

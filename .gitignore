@@ -95,3 +95,4 @@ doc/local/
 __pycache__/
 .cache/
 compile_commands.json
+.qoder/

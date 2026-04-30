@@ -7,6 +7,7 @@
 #include <QSerialPort>
 #include <QMap>
 #include <QTimer>
+#include <QElapsedTimer>
 #include <QWaitCondition>
 #include <QMetaType>
 #include <QDialog>
@@ -31,6 +32,7 @@ public:
     ~ScpiClient();
     void reconnect(const QString& addr);
     void reconnect();
+    void setNetworkConfig(const QString& netIf, const QString& localIp);
     // bool getLast(QString& resp);
     // bool getLast();
     
@@ -41,6 +43,9 @@ private:
     bool addrChangedFlag{false};
     QString newAddr;
     QTimer *timerForDisconn;
+    QString _netInterface;           // 网卡接口名（如 eth0）
+    QString _localIp;                // 本地IP地址
+    QElapsedTimer _netRecoveryTimer; // 网卡恢复冷却计时器
     // bool sendOkLast;
     // QString responseLast;
 
@@ -117,6 +122,18 @@ signals:
     void signalParserStatus(bool true_start_false_end);
 };
 
+
+struct CycleRecord {
+    int cycle{0};            // 大轮次号
+    int group{0};            // 小轮次号
+    QString startTime;       // 开始时间
+    QString endTime;         // 结束时间
+    QString opeCmd;          // OPE下发命令
+    QString ecaCmd;          // ECA下发命令
+    QString tlsCmd;          // TLS命令摘要
+    QString dataFile;        // 数据文件名
+    QString status;          // 状态
+};
 
 class TLS_IDNHandler;
 // class DAC_IDNHandler;
@@ -229,6 +246,7 @@ public:
     bool checkBusySplitParse();
     QDialog *loadingDlgGet() { return loadingDlg; }
     void showLoadingDlgParser(bool show);
+    void exportCycleRecords();           // 导出测量记录CSV
 
 private:
     
@@ -245,9 +263,14 @@ private:
     QStringList curFilesFullName;
     bool abortFlag{false};
     quint64 queryMask{0};
+    bool _scpiConnected{false};          // SCPI连接状态
+    bool _waitingReconnect{false};       // 是否正在等待重连
+    QElapsedTimer _reconnectWaitTimer;   // 重连等待计时器
     QMap<int, QVariant> queryMaskArgs;
     ThreadSplitting *thrSplitting{nullptr};
     // bool splittingResult{false};
+    QList<CycleRecord> _cycleRecords;    // 测量记录列表
+    CycleRecord _currentRecord;          // 当前正在记录的组
 
     /// @brief 构造
     /// @param ipTunableLaserSource ip 可调谐光源

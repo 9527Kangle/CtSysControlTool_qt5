@@ -65,7 +65,7 @@ void DC::setDefault(bool force)
     __setDefaultValue("DAC_REFCLK", 1);                         // 参考时钟
     __setDefaultValue("DAC_TriggerMode", 1);                    // 触发模式
     __setDefaultValue("acq_size", 512);                         // 采集尺寸
-    // __setDefaultValue("comm_netIf_TLS", "");                    // LAN网口TLS
+    __setDefaultValue("comm_netIf_TLS", "");                    // LAN网口TLS
     __setDefaultValue("comm_net_ipLocal_TLS", "192.168.1.222");
     __setDefaultValue("comm_net_ip_TLS", "192.168.1.122");
     __setDefaultValue("comm_net_port_TLS", 5001);
@@ -75,6 +75,7 @@ void DC::setDefault(bool force)
     __setDefaultValue("TLS_status", false);                     // TLS运行状态
     __setDefaultValue("numOfGroup", 0);                         // 组数
     __setDefaultValue("breakRun", false, true);                         // 断点运行
+    __setDefaultValue("reconnect_tolerance_sec", 15);
     
 }
 
