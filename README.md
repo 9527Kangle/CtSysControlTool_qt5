@@ -10,6 +10,8 @@
   - LAN口直连：可调谐光源
   - PCIE：数据采集卡
 
+- 代码仓库：[开源仓库地址](https://gitee.com/simonchina_carel_li/ct-sys-control-tool_qt5.git)
+
 ![alt text](image-5.png)
 
 ![alt text](image-4.png)
