@@ -780,7 +780,6 @@ void CommIO::start(bool c, bool debug)
     if (!startFlag)
     {
         startFlag = true;
-        _startupTlsCheckPending = true;
         curCycleCount = 0;
         curGroupCount = 0;
         curFilesFullName.clear();
@@ -803,7 +802,6 @@ void CommIO::start(bool c, bool debug)
 void CommIO::stop()
 {
     startFlag = false;
-    _startupTlsCheckPending = false;
     reconnectSendCommandNetTLS();
 }
 

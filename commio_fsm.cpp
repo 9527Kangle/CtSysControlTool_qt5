@@ -147,7 +147,7 @@ void CommIO::fsm()
                         QString ecaCom = DC::INST()["comm_com_ECA"].toVar().toString();
                         uint ecaBaud = DC::INST()["comm_com_baut_ECA"].toVar().toUInt();
 
-                        qWarning() << "启动阶段TLS超时，用户选择重连并重新配置网卡";
+                        qWarning() << "TLS超时，立即自动重连并重新配置网卡";
                         // 进入原有的“通信中断等待重连”机制，避免立即再次判超时
                         _scpiConnected = false;
                         _waitingReconnect = true;
@@ -157,36 +157,7 @@ void CommIO::fsm()
                         clearQueryBits(Q_TLS_IDN | Q_DAC_OK | Q_OPE_INFO | Q_ECA_INFO);
                         _reset_time_recorder();
                     };
-
-                    if (_startupTlsCheckPending)
-                    {
-                        auto btn = QMessageBox::question(
-                            nullptr,
-                            "TLS通信超时",
-                            "检测到测试开始阶段TLS通信超时。\n是否重新配置并重连TLS？",
-                            QMessageBox::Yes | QMessageBox::No,
-                            QMessageBox::Yes);
-
-                        if (btn == QMessageBox::Yes)
-                        {
-                            // 启动阶段弹窗仅提示一次，后续走自动重连
-                            _startupTlsCheckPending = false;
-                            qWarning() << "启动阶段TLS超时，用户选择重连并重新配置网卡";
-                            _reconnectTlsWithNetConfig();
-                        }
-                        else
-                        {
-                            qWarning() << "启动阶段TLS超时，用户取消重连，结束流程";
-                            _startupTlsCheckPending = false;
-                            startFlag = false;
-                            step = IDLE;
-                            abortMsg = "启动阶段TLS超时，用户取消重连";
-                        }
-                        break;
-                    }
-
-                    // 测试过程中的TLS超时：立即自动重连（无弹窗）
-                    qWarning() << "测试过程TLS超时，立即自动重连";
+                    qWarning() << "测试流程TLS超时，立即自动重连";
                     _reconnectTlsWithNetConfig();
                     break;
                 }
@@ -223,8 +194,6 @@ void CommIO::fsm()
                 }
                 
                 qDebug() << "检查光源电源并设置";
-                _startupTlsCheckPending = false;
-
                 // 切换到6317模式
                 // emit signalSendCommandNetTLS(":SYST:COMM:COD 0");
                 // 下发光源设置项
