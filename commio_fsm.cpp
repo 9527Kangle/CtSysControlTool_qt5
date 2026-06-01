@@ -132,6 +132,43 @@ void CommIO::fsm()
             if (_check_timeout_time_recorder(3000))
             {
                 qCritical() << "下发查询IDN, 验证通讯 超时";
+                const bool tlsTimeout = !checkQueryBits(Q_TLS_IDN);
+                const bool shouldReconnectOnStart = startFlag && !checkCommFlag && tlsTimeout;
+                if (shouldReconnectOnStart)
+                {
+                    auto btn = QMessageBox::question(
+                        nullptr,
+                        "TLS通信超时",
+                        "检测到测试开始阶段TLS通信超时。\n是否重新配置并重连TLS？",
+                        QMessageBox::Yes | QMessageBox::No,
+                        QMessageBox::Yes);
+
+                    if (btn == QMessageBox::Yes)
+                    {
+                        QString tlsNetIf = DC::INST()["comm_netIf_TLS"].toVar().toString();
+                        QString tlsIpLocal = DC::INST()["comm_net_ipLocal_TLS"].toVar().toString();
+                        QString tlsIp = DC::INST()["comm_net_ip_TLS"].toVar().toString();
+                        uint tlsPort = DC::INST()["comm_net_port_TLS"].toVar().toUInt();
+                        QString opeCom = DC::INST()["comm_com_OPE"].toVar().toString();
+                        uint opeBaud = DC::INST()["comm_com_baut_OPE"].toVar().toUInt();
+                        QString ecaCom = DC::INST()["comm_com_ECA"].toVar().toString();
+                        uint ecaBaud = DC::INST()["comm_com_baut_ECA"].toVar().toUInt();
+
+                        qWarning() << "启动阶段TLS超时，用户选择重连并重新配置网卡";
+                        reconnect(tlsNetIf, tlsIpLocal, tlsIp, tlsPort,
+                                  opeCom, opeBaud, ecaCom, ecaBaud);
+                        clearQueryBits(Q_TLS_IDN | Q_DAC_OK | Q_OPE_INFO | Q_ECA_INFO);
+                    }
+                    else
+                    {
+                        qWarning() << "启动阶段TLS超时，用户取消重连，结束流程";
+                        startFlag = false;
+                        step = IDLE;
+                        abortMsg = "启动阶段TLS超时，用户取消重连";
+                    }
+                    break;
+                }
+
                 startFlag = false;
                 step = IDLE;
                 abortMsg = "下发查询IDN, 验证通讯 超时";
