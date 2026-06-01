@@ -75,7 +75,7 @@ void DC::setDefault(bool force)
     __setDefaultValue("TLS_status", false);                     // TLS运行状态
     __setDefaultValue("numOfGroup", 0);                         // 组数
     __setDefaultValue("breakRun", false, true);                         // 断点运行
-    __setDefaultValue("reconnect_tolerance_sec", 15);
+    __setDefaultValue("reconnect_tolerance_sec", 25);
     
 }
 

@@ -51,7 +51,7 @@ void CommIO::fsm()
         }
         
         double toleranceSec = DC::INST()["reconnect_tolerance_sec"].toVar().toDouble();
-        if (toleranceSec <= 0) toleranceSec = 15.0;
+        if (toleranceSec <= 0) toleranceSec = 25.0;
         
         if (_reconnectWaitTimer.elapsed() >= static_cast<qint64>(toleranceSec * 1000))
         {

@@ -403,7 +403,7 @@ HalConfig::HalConfig(QWidget *parent)
         spinReconnectTolerance->setRange(1, 300);
         spinReconnectTolerance->setSuffix(" s");
         int _reconnect_tolerance = DC::INST()["reconnect_tolerance_sec"].toVar().toInt();
-        if (_reconnect_tolerance <= 0) _reconnect_tolerance = 15;
+        if (_reconnect_tolerance <= 0) _reconnect_tolerance = 25;
         spinReconnectTolerance->setValue(_reconnect_tolerance);
         
         // 添加到 groupBox_5 的 gridLayout_3 中

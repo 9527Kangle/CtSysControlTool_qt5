@@ -56,6 +56,7 @@ void ScpiClient::reconnect(const QString& addr)
     // tcpSocket->disconnect();
     newAddr = addr;
     addrChangedFlag = true;
+    _reconnectRetryTimer.invalidate();
 }
 
 void ScpiClient::reconnect()
@@ -64,6 +65,7 @@ void ScpiClient::reconnect()
     // tcpSocket->disconnect();
     // if (tcpSocket->state() == QAbstractSocket::ConnectedState)
     addrChangedFlag = true;
+    _reconnectRetryTimer.invalidate();
 }
 
 void ScpiClient::setNetworkConfig(const QString& netIf, const QString& localIp)
@@ -125,6 +127,11 @@ void ScpiClient::checkConnection()
         case QAbstractSocket::UnconnectedState:
             if (addrChangedFlag)
             {
+                if (_reconnectRetryTimer.isValid() &&
+                    _reconnectRetryTimer.elapsed() < _reconnectRetryIntervalMs)
+                {
+                    break;
+                }
                 addrChangedFlag = false;
                 static const std::regex IP_PORT_REGEX(R"(^(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}):(\d{1,5})$)");
                 std::smatch match;
@@ -159,6 +166,7 @@ void ScpiClient::checkConnection()
 
                 qDebug() << "准备连接 " << ipStr << ":" << port;
                 tcpSocket->connectToHost(QHostAddress(ipStr), port);
+                _reconnectRetryTimer.restart();
             }
             break;
         default:

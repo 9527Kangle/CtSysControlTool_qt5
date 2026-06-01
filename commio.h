@@ -46,6 +46,8 @@ private:
     QString _netInterface;           // 网卡接口名（如 eth0）
     QString _localIp;                // 本地IP地址
     QElapsedTimer _netRecoveryTimer; // 网卡恢复冷却计时器
+    QElapsedTimer _reconnectRetryTimer;      // 重连尝试间隔计时器
+    qint64 _reconnectRetryIntervalMs{8000};  // 重连尝试间隔（毫秒）
     // bool sendOkLast;
     // QString responseLast;
 
