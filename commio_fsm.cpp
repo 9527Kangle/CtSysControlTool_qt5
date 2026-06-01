@@ -133,18 +133,10 @@ void CommIO::fsm()
             {
                 qCritical() << "下发查询IDN, 验证通讯 超时";
                 const bool tlsTimeout = !checkQueryBits(Q_TLS_IDN);
-                const bool shouldReconnectOnStart =
-                    _startupTlsCheckPending && startFlag && !checkCommFlag && tlsTimeout;
-                if (shouldReconnectOnStart)
+                const bool isTestCheck = startFlag && !checkCommFlag;
+                if (isTestCheck && tlsTimeout)
                 {
-                    auto btn = QMessageBox::question(
-                        nullptr,
-                        "TLS通信超时",
-                        "检测到测试开始阶段TLS通信超时。\n是否重新配置并重连TLS？",
-                        QMessageBox::Yes | QMessageBox::No,
-                        QMessageBox::Yes);
-
-                    if (btn == QMessageBox::Yes)
+                    auto _reconnectTlsWithNetConfig = [&]()
                     {
                         QString tlsNetIf = DC::INST()["comm_netIf_TLS"].toVar().toString();
                         QString tlsIpLocal = DC::INST()["comm_net_ipLocal_TLS"].toVar().toString();
@@ -163,15 +155,39 @@ void CommIO::fsm()
                         reconnect(tlsNetIf, tlsIpLocal, tlsIp, tlsPort,
                                   opeCom, opeBaud, ecaCom, ecaBaud);
                         clearQueryBits(Q_TLS_IDN | Q_DAC_OK | Q_OPE_INFO | Q_ECA_INFO);
-                    }
-                    else
+                        _reset_time_recorder();
+                    };
+
+                    if (_startupTlsCheckPending)
                     {
-                        qWarning() << "启动阶段TLS超时，用户取消重连，结束流程";
-                        _startupTlsCheckPending = false;
-                        startFlag = false;
-                        step = IDLE;
-                        abortMsg = "启动阶段TLS超时，用户取消重连";
+                        auto btn = QMessageBox::question(
+                            nullptr,
+                            "TLS通信超时",
+                            "检测到测试开始阶段TLS通信超时。\n是否重新配置并重连TLS？",
+                            QMessageBox::Yes | QMessageBox::No,
+                            QMessageBox::Yes);
+
+                        if (btn == QMessageBox::Yes)
+                        {
+                            // 启动阶段弹窗仅提示一次，后续走自动重连
+                            _startupTlsCheckPending = false;
+                            qWarning() << "启动阶段TLS超时，用户选择重连并重新配置网卡";
+                            _reconnectTlsWithNetConfig();
+                        }
+                        else
+                        {
+                            qWarning() << "启动阶段TLS超时，用户取消重连，结束流程";
+                            _startupTlsCheckPending = false;
+                            startFlag = false;
+                            step = IDLE;
+                            abortMsg = "启动阶段TLS超时，用户取消重连";
+                        }
+                        break;
                     }
+
+                    // 测试过程中的TLS超时：立即自动重连（无弹窗）
+                    qWarning() << "测试过程TLS超时，立即自动重连";
+                    _reconnectTlsWithNetConfig();
                     break;
                 }
 
