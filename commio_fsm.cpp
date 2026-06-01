@@ -129,7 +129,8 @@ void CommIO::fsm()
                     break;
                 }
             }
-            if (_check_timeout_time_recorder(3000))
+            if (_check_timeout_time_recorder(3000) &&
+                !checkQueryBits(Q_TLS_IDN | Q_DAC_OK | Q_OPE_INFO | Q_ECA_INFO))
             {
                 qCritical() << "下发查询IDN, 验证通讯 超时";
                 const bool tlsTimeout = !checkQueryBits(Q_TLS_IDN);
