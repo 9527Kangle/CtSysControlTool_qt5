@@ -266,6 +266,7 @@ private:
     bool _scpiConnected{false};          // SCPI连接状态
     bool _waitingReconnect{false};       // 是否正在等待重连
     QElapsedTimer _reconnectWaitTimer;   // 重连等待计时器
+    bool _startupTlsCheckPending{false}; // 启动阶段首次TLS检查标记
     QMap<int, QVariant> queryMaskArgs;
     ThreadSplitting *thrSplitting{nullptr};
     // bool splittingResult{false};

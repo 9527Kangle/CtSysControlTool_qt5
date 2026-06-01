@@ -133,7 +133,8 @@ void CommIO::fsm()
             {
                 qCritical() << "下发查询IDN, 验证通讯 超时";
                 const bool tlsTimeout = !checkQueryBits(Q_TLS_IDN);
-                const bool shouldReconnectOnStart = startFlag && !checkCommFlag && tlsTimeout;
+                const bool shouldReconnectOnStart =
+                    _startupTlsCheckPending && startFlag && !checkCommFlag && tlsTimeout;
                 if (shouldReconnectOnStart)
                 {
                     auto btn = QMessageBox::question(
@@ -155,6 +156,10 @@ void CommIO::fsm()
                         uint ecaBaud = DC::INST()["comm_com_baut_ECA"].toVar().toUInt();
 
                         qWarning() << "启动阶段TLS超时，用户选择重连并重新配置网卡";
+                        // 进入原有的“通信中断等待重连”机制，避免立即再次判超时
+                        _scpiConnected = false;
+                        _waitingReconnect = true;
+                        _reconnectWaitTimer.restart();
                         reconnect(tlsNetIf, tlsIpLocal, tlsIp, tlsPort,
                                   opeCom, opeBaud, ecaCom, ecaBaud);
                         clearQueryBits(Q_TLS_IDN | Q_DAC_OK | Q_OPE_INFO | Q_ECA_INFO);
@@ -162,6 +167,7 @@ void CommIO::fsm()
                     else
                     {
                         qWarning() << "启动阶段TLS超时，用户取消重连，结束流程";
+                        _startupTlsCheckPending = false;
                         startFlag = false;
                         step = IDLE;
                         abortMsg = "启动阶段TLS超时，用户取消重连";
@@ -201,6 +207,7 @@ void CommIO::fsm()
                 }
                 
                 qDebug() << "检查光源电源并设置";
+                _startupTlsCheckPending = false;
 
                 // 切换到6317模式
                 // emit signalSendCommandNetTLS(":SYST:COMM:COD 0");
