@@ -52,20 +52,16 @@ ScpiClient::~ScpiClient()
 
 void ScpiClient::reconnect(const QString& addr)
 {
-    QMutexLocker locker(&rmutex);
-    // tcpSocket->disconnect();
-    newAddr = addr;
-    addrChangedFlag = true;
-    _reconnectRetryTimer.invalidate();
+    if (QThread::currentThread() == _thread)
+        recoverNetworkAndTcpReconnect(addr);
+    else
+        QMetaObject::invokeMethod(this, "recoverNetworkAndTcpReconnect",
+            Qt::BlockingQueuedConnection, Q_ARG(QString, addr));
 }
 
 void ScpiClient::reconnect()
 {
-    QMutexLocker locker(&rmutex);
-    // tcpSocket->disconnect();
-    // if (tcpSocket->state() == QAbstractSocket::ConnectedState)
-    addrChangedFlag = true;
-    _reconnectRetryTimer.invalidate();
+    reconnect(newAddr);
 }
 
 void ScpiClient::setNetworkConfig(const QString& netIf, const QString& localIp)
@@ -73,6 +69,51 @@ void ScpiClient::setNetworkConfig(const QString& netIf, const QString& localIp)
     QMutexLocker locker(&rmutex);
     _netInterface = netIf;
     _localIp = localIp;
+}
+
+bool ScpiClient::parseTlsEndpoint(QString &ip, ushort &port) const
+{
+    static const std::regex IP_PORT_REGEX(R"(^(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}):(\d{1,5})$)");
+    std::smatch match;
+    const std::string addrStd = newAddr.toStdString();
+    if (!std::regex_match(addrStd, match, IP_PORT_REGEX))
+        return false;
+    ip = QString::fromStdString(match[1].str());
+    port = QString::fromStdString(match[2].str()).toUShort();
+    return true;
+}
+
+void ScpiClient::recoverNetworkAndTcpReconnect(QString addr)
+{
+    QMutexLocker locker(&rmutex);
+    if (!addr.isEmpty())
+        newAddr = addr;
+
+    QString ipStr;
+    ushort port = 0;
+    if (!parseTlsEndpoint(ipStr, port))
+    {
+        qWarning() << "TLS恢复跳过，无效地址:" << newAddr;
+        return;
+    }
+
+    if (!_netInterface.isEmpty() && !_localIp.isEmpty())
+    {
+#if !defined(__x86_64__) && !defined(_M_X64)
+        const QString ifconfigCmd = QString("ifconfig %1 %2 netmask %3 up")
+            .arg(_netInterface).arg(_localIp).arg("255.255.255.0");
+        qWarning() << "TLS网卡恢复并连接:" << ifconfigCmd;
+        QProcess::execute(ifconfigCmd);
+#else
+        qWarning() << "TLS网卡恢复跳过ifconfig(x86模拟)";
+#endif
+    }
+
+    if (tcpSocket->state() != QAbstractSocket::UnconnectedState)
+        tcpSocket->abort();
+
+    qInfo() << "TLS TCP连接" << ipStr << ":" << port;
+    tcpSocket->connectToHost(QHostAddress(ipStr), port);
 }
 
 void ScpiClient::initInThread(void)
@@ -85,93 +126,6 @@ void ScpiClient::initInThread(void)
     connect(tcpSocket,
         QOverload<QAbstractSocket::SocketError>::of(&QTcpSocket::error), 
         this, &ScpiClient::onErrorOccurred);
-
-    QTimer *timer = new QTimer(this);
-    connect(timer, &QTimer::timeout, this, &ScpiClient::checkConnection);
-    timer->start(1000);
-
-    timerForDisconn = new QTimer(this);
-    connect(timerForDisconn, &QTimer::timeout, this, [&]()
-    {
-        if (tcpSocket->state() == QAbstractSocket::ConnectingState)
-        {
-            qWarning() << "强制断开！";
-            tcpSocket->abort();
-        }
-    });
-    // timerForDisconn->start(1000);
-    _netRecoveryTimer.start();
-}
-
-void ScpiClient::checkConnection()
-{
-    QMutexLocker locker(&rmutex);
-    switch (tcpSocket->state())
-    {
-        
-        case QAbstractSocket::ConnectingState:
-        case QAbstractSocket::ConnectedState:
-            if (addrChangedFlag)
-            {
-                if (timerForDisconn->isActive())
-                {
-                    qDebug() << "断开中";
-                }
-                else {
-                    tcpSocket->disconnectFromHost();
-                    timerForDisconn->setSingleShot(true);
-                    timerForDisconn->start(6000);
-                }
-            }
-            break;
-        case QAbstractSocket::UnconnectedState:
-            if (addrChangedFlag)
-            {
-                if (_reconnectRetryTimer.isValid() &&
-                    _reconnectRetryTimer.elapsed() < _reconnectRetryIntervalMs)
-                {
-                    break;
-                }
-                addrChangedFlag = false;
-                static const std::regex IP_PORT_REGEX(R"(^(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}):(\d{1,5})$)");
-                std::smatch match;
-                std::string _stdNewAddr = newAddr.toStdString();
-                if (!std::regex_match(_stdNewAddr, match, IP_PORT_REGEX))
-                {
-                    qWarning() << "清空无效的地址: " << newAddr;
-                    newAddr = "";
-                    break;
-                }
-
-                QString ipStr = QString::fromStdString(match[1].str());
-                QString portStr = QString::fromStdString(match[2].str());
-                ushort port = portStr.toUShort();
-
-                // 自动恢复网卡（5秒冷却）
-                if (!_netInterface.isEmpty() && !_localIp.isEmpty())
-                {
-                    if (!_netRecoveryTimer.isValid() || _netRecoveryTimer.elapsed() >= 5000)
-                    {
-#if !defined(__x86_64__) && !defined(_M_X64)
-                        QString ifconfigCmd = QString("ifconfig %1 %2 netmask %3 up")
-                            .arg(_netInterface).arg(_localIp).arg("255.255.255.0");
-                        qWarning() << "自动恢复网卡:" << ifconfigCmd;
-                        QProcess::execute(ifconfigCmd);
-#else
-                        qWarning() << "跳过ifconfig(x86模拟)";
-#endif
-                        _netRecoveryTimer.restart();
-                    }
-                }
-
-                qDebug() << "准备连接 " << ipStr << ":" << port;
-                tcpSocket->connectToHost(QHostAddress(ipStr), port);
-                _reconnectRetryTimer.restart();
-            }
-            break;
-        default:
-            break;
-    }
 }
 
 void ScpiClient::onConnected()
@@ -184,25 +138,14 @@ void ScpiClient::onConnected()
 void ScpiClient::onDisconnected()
 {
     emit signalConnStatus(false);
-    QMutexLocker locker(&rmutex);
-    if (newAddr.isEmpty())
-        return ;
-    qDebug() << "连接断开, 准备重连";
-    addrChangedFlag = true;
+    qDebug() << "TLS TCP连接断开";
 }
 
 void ScpiClient::onErrorOccurred(QAbstractSocket::SocketError err)
 {
     QMutexLocker locker(&rmutex);
     Q_UNUSED(err);
-    qWarning() << "ERROR: " << tcpSocket->errorString();
-    if (newAddr.isEmpty())
-        return ;
-    if (tcpSocket->state() != QAbstractSocket::UnconnectedState && 
-        tcpSocket->state() != QAbstractSocket::ClosingState)
-        return ;
-    qDebug() << "连接失败, 准备重连";
-    addrChangedFlag = true;
+    qWarning() << "TLS TCP错误:" << tcpSocket->errorString();
 }
 
 void ScpiClient::slotSendCommand(const QString& cmd, int delayMs, int msec, int readyReadMsec)
@@ -827,14 +770,59 @@ void CommIO::reconnect(
         const QString& opeCom, uint opeBaud,
         const QString& ecaCom, uint ecaBaud)
 {
-    // 将网卡配置传递给 ScpiClient，由其在每次重连前自动执行 ifconfig
     scpiCliTLS->setNetworkConfig(tlsNetIf, tlsIpLocal);
-    scpiCliTLS->reconnect(QString("%1:%2").arg(tlsIp).arg(tlsPort));
+    const QString tlsAddr = QString("%1:%2").arg(tlsIp).arg(tlsPort);
+    QMetaObject::invokeMethod(scpiCliTLS, "recoverNetworkAndTcpReconnect",
+        Qt::BlockingQueuedConnection, Q_ARG(QString, tlsAddr));
     // scpiCliDAC->reconnect(QString("%1:%2").arg(dacIp).arg(dacPort));
     serCusCliOPE->close();
     serCusCliECA->close();
     serCusCliOPE->reopen(opeCom, opeBaud);
     serCusCliECA->reopen(ecaCom, ecaBaud);
+}
+
+qint64 CommIO::reconnectToleranceMs() const
+{
+    double toleranceSec = DC::INST()["reconnect_tolerance_sec"].toVar().toDouble();
+    if (toleranceSec <= 0)
+        toleranceSec = 25.0;
+    return static_cast<qint64>(toleranceSec * 1000);
+}
+
+void CommIO::triggerTlsNetworkRecover()
+{
+    _reconnectRecoveryTimer.restart();
+    QMetaObject::invokeMethod(scpiCliTLS, "recoverNetworkAndTcpReconnect",
+        Qt::BlockingQueuedConnection, Q_ARG(QString, QString()));
+}
+
+void CommIO::enterWaitReconnect(const QString &reason)
+{
+    qWarning() << reason << "，进入等待重连状态";
+    if (step == DATAHANDLE_XFER || step == DATAHANDLE_SPLITTING)
+        DACCli->stop();
+
+    _reconnectWaitTimer.restart();
+    clearQueryBits(Q_TLS_IDN);
+    queryMask = 0;
+    queryMaskArgs.clear();
+    restartFlag = false;
+    abortFlag = false;
+    reconnectSendCommandNetTLS();
+    step = WAIT_RECONNECT;
+    triggerTlsNetworkRecover();
+}
+
+void CommIO::resumeTestAfterReconnect()
+{
+    qInfo() << "TLS通信恢复，从当前大小轮次起点重新开始测试流程";
+    _currentRecord.status = "通信中断，已重试";
+    queryMask = 0;
+    queryMaskArgs.clear();
+    restartFlag = false;
+    abortFlag = false;
+    reconnectSendCommandNetTLS();
+    step = IDLE;
 }
 
 void CommIO::exportCycleRecords()

@@ -40,26 +40,20 @@ private:
     QThread *_thread;
     QTcpSocket *tcpSocket;
     QRecursiveMutex rmutex;
-    bool addrChangedFlag{false};
     QString newAddr;
-    QTimer *timerForDisconn;
     QString _netInterface;           // 网卡接口名（如 eth0）
     QString _localIp;                // 本地IP地址
-    QElapsedTimer _netRecoveryTimer; // 网卡恢复冷却计时器
-    QElapsedTimer _reconnectRetryTimer;      // 重连尝试间隔计时器
-    qint64 _reconnectRetryIntervalMs{8000};  // 重连尝试间隔（毫秒）
-    // bool sendOkLast;
-    // QString responseLast;
-
+    bool parseTlsEndpoint(QString &ip, ushort &port) const;
 
 private slots:
     void initInThread(void);
-    void checkConnection();
     void onConnected();
     void onDisconnected();
     void onErrorOccurred(QAbstractSocket::SocketError err);
 
 public slots:
+    /// 网卡 ifconfig 与 TCP connectToHost 一并执行（不再由定时器自动重连）
+    void recoverNetworkAndTcpReconnect(QString addr);
     void slotSendCommand(const QString& cmd, int, int msec, int readyReadMsec);
 
 signals:
@@ -163,6 +157,7 @@ public:
     enum FSM_STEP : int 
     {
         UNINIT,
+        WAIT_RECONNECT,         ///< 等待重连
         REST_INTERVAL,          ///< 组间歇
         IDLE,
         CHECKCOMM,              ///< 通信检查
@@ -266,8 +261,13 @@ private:
     bool abortFlag{false};
     quint64 queryMask{0};
     bool _scpiConnected{false};          // SCPI连接状态
-    bool _waitingReconnect{false};       // 是否正在等待重连
-    QElapsedTimer _reconnectWaitTimer;   // 重连等待计时器
+    QElapsedTimer _reconnectWaitTimer;       // 重连等待总计时
+    QElapsedTimer _reconnectRecoveryTimer;   // 距上次网卡+TCP恢复的间隔
+    static constexpr qint64 kReconnectRecoveryIntervalMs = 8000;
+    void enterWaitReconnect(const QString &reason);
+    void triggerTlsNetworkRecover();
+    void resumeTestAfterReconnect();
+    qint64 reconnectToleranceMs() const;
     QMap<int, QVariant> queryMaskArgs;
     ThreadSplitting *thrSplitting{nullptr};
     // bool splittingResult{false};

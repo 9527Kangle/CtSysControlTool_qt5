@@ -40,61 +40,11 @@ void CommIO::fsm()
     
     FSM_STEP _last_step = step;
 
-    // === 通信失败等待重连逻辑 ===
-    if (startFlag && step != IDLE && step != UNINIT && !_scpiConnected)
+    // 正式测试流程中 SCPI 链路断开 → 进入等待重连（手动通信检测不走此路径）
+    if (startFlag && !checkCommFlag && step != IDLE && step != UNINIT &&
+        step != WAIT_RECONNECT && !_scpiConnected)
     {
-        if (!_waitingReconnect)
-        {
-            _waitingReconnect = true;
-            _reconnectWaitTimer.restart();
-            qWarning() << "SCPI通信中断，等待重连...";
-        }
-        
-        double toleranceSec = DC::INST()["reconnect_tolerance_sec"].toVar().toDouble();
-        if (toleranceSec <= 0) toleranceSec = 25.0;
-        
-        if (_reconnectWaitTimer.elapsed() >= static_cast<qint64>(toleranceSec * 1000))
-        {
-            qCritical() << QString("重连等待超过%1秒，终止测试").arg(toleranceSec);
-            _waitingReconnect = false;
-            _currentRecord.status = "通信中断超时";
-            _currentRecord.endTime = QDateTime::currentDateTime().toString("yyyy-MM-dd HH:mm:ss");
-            _cycleRecords.append(_currentRecord);
-            exportCycleRecords();
-            startFlag = false;
-            step = IDLE;
-            abortMsg = QString("SCPI通信中断超过%1秒").arg(toleranceSec);
-            // 不 return，让下面的状态变化检测逻辑执行
-        }
-        else
-        {
-            return; // 等待中，跳过正常FSM处理
-        }
-    }
-    else if (_waitingReconnect && _scpiConnected)
-    {
-        qInfo() << "SCPI通信恢复，重新开始当前组测试";
-        _waitingReconnect = false;
-        _currentRecord.status = "通信中断，已重试";
-
-        // 如果正在采集或拆分中，停止采集卡
-        if (step == DATAHANDLE_XFER || step == DATAHANDLE_SPLITTING)
-        {
-            DACCli->stop();
-        }
-
-        // 清理当前组的中间状态
-        queryMask = 0;
-        queryMaskArgs.clear();
-        restartFlag = false;
-        abortFlag = false;
-
-        // 清空SCPI信号队列，避免残留命令干扰
-        reconnectSendCommandNetTLS();
-
-        // 回退到IDLE，保持 startFlag=true、curCycleCount 和 curGroupCount 不变
-        // 下一个FSM周期会自动从 IDLE → CHECKCOMM 重新开始当前组的测试流程
-        step = IDLE;
+        enterWaitReconnect("SCPI通信中断");
     }
 
     switch (step)
@@ -102,6 +52,48 @@ void CommIO::fsm()
         case UNINIT:
             step = CHECKCOMM;
             break;
+        case WAIT_RECONNECT:
+        {
+            if (!startFlag || checkCommFlag)
+            {
+                step = IDLE;
+                break;
+            }
+
+            const qint64 toleranceMs = reconnectToleranceMs();
+            if (_reconnectWaitTimer.elapsed() >= toleranceMs)
+            {
+                const double toleranceSec = toleranceMs / 1000.0;
+                qCritical() << QString("重连等待超过%1秒，终止测试").arg(toleranceSec);
+                if (!_currentRecord.startTime.isEmpty() && _currentRecord.endTime.isEmpty())
+                {
+                    _currentRecord.status = "通信中断超时";
+                    _currentRecord.endTime = QDateTime::currentDateTime().toString("yyyy-MM-dd HH:mm:ss");
+                    _cycleRecords.append(_currentRecord);
+                }
+                exportCycleRecords();
+                startFlag = false;
+                step = IDLE;
+                abortMsg = QString("TLS通信中断超过%1秒").arg(toleranceSec);
+                break;
+            }
+
+            if (_reconnectRecoveryTimer.elapsed() >= kReconnectRecoveryIntervalMs)
+                triggerTlsNetworkRecover();
+
+            // 周期性探测 TLS（恢复通知链完善后可改为事件驱动）
+            if (_check_timeout_time_recorder(2000))
+            {
+                clearQueryBits(Q_TLS_IDN);
+                emit signalSendCommandNetTLS("*IDN?");
+                _reset_time_recorder();
+            }
+
+            const bool tlsRecovered = _scpiConnected && checkQueryBits(Q_TLS_IDN);
+            if (tlsRecovered)
+                resumeTestAfterReconnect();
+            break;
+        }
         case IDLE:
             if (startFlag || checkCommFlag)
             {
@@ -132,44 +124,30 @@ void CommIO::fsm()
             if (_check_timeout_time_recorder(3000) &&
                 !checkQueryBits(Q_TLS_IDN | Q_DAC_OK | Q_OPE_INFO | Q_ECA_INFO))
             {
-                qCritical() << "下发查询IDN, 验证通讯 超时";
-                const bool tlsTimeout = !checkQueryBits(Q_TLS_IDN);
-                const bool isTestCheck = startFlag && !checkCommFlag;
-                if (isTestCheck && tlsTimeout)
-                {
-                    auto _reconnectTlsWithNetConfig = [&]()
-                    {
-                        QString tlsNetIf = DC::INST()["comm_netIf_TLS"].toVar().toString();
-                        QString tlsIpLocal = DC::INST()["comm_net_ipLocal_TLS"].toVar().toString();
-                        QString tlsIp = DC::INST()["comm_net_ip_TLS"].toVar().toString();
-                        uint tlsPort = DC::INST()["comm_net_port_TLS"].toVar().toUInt();
-                        QString opeCom = DC::INST()["comm_com_OPE"].toVar().toString();
-                        uint opeBaud = DC::INST()["comm_com_baut_OPE"].toVar().toUInt();
-                        QString ecaCom = DC::INST()["comm_com_ECA"].toVar().toString();
-                        uint ecaBaud = DC::INST()["comm_com_baut_ECA"].toVar().toUInt();
+                QStringList commTimeoutParts;
+                if (!checkQueryBits(Q_TLS_IDN))
+                    commTimeoutParts << "TLS(*IDN)";
+                if (!checkQueryBits(Q_DAC_OK))
+                    commTimeoutParts << "DAC";
+                if (!checkQueryBits(Q_OPE_INFO))
+                    commTimeoutParts << "OPE(INFO)";
+                if (!checkQueryBits(Q_ECA_INFO))
+                    commTimeoutParts << "ECA(INFO)";
+                const QString commTimeoutDetail = commTimeoutParts.join(QStringLiteral("、"));
 
-                        qWarning() << "TLS超时，立即自动重连并重新配置网卡";
-                        // 进入原有的“通信中断等待重连”机制，避免立即再次判超时
-                        _scpiConnected = false;
-                        _waitingReconnect = true;
-                        _reconnectWaitTimer.restart();
-                        reconnect(tlsNetIf, tlsIpLocal, tlsIp, tlsPort,
-                                  opeCom, opeBaud, ecaCom, ecaBaud);
-                        clearQueryBits(Q_TLS_IDN | Q_DAC_OK | Q_OPE_INFO | Q_ECA_INFO);
-                        _reset_time_recorder();
-                    };
-                    qWarning() << "测试流程TLS超时，立即自动重连";
-                    _reconnectTlsWithNetConfig();
+                qCritical() << "通信检查超时，未响应:" << commTimeoutDetail;
+                const bool tlsTimeout = !checkQueryBits(Q_TLS_IDN);
+                const bool isFormalTestComm = startFlag && !checkCommFlag;
+                if (isFormalTestComm && tlsTimeout)
+                {
+                    enterWaitReconnect(
+                        QString("正式测试通信检查TLS超时，未响应: %1").arg(commTimeoutDetail));
                     break;
                 }
 
                 startFlag = false;
                 step = IDLE;
-                abortMsg = "下发查询IDN, 验证通讯 超时";
-                qDebug() << "TLS: " << (!checkQueryBits(Q_TLS_IDN) ? "x" : "ok");
-                qDebug() << "DAC: " << (!checkQueryBits(Q_DAC_OK) ? "x" : "ok");
-                qDebug() << "OPE: " << (!checkQueryBits(Q_OPE_INFO) ? "x" : "ok");
-                qDebug() << "ECA: " << (!checkQueryBits(Q_ECA_INFO) ? "x" : "ok");
+                abortMsg = QString("通信检查超时: %1").arg(commTimeoutDetail);
                 if (checkCommFlag)
                 {
                     checkCommFlag = false;
@@ -610,6 +588,7 @@ QString CommIO::StepToString(FSM_STEP step)
 {
     static const QMap<FSM_STEP, QString> FsmStepStringMap = {
         {UNINIT, "未初始化"},
+        {WAIT_RECONNECT, "等待重连"},
         {IDLE, "待机"},
         {CHECKCOMM, "通信检查"},
         {CHECKTLS_POWER, "检查光源电源"},
