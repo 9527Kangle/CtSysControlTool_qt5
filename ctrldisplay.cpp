@@ -1,64 +1,53 @@
 #include "ctrldisplay.h"
-#include <QSplitter>
 #include <QHBoxLayout>
-#include <QVBoxLayout>
 #include "ctrlarea.h"
 #include "statusarea.h"
 #include "resultarea.h"
 #include "commio.h"
 
+namespace {
+constexpr int kStatusCollapsedHeight = 200;
+}
+
 CtrlDisplay::CtrlDisplay(QWidget *parent)
     : QWidget{parent}
 {
-    // 创建自定义组件
     resultArea = new ResultArea;
     statusArea = new StatusArea;
-    
-    
     ctrlArea = new CtrlArea;
 
-    // 添加水平splitter
-    QHBoxLayout *hbox = new QHBoxLayout(this);
-    hbox->setContentsMargins(0,0,0,0);
-    QSplitter *splitter = new QSplitter(Qt::Horizontal);
-    hbox->addWidget(splitter);
+    splitterLeft = new QSplitter(Qt::Vertical, this);
+    splitterLeft->setObjectName(QStringLiteral("splitterChartsRecords"));
+    splitterLeft->setHandleWidth(6);
+    splitterLeft->setChildrenCollapsible(false);
+    splitterLeft->addWidget(resultArea);
+    splitterLeft->addWidget(statusArea);
 
-    
+    splitterMain = new QSplitter(Qt::Horizontal, this);
+    splitterMain->setObjectName(QStringLiteral("splitterMain"));
+    splitterMain->setHandleWidth(5);
+    splitterMain->setChildrenCollapsible(false);
+    splitterMain->addWidget(splitterLeft);
+    splitterMain->addWidget(ctrlArea);
 
-    // 左区添加
-    QWidget *widgetLeft = new QWidget;
-    // resultArea->setStyleSheet("background-color: rgb(170, 0, 0);"); // debug
+    auto *hbox = new QHBoxLayout(this);
+    hbox->setContentsMargins(0, 0, 0, 0);
+    hbox->addWidget(splitterMain);
 
-    // splitterLeft = new QSplitter(Qt::Orientation::Vertical);
-    // splitterLeft->addWidget(resultArea);
-    // splitterLeft->addWidget(statusArea);
+    splitterMain->setStretchFactor(0, 1);
+    splitterMain->setStretchFactor(1, 0);
+    splitterLeft->setStretchFactor(0, 4);
+    splitterLeft->setStretchFactor(1, 1);
 
-    
-    QVBoxLayout *vbox = new QVBoxLayout(widgetLeft);
-    vbox->setContentsMargins(0,0,0,0);
-    vbox->addWidget(resultArea);
-    vbox->addWidget(statusArea);
-    vbox->setStretch(0, 80);
-    vbox->setStretch(1, 20);
+    splitterMain->setSizes({900, 320});
+    splitterLeft->setSizes({720, kStatusCollapsedHeight});
+    savedLeftSizes_ = splitterLeft->sizes();
 
-    splitter->addWidget(widgetLeft);
-    splitter->addWidget(ctrlArea);
-
-    // 设置比例
-    QList<int> sizes;
-    sizes << 600 << 70;
-    splitter->setSizes(sizes);
-
+    statusArea->setMinimumHeight(120);
     setStatusMax(false);
 
-    // 连接信号槽
     connect(statusArea, &StatusArea::clickedWhenMin, this, &CtrlDisplay::statusClickMax);
-    // 信号向上传递
-    connect(ctrlArea, &CtrlArea::signal_btnStartClicked, this, [&](bool start){
-        emit signal_btnStartClicked(start);
-    });
-
-
+    connect(ctrlArea, &CtrlArea::signal_btnStartClicked, this, &CtrlDisplay::signal_btnStartClicked);
 }
 
 void CtrlDisplay::setCaluSize(double size)
@@ -68,17 +57,20 @@ void CtrlDisplay::setCaluSize(double size)
 
 void CtrlDisplay::setStatusMax(bool max)
 {
-    if (max)
-    {
-        statusArea->setMaximumHeight(1000000);
-        statusArea->setSizePolicy(QSizePolicy::Policy::Preferred, QSizePolicy::Policy::Expanding);
-        resultArea->hide();
-    }
-    else
-    {
-        statusArea->setMaximumHeight(200);
-        statusArea->setSizePolicy(QSizePolicy::Policy::Preferred, QSizePolicy::Policy::Preferred);
-        resultArea->show();
+    if (statusExpanded_ == max)
+        return;
+    statusExpanded_ = max;
+    statusArea->setExpanded(max);
+
+    const int total = qMax(kStatusCollapsedHeight + 200, splitterLeft->height());
+    if (max) {
+        savedLeftSizes_ = splitterLeft->sizes();
+        splitterLeft->setSizes({0, total});
+    } else {
+        if (savedLeftSizes_.size() == 2 && savedLeftSizes_[0] > 80)
+            splitterLeft->setSizes(savedLeftSizes_);
+        else
+            splitterLeft->setSizes({total - kStatusCollapsedHeight, kStatusCollapsedHeight});
     }
 }
 
@@ -86,5 +78,3 @@ void CtrlDisplay::statusClickMax(bool isMax)
 {
     setStatusMax(isMax);
 }
-
-

@@ -1,90 +1,60 @@
 ﻿#include "statusarea.h"
-#include "iconhelper.h"
+#include <QFrame>
 #include <QHBoxLayout>
+#include <QVBoxLayout>
 #include "commio.h"
-#include <QTimer>
 #include <QList>
 #include "prograssbar.h"
-#include "commio.h"
 #include "commio_xdma.h"
 
 RecordItem::RecordItem(const QString& msg)
 {
     QLabel *tsLabel = new QLabel(msg, this);
-    // tsLabel->setWordWrap(true);
-
     QHBoxLayout *layout = new QHBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->addWidget(tsLabel);
-
     setLayout(layout);
 }
 
 StatusArea::StatusArea(QWidget *parent)
     : QWidget{parent}
 {
-    QHBoxLayout *hbox = new QHBoxLayout(this);
-    hbox->setContentsMargins(0, 0, 0 ,0);
-    statusList = new QListWidget;
+    auto *root = new QVBoxLayout(this);
+    root->setContentsMargins(0, 0, 0, 0);
+    root->setSpacing(0);
 
-    // 状态指示
-    // statusIndicator = new QLabel(tr("Ready"));
-    // statusIndicator->setObjectName("statusIndicator");
-    // statusIndicator->setAlignment(Qt::AlignmentFlag::AlignLeft | Qt::AlignmentFlag::AlignVCenter);
-    // statusIndicator->setWordWrap(true);
+    auto *header = new QWidget(this);
+    header->setObjectName(QStringLiteral("statusAreaHeader"));
+    header->setFixedHeight(32);
+    auto *headerLayout = new QHBoxLayout(header);
+    headerLayout->setContentsMargins(8, 0, 6, 0);
+    headerLayout->setSpacing(6);
 
-    hbox->addWidget(statusList);
-    // hbox->addWidget(statusIndicator);
-    // hbox->setStretch(0, 80);
-    // hbox->setStretch(1, 20);
+    headerTitle = new QLabel(QStringLiteral("测量记录"), header);
+    headerTitle->setObjectName(QStringLiteral("statusAreaTitle"));
+
+    btnToggle = new QToolButton(header);
+    btnToggle->setObjectName(QStringLiteral("statusAreaToggle"));
+    btnToggle->setCheckable(true);
+    btnToggle->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    btnToggle->setAutoRaise(true);
+    btnToggle->setFocusPolicy(Qt::NoFocus);
+    updateToggleAppearance();
+
+    headerLayout->addWidget(headerTitle);
+    headerLayout->addStretch(1);
+    headerLayout->addWidget(btnToggle);
+
+    statusList = new QListWidget(this);
+    statusList->setObjectName(QStringLiteral("statusRecordList"));
+    statusList->setFrameShape(QFrame::NoFrame);
+
+    root->addWidget(header);
+    root->addWidget(statusList, 1);
+
+    connect(btnToggle, &QToolButton::toggled, this, &StatusArea::onToggleClicked);
 
     installEventFilter(this);
-
-    btnMax = new QPushButton(tr("Expand"), this);
-    // btnMax->setStyleSheet("background-color: transparent;");
-    // btnMax->setFixedSize(20, 20);
-    // btnMax->setFixedSize(60, 60);
-    btnMax->setFixedWidth(78);
-    btnMax->raise();
-    int btn_margin = 1;
-    // btnMax->move(statusList->width() - btnMax->width() - btn_margin - 18, 
-    //                 btn_margin - 20);
-    // IconHelper::setIcon(btnMax, QChar(0xE616), 21);
-#if 0
-    lbMax = new QLabel("展开", this);
-    lbMax->setAlignment(Qt::AlignLeft);
-    lbMax->setFixedSize(30, 20);
-
-    QHBoxLayout *_wh = new QHBoxLayout();
-    _wh->setContentsMargins(0,0,0,0);
-    wMax = new QWidget();
-    wMax->setLayout(_wh);
-    wMax->setFixedSize(50, 20);
-    _wh->addWidget(btnMax);
-    _wh->addWidget(lbMax);
-    wMax->raise();
-    int btn_margin = 1;
-    wMax->move(statusList->width() - wMax->width() - btn_margin - 18 - 30, 
-                    btn_margin);
-#endif
-    connect(btnMax, &QPushButton::clicked, this, &StatusArea::btnMaxClicked);
-
-    //TODO test
-    // QTimer *ts = new QTimer(this);
-    // ts->setSingleShot(true);
-    // ts->start(1000);
-    // connect(ts, &QTimer::timeout, this, [&](){
-    //     btnMax->setChecked(true);
-    //     btnMaxClicked(true);
-    // });
-    
-
-    // debug
-    // for (int i = 0; i < 100; ++i)
-    // {
-    //     addItem(QString("test string %1").arg(i))
-    //     ;
-    // } 
 
     static quint64 lastCycle = -1;
     static quint64 lastGroup = -1;
@@ -95,59 +65,68 @@ StatusArea::StatusArea(QWidget *parent)
         {
             lastCycle = curCycle;
             lastGroup = curGroup;
-            addItem(curCycle);
+            addItem(static_cast<int>(curCycle));
         }
-
-        setCurItem(curCycle, curGroup, (int)newStep);
+        setCurItem(static_cast<int>(curCycle), static_cast<int>(curGroup), static_cast<int>(newStep));
     });
 
     connect(CommIO::INST(), &CommIO::signalFsm2Idle, this,
-    [&](CommIO::FSM_STEP lastStep, const QString& errMsg)
+    [&](CommIO::FSM_STEP, const QString&)
     {
-        // 重置记录
         lastCycle = -1;
     });
 
-    connect(CommIO::INST(), &CommIO::signalStart, this,
-    [&](bool c)
+    connect(CommIO::INST(), &CommIO::signalStart, this, [&](bool c)
     {
         if (c)
             clear();
     });
 
-    // 单轮采集完成
-    connect(CommIO::INST()->getXDMAClient(), &XDMAClient::signalXferComplete, this, [&](bool succ, const QString& fullFile)
+    connect(CommIO::INST()->getXDMAClient(), &XDMAClient::signalXferComplete, this,
+    [&](bool succ, const QString& fullFile)
     {
         if (!succ)
-            return ;
-
+            return;
         if (auto pb = getCurItem())
-        {
             pb->setAssociatedFile(fullFile);
-        }
     });
 
-    // item选中
-    connect(statusList, &QListWidget::currentItemChanged, this, 
-    [&](QListWidgetItem *current, QListWidgetItem *previous){
-        if (PrograssBar *pb = static_cast<PrograssBar *>(statusList->itemWidget(current)))
-        {
+    connect(statusList, &QListWidget::currentItemChanged, this,
+    [&](QListWidgetItem *current, QListWidgetItem *)
+    {
+        if (auto pb = static_cast<PrograssBar *>(statusList->itemWidget(current)))
             pb->selectNotify();
-        }
     });
-}   
+}
 
-void StatusArea::btnMaxClicked(bool checked)
+void StatusArea::setExpanded(bool expanded)
 {
-    Q_UNUSED(checked);
-    isMax = !isMax;
-    if (isMax)
-        btnMax->setText(QString("⬇️%1").arg(tr("Fold")));
-    else
-        btnMax->setText(QString("⬆️%1").arg(tr("Expand")));
-    
-    // IconHelper::setIcon(btnMax, isMax ? QChar(0xE61A) : QChar(0xE616), 21);
-    // lbMax->setText(checked ? "折叠" : "展开");
+    if (isMax == expanded)
+        return;
+    btnToggle->blockSignals(true);
+    btnToggle->setChecked(expanded);
+    btnToggle->blockSignals(false);
+    isMax = expanded;
+    updateToggleAppearance();
+}
+
+void StatusArea::updateToggleAppearance()
+{
+    if (isMax) {
+        btnToggle->setText(QStringLiteral("收起"));
+        btnToggle->setArrowType(Qt::DownArrow);
+        btnToggle->setToolTip(QStringLiteral("收起测量记录，恢复波形显示"));
+    } else {
+        btnToggle->setText(QStringLiteral("展开"));
+        btnToggle->setArrowType(Qt::UpArrow);
+        btnToggle->setToolTip(QStringLiteral("展开测量记录，查看更多轮次详情"));
+    }
+}
+
+void StatusArea::onToggleClicked(bool checked)
+{
+    isMax = checked;
+    updateToggleAppearance();
     emit clickedWhenMin(isMax);
 }
 
@@ -157,41 +136,33 @@ void StatusArea::addItem(int cycle)
         "red", "blue", "green", "yellow", "white", "black"
     };
     cycle %= _colors.size();
-    PrograssBar *recordItem = new PrograssBar(QString("QLCDNumber { color: blue ; background-color: %1; }").arg(_colors[cycle]));
-    
-    // RecordItem *recordItem = new RecordItem(msg);
-    recordList.push_back(recordItem);
-    QListWidgetItem *listWidgetItem = new QListWidgetItem(statusList);
-    // 防止被压缩
-    listWidgetItem->setSizeHint(recordItem->sizeHint()); 
-    statusList->setItemWidget(listWidgetItem, recordItem);
-    // 滚动到底部
-    statusList->scrollToBottom();
-    // 选中
-    statusList->setCurrentItem(listWidgetItem);
+    auto *recordItem = new PrograssBar(
+        QString("QLCDNumber { color: blue ; background-color: %1; }").arg(_colors[cycle]));
 
-    // 安装过滤
+    recordList.push_back(recordItem);
+    auto *listWidgetItem = new QListWidgetItem(statusList);
+    listWidgetItem->setSizeHint(recordItem->sizeHint());
+    statusList->setItemWidget(listWidgetItem, recordItem);
+    statusList->scrollToBottom();
+    statusList->setCurrentItem(listWidgetItem);
     recordItem->installEventFilter(this);
 }
 
 void StatusArea::setCurItem(int cycle, int group, int p)
 {
-    PrograssBar *pb = recordList.last();
+    PrograssBar *pb = recordList.isEmpty() ? nullptr : recordList.last();
     if (!pb)
-        return ;
+        return;
     pb->setProgress(cycle, group, p);
 }
 
 PrograssBar *StatusArea::getCurItem()
 {
-    if (recordList.isEmpty())
-        return nullptr;
-    return recordList.last();
+    return recordList.isEmpty() ? nullptr : recordList.last();
 }
 
 void StatusArea::clear()
 {
-    // 自动delete
     recordList.clear();
     statusList->clear();
 }
@@ -202,27 +173,12 @@ bool StatusArea::eventFilter(QObject *obj, QEvent *event)
     {
         if (pb == obj)
         {
-            if (event->type() == QEvent::Enter) 
-            {
+            if (event->type() == QEvent::Enter)
                 pb->setEnterStatus(true);
-            } 
-            else if (event->type() == QEvent::Leave) 
-            {
+            else if (event->type() == QEvent::Leave)
                 pb->setEnterStatus(false);
-            }
             break;
         }
     }
-    
     return QObject::eventFilter(obj, event);
-}
-
-void StatusArea::resizeEvent(QResizeEvent *event)
-{
-    QWidget::resizeEvent(event);
-    if (btnMax && statusList) {
-        int btn_margin = 1;
-        btnMax->move(statusList->width() - btnMax->width() - btn_margin - 2, 
-                        btn_margin);
-    }
 }

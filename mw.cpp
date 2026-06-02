@@ -6,7 +6,6 @@
 #include <QInputDialog>
 #include <QMessageBox>
 #include <QHBoxLayout>
-#include <QTranslator>
 #include <QSettings>
 #include <QFile>
 #include <QProcess>
@@ -30,7 +29,7 @@ MW::MW(QWidget *parent)
     setMinimumSize(1500, 1000);
 
     // title
-    setWindowTitle(tr("CTSysControlTool"));
+    setWindowTitle(QStringLiteral("连续测量系统控制工具"));
 
     // Version
     QLabel *versionLabel = new QLabel(this);
@@ -196,9 +195,9 @@ bool MW::eventFilter(QObject *watched, QEvent *event)
             QString text;
             if (!authorized)
             {
-                text = QInputDialog::getText(this, 
-                    tr("Authentication"), 
-                    tr("Enter the administrator password to access this page:"),
+                text = QInputDialog::getText(this,
+                    QStringLiteral("身份验证"),
+                    QStringLiteral("请输入管理员密码以访问此页面:"),
                     QLineEdit::Password,
                     PROTECTED_TAB_PASSWD /** @todo 替换成空 */, &ok);
             }
@@ -215,7 +214,7 @@ bool MW::eventFilter(QObject *watched, QEvent *event)
             {
                 if (ok)
                 {
-                    QMessageBox::warning(this, tr("ERROR"), tr("Incorrect password~!"));
+                    QMessageBox::warning(this, QStringLiteral("错误"), QStringLiteral("密码错误！"));
                 }
             }
 
@@ -224,54 +223,4 @@ bool MW::eventFilter(QObject *watched, QEvent *event)
     }
 __end:
     return QMainWindow::eventFilter(watched, event);
-}
-
-void MW::on_actionChinese_triggered()
-{
-    DC::INST()["language"] = QString("zh_CN");
-    DC::INST().sync();
-    // QSettings settings;
-    // settings.setValue("language", "zh_CN");
-    // settings.sync();
-    restartApplication();
-}
-
-
-void MW::on_actionEnglish_triggered()
-{
-    DC::INST()["language"] = QString("en_US");
-    DC::INST().sync();
-    // QSettings settings;
-    // settings.setValue("language", "en_US");
-    // settings.sync();
-    restartApplication();
-}
-
-void MW::restartApplication()
-{
-    extern void mainRestartApplication();
-    mainRestartApplication();
-    // // 获取当前应用程序的可执行文件路径
-    // QString applicationPath = QCoreApplication::applicationFilePath();
-    
-    // // TODO 准备参数（如果有的话，通常是空的）
-    // QStringList arguments; 
-
-    // // 启动新实例（Start Detached）
-    // // QProcess::startDetached 会启动一个新的独立进程，然后立即返回。
-    // // 这保证了当前进程可以安全退出而不影响新进程。
-    // if (QProcess::startDetached(applicationPath, arguments)) 
-    // {
-    //     qDebug() << "Successfully started new application instance.";
-    // } 
-    // else 
-    // {
-    //     qDebug() << "ERROR: Failed to start new application instance!";
-    // }
-
-    // // QThread::msleep(100);
-
-    // // 退出当前应用程序实例
-    // // Qt 事件循环会立即停止，程序关闭。
-    // QCoreApplication::quit();
 }

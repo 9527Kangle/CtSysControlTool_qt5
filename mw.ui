@@ -11,7 +11,7 @@
    </rect>
   </property>
   <property name="windowTitle">
-   <string notr="true">MW</string>
+   <string>连续测量系统控制工具</string>
   </property>
   <widget class="QWidget" name="centralwidget">
    <layout class="QHBoxLayout" name="horizontalLayout">
@@ -40,12 +40,12 @@
          </property>
          <widget class="QWidget" name="tab">
           <attribute name="title">
-           <string>Auto-Cyclic Measurement</string>
+           <string>自动循环测量</string>
           </attribute>
          </widget>
          <widget class="QWidget" name="tab_2">
           <attribute name="title">
-           <string>Hardware Param Configuration</string>
+           <string>硬件参数配置</string>
           </attribute>
          </widget>
         </widget>
@@ -67,42 +67,18 @@
      <height>28</height>
     </rect>
    </property>
-   <widget class="QMenu" name="menuOptions">
-    <property name="title">
-     <string>Options</string>
-    </property>
-    <widget class="QMenu" name="menuLanguage">
-     <property name="title">
-      <string>Language</string>
-     </property>
-     <addaction name="actionChinese"/>
-     <addaction name="actionEnglish"/>
-    </widget>
-    <addaction name="menuLanguage"/>
-   </widget>
    <widget class="QMenu" name="menuHelp">
     <property name="title">
-     <string>Help</string>
+     <string>帮助</string>
     </property>
     <addaction name="actionAbout"/>
    </widget>
-   <addaction name="menuOptions"/>
    <addaction name="menuHelp"/>
   </widget>
   <widget class="QStatusBar" name="statusbar"/>
-  <action name="actionChinese">
-   <property name="text">
-    <string notr="true">中文</string>
-   </property>
-  </action>
-  <action name="actionEnglish">
-   <property name="text">
-    <string notr="true">English</string>
-   </property>
-  </action>
   <action name="actionAbout">
    <property name="text">
-    <string>About</string>
+    <string>关于</string>
    </property>
   </action>
  </widget>

@@ -1,116 +1,286 @@
 #include "plotDirect.h"
 #include "qcustomplot/qcustomplot.h"
 #include <QGridLayout>
+#include <QHBoxLayout>
+#include <QVBoxLayout>
+#include <QFrame>
+#include <QLabel>
+#include <QToolButton>
+#include <QTimer>
+#include <QtConcurrent/QtConcurrent>
 #include <algorithm>
-#include "commio.h"
-#include "dc.h"
+
+namespace {
+
+const QColor kChannelColors[6] = {
+    QColor("#0078D4"),
+    QColor("#107C10"),
+    QColor("#D83B01"),
+    QColor("#8764B8"),
+    QColor("#008272"),
+    QColor("#CA5010"),
+};
+
+const char *kChannelNames[6] = {
+    "通道 1", "通道 2", "通道 3", "通道 4", "通道 5", "通道 6",
+};
+
+} // namespace
 
 PlotDirect::PlotDirect(QWidget *parent) : QWidget(parent)
 {
-    mainLayout = new QGridLayout(this);
-    mainLayout->setContentsMargins(2, 2, 2, 2);
-    mainLayout->setSpacing(3);
+    auto *root = new QVBoxLayout(this);
+    root->setContentsMargins(4, 4, 4, 4);
+    root->setSpacing(6);
 
-    // QList<QColor> colors = {Qt::red, Qt::green, Qt::blue, Qt::magenta, Qt::cyan, Qt::darkYellow};
-    QList<QColor> colors = {Qt::cyan, Qt::cyan, Qt::cyan, Qt::cyan, Qt::cyan, Qt::cyan};
-    QStringList channelNames = {"通道 1", "通道 2", "通道 3", "通道 4", "通道 5", "通道 6"};
+    auto *toolbar = new QHBoxLayout();
+    toolbar->setSpacing(8);
+    auto *hint = new QLabel(QStringLiteral("六通道光谱 · 拖曳平移 · 滚轮缩放"));
+    hint->setObjectName(QStringLiteral("plotToolbarHint"));
 
+    btnLinkX = new QToolButton(this);
+    btnLinkX->setObjectName(QStringLiteral("plotLinkX"));
+    btnLinkX->setText(QStringLiteral("X 轴联动"));
+    btnLinkX->setCheckable(true);
+    btnLinkX->setChecked(true);
+    btnLinkX->setToolTip(QStringLiteral("开启后，任意通道缩放波长时其余通道同步"));
+
+    btnResetView = new QToolButton(this);
+    btnResetView->setObjectName(QStringLiteral("plotResetView"));
+    btnResetView->setText(QStringLiteral("重置视图"));
+    btnResetView->setToolTip(QStringLiteral("恢复全部通道的波长与幅度显示范围"));
+
+    toolbar->addWidget(hint);
+    toolbar->addStretch(1);
+    toolbar->addWidget(btnLinkX);
+    toolbar->addWidget(btnResetView);
+    root->addLayout(toolbar);
+
+    gridLayout = new QGridLayout();
+    gridLayout->setSpacing(8);
+    gridLayout->setContentsMargins(0, 0, 0, 0);
+    for (int row = 0; row < 2; ++row)
+        gridLayout->setRowStretch(row, 1);
+    for (int col = 0; col < 3; ++col)
+        gridLayout->setColumnStretch(col, 1);
+
+    zoomDebounceTimer = new QTimer(this);
+    zoomDebounceTimer->setSingleShot(true);
+    zoomDebounceTimer->setInterval(200);
+    connect(zoomDebounceTimer, &QTimer::timeout, this, &PlotDirect::onZoomDebounceTimeout);
+    connect(btnResetView, &QToolButton::clicked, this, &PlotDirect::onResetView);
+    connect(btnLinkX, &QToolButton::toggled, this, &PlotDirect::onLinkXAxisToggled);
+
+    panels.resize(6);
     for (int i = 0; i < 6; ++i) {
-        QCustomPlot *plot = new QCustomPlot;
-        // 启用openGL
-        plot->setOpenGl(true);
-        customPlots.append(plot);
-        
-        plot->addGraph();
-        // 线宽 0 被称为 Cosmetic Pen（装饰性画笔），它始终精确占据 1 个物理像素，渲染速度极快
-        plot->graph(0)->setPen(QPen(colors[i], 0));
-        plot->graph(0)->setName(channelNames[i]);
-        plot->graph(0)->setAdaptiveSampling(true);
-        // 降低曲线质量
-        plot->graph(0)->setScatterStyle(QCPScatterStyle(QCPScatterStyle::ssNone));
-        
-        plot->setInteractions(QCP::iRangeDrag | QCP::iRangeZoom/* | QCP::iSelectPlottables*/);
-        // 限制拖拽：仅允许水平（X轴）拖拽
-        plot->axisRect()->setRangeDrag(Qt::Horizontal);
-        // 限制缩放：仅允许水平（X轴）缩放
-        plot->axisRect()->setRangeZoom(Qt::Horizontal);
-        // 禁用交互以提升性能
-        // plot->setInteractions(QCP::iSelectPlottables);
+        ChannelPanel &panel = panels[i];
 
-        // 禁用抗锯齿
-        plot->setNoAntialiasingOnDrag(true);
-        plot->graph(0)->setAntialiased(false);
-        
-        if (i >= 3) {
-            plot->xAxis->setLabel("波长(nm)");
-        }
-        // plot->yAxis->setLabel(QString("通道 %1").arg(i + 1));
-        
-        plot->legend->setVisible(false);
-        // plot->legend->setBrush(QBrush(QColor(255, 255, 255, 150)));
-        plot->yAxis->setRangeReversed(false);
-        
-        plot->setMinimumHeight(150);
-        plot->setMinimumWidth(300);
-        
-        int row = i / 3;
-        int col = i % 3;
-        mainLayout->addWidget(plot, row, col);
+        panel.frame = new QFrame(this);
+        panel.frame->setObjectName(QStringLiteral("plotChannelFrame"));
+        panel.frame->setProperty("channelIndex", i);
+        panel.frame->setFrameShape(QFrame::StyledPanel);
+        panel.frame->setFrameShadow(QFrame::Plain);
+        panel.frame->setStyleSheet(QStringLiteral(
+            "QFrame#plotChannelFrame {"
+            "  background-color: #ffffff;"
+            "  border: 1px solid #e0e0e0;"
+            "  border-radius: 4px;"
+            "  border-left: 4px solid %1;"
+            "}").arg(kChannelColors[i].name()));
+
+        auto *cardLayout = new QVBoxLayout(panel.frame);
+        cardLayout->setContentsMargins(6, 4, 6, 4);
+        cardLayout->setSpacing(2);
+
+        panel.title = new QLabel(QString::fromUtf8(kChannelNames[i]), panel.frame);
+        panel.title->setObjectName(QStringLiteral("plotChannelTitle"));
+        panel.title->setStyleSheet(QStringLiteral("color: %1; font-weight: bold;")
+                                       .arg(kChannelColors[i].name()));
+
+        panel.plot = new QCustomPlot(panel.frame);
+        panel.plot->setObjectName(QStringLiteral("plotChannelCanvas"));
+        panel.plot->setMinimumHeight(120);
+        panel.plot->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+        setupPlotStyle(panel.plot, i);
+
+        cardLayout->addWidget(panel.title);
+        cardLayout->addWidget(panel.plot, 1);
+
+        gridLayout->addWidget(panel.frame, i / 3, i % 3);
+
+        connect(panel.plot->xAxis,
+                QOverload<const QCPRange &>::of(&QCPAxis::rangeChanged),
+                this, [this, i](const QCPRange &range) {
+            onXRangeChanged(i, range.lower, range.upper);
+        });
     }
 
-    connect(CommIO::INST(), &CommIO::signalDataParser, this, 
-    [&](CommIO::DataParserResultDirect result)
-    {
-        plotData(result.keys, result.values);
+    root->addLayout(gridLayout, 1);
+
+    connect(CommIO::INST(), &CommIO::signalDataParser, this,
+            [this](CommIO::DataParserResultDirectPtr result) {
+        if (!result)
+            return;
+        cachedResult = result;
+        plotData(result->keys, result->values);
     });
 }
 
-void PlotDirect::plotData(const QVector<QVector<double>>& keys, 
+void PlotDirect::setupPlotStyle(QCustomPlot *plot, int channelIndex)
+{
+    const QColor lineColor = kChannelColors[channelIndex % 6];
+
+    plot->setOpenGl(true);
+    plot->setBackground(QBrush(QColor("#FAFBFC")));
+
+    plot->axisRect()->setAutoMargins(QCP::msAll);
+    plot->axisRect()->setMargins(QMargins(4, 2, 4, 2));
+
+    plot->addGraph();
+    plot->graph(0)->setPen(QPen(lineColor, 1.2));
+    plot->graph(0)->setName(QString::fromUtf8(kChannelNames[channelIndex]));
+    plot->graph(0)->setAdaptiveSampling(true);
+    plot->graph(0)->setAntialiased(true);
+    plot->graph(0)->setScatterStyle(QCPScatterStyle(QCPScatterStyle::ssNone));
+
+    plot->xAxis->setLabel(QStringLiteral("波长 (nm)"));
+    plot->yAxis->setLabel(QStringLiteral("码值"));
+    plot->xAxis->setLabelColor(QColor("#5a5a5a"));
+    plot->yAxis->setLabelColor(QColor("#5a5a5a"));
+    plot->xAxis->setTickLabelColor(QColor("#6a6a6a"));
+    plot->yAxis->setTickLabelColor(QColor("#6a6a6a"));
+    plot->xAxis->setBasePen(QPen(QColor("#c8c8c8")));
+    plot->yAxis->setBasePen(QPen(QColor("#c8c8c8")));
+    plot->xAxis->setTickPen(QPen(QColor("#dcdcdc")));
+    plot->yAxis->setTickPen(QPen(QColor("#dcdcdc")));
+    plot->xAxis->grid()->setPen(QPen(QColor(0, 0, 0, 25)));
+    plot->yAxis->grid()->setPen(QPen(QColor(0, 0, 0, 25)));
+    plot->xAxis->grid()->setSubGridVisible(false);
+    plot->yAxis->grid()->setSubGridVisible(false);
+
+    plot->setInteractions(QCP::iRangeDrag | QCP::iRangeZoom);
+    plot->axisRect()->setRangeDrag(Qt::Horizontal);
+    plot->axisRect()->setRangeZoom(Qt::Horizontal);
+    plot->setNoAntialiasingOnDrag(true);
+
+    plot->legend->setVisible(false);
+}
+
+void PlotDirect::rescaleYAxis(int channel)
+{
+    if (channel < 0 || channel >= panels.size())
+        return;
+    QCustomPlot *plot = panels[channel].plot;
+    QCPGraph *graph = plot->graph(0);
+    if (!graph || graph->data()->isEmpty())
+        return;
+
+    bool found = false;
+    QCPRange valueRange = graph->getValueRange(found, QCP::sdBoth,
+                                                plot->xAxis->range());
+    if (!found)
+        return;
+
+    double pad = (valueRange.size()) * 0.06;
+    if (pad < 1.0)
+        pad = 1.0;
+    plot->yAxis->setRange(valueRange.lower - pad, valueRange.upper + pad);
+}
+
+void PlotDirect::plotData(const QVector<QVector<double>>& keys,
                           const QVector<QVector<double>>& values)
 {
-    if (keys.size() != 6 || values.size() != 6) {
+    if (keys.size() != 6 || values.size() != 6)
         return;
-    }
 
-    double startNm = DC::INST()["TLS_start_nm"].toVar().toDouble();
-    double stopNm = DC::INST()["TLS_stop_nm"].toVar().toDouble();
-    double _x = (stopNm - startNm) / keys[0].size();
-
-    for (int ch = 0; ch < 6; ++ch) 
-    {
-        if (keys[ch].size() != values[ch].size()) {
+    updatingRange = true;
+    for (int ch = 0; ch < 6; ++ch) {
+        if (keys[ch].size() != values[ch].size() || keys[ch].isEmpty())
             continue;
-        }
 
-        // 创建一个副本用于显示，不破坏原始 keys 变量
-        QVector<double> displayKeys = keys[ch];
-        
-        // 线性映射：将 0 ~ keys[ch].size() 映射到 startNm~stopNm
-        for (double &val : displayKeys) {
-            val = val * _x + startNm;
-        }
-
-        customPlots[ch]->graph(0)->setData(displayKeys, values[ch]);
-    
-        // customPlots[ch]->xAxis->setRange(keys[ch].first(), keys[ch].last());
-        // double minVal = *std::min_element(values[ch].begin(), values[ch].end());
-        // double maxVal = *std::max_element(values[ch].begin(), values[ch].end());
-        // double padding = (maxVal - minVal) * 0.1;
-        // if (padding < 0.1) padding = 0.1;
-        // customPlots[ch]->yAxis->setRange(minVal - padding, maxVal + padding);
-    
-        // 只有当你希望它“自动滚动”时才调用这些
-        // 如果用户正在拖拽，QCustomPlot 会自动处理，你不需要在这里写 setRange
-        // if (!customPlots[ch]->xAxis->selectedParts().testFlag(QCPAxis::spAxis)) { 
-        //     customPlots[ch]->yAxis->setRange(-12000, 12000);
-        //     customPlots[ch]->xAxis->rescale();
-        // }
-
-        customPlots[ch]->yAxis->setRange(-12000, 12000);
-        customPlots[ch]->xAxis->rescale();
-
-        // customPlots[ch]->rescaleAxes();
-        // 队列重绘 (Queued Replot)，它会合并短时间内的多次重绘请求，避免阻塞 UI 线程
-        customPlots[ch]->replot(QCustomPlot::rpQueuedReplot);
+        QCustomPlot *plot = panels[ch].plot;
+        plot->graph(0)->setData(keys[ch], values[ch], true);
+        plot->xAxis->rescale();
+        rescaleYAxis(ch);
+        plot->replot(QCustomPlot::rpQueuedReplot);
     }
+    updatingRange = false;
+}
+
+void PlotDirect::syncXRangeFrom(int sourceChannel, double viewStartNm, double viewStopNm)
+{
+    if (!linkXAxis)
+        return;
+
+    updatingRange = true;
+    for (int ch = 0; ch < 6; ++ch) {
+        if (ch == sourceChannel)
+            continue;
+        panels[ch].plot->xAxis->setRange(viewStartNm, viewStopNm);
+    }
+    updatingRange = false;
+}
+
+void PlotDirect::onXRangeChanged(int channel, double viewStartNm, double viewStopNm)
+{
+    if (updatingRange || !cachedResult || cachedResult->splitPaths.size() != 6)
+        return;
+
+    syncXRangeFrom(channel, viewStartNm, viewStopNm);
+    pendingZoomChannel = channel;
+    pendingViewStartNm = viewStartNm;
+    pendingViewStopNm = viewStopNm;
+    zoomDebounceTimer->start();
+}
+
+void PlotDirect::onLinkXAxisToggled(bool enabled)
+{
+    linkXAxis = enabled;
+}
+
+void PlotDirect::onResetView()
+{
+    if (!cachedResult)
+        return;
+    plotData(cachedResult->keys, cachedResult->values);
+}
+
+void PlotDirect::onZoomDebounceTimeout()
+{
+    if (!cachedResult)
+        return;
+    if (linkXAxis)
+        refreshAllChannelsInView(pendingViewStartNm, pendingViewStopNm);
+    else if (pendingZoomChannel >= 0)
+        refreshZoomedChannel(pendingZoomChannel, pendingViewStartNm, pendingViewStopNm);
+}
+
+void PlotDirect::refreshZoomedChannel(int channel, double viewStartNm, double viewStopNm)
+{
+    auto result = cachedResult;
+    QtConcurrent::run([this, result, channel, viewStartNm, viewStopNm]() {
+        QVector<double> keys;
+        QVector<double> values;
+        if (!CommIO::reparseChannelPlotRange(result, channel, viewStartNm, viewStopNm, keys, values))
+            return;
+        if (keys.isEmpty())
+            return;
+
+        QTimer::singleShot(0, this, [this, channel, keys, values]() {
+            if (channel < 0 || channel >= panels.size())
+                return;
+            updatingRange = true;
+            QCustomPlot *plot = panels[channel].plot;
+            plot->graph(0)->setData(keys, values, true);
+            rescaleYAxis(channel);
+            plot->replot(QCustomPlot::rpQueuedReplot);
+            updatingRange = false;
+        });
+    });
+}
+
+void PlotDirect::refreshAllChannelsInView(double viewStartNm, double viewStopNm)
+{
+    for (int ch = 0; ch < 6; ++ch)
+        refreshZoomedChannel(ch, viewStartNm, viewStopNm);
 }

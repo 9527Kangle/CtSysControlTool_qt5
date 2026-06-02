@@ -41,8 +41,6 @@ void DC::setDefault(bool force)
         }
     };
     
-    __setDefaultValue("language", "zh_CN");
-    
     __setDefaultValue("TLS_start_nm", 1530.f);
     __setDefaultValue("TLS_stop_nm", 1550.f);
     __setDefaultValue("TLS_speed_nm_s", 50.f);

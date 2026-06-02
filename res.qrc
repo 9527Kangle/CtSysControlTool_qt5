@@ -9,9 +9,6 @@
         <file>res/icons/ARROW8A.ICO</file>
         <file>res/qml/qmlts.qml</file>
         <file>res/imgs/schematic.png</file>
-        <file>res/font/HarmonyOS_SansSC_Light.ttf</file>
-    </qresource>
-    <qresource prefix="/i18n">
-        <file>CtSysControlTool_qt5_zh_CN.ts</file>
+        <!-- 大字体勿放入 qrc；与可执行文件同目录放置 HarmonyOS_SansSC_Light.ttf -->
     </qresource>
 </RCC>

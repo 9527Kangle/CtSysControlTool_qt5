@@ -25,7 +25,7 @@
         </size>
        </property>
        <property name="text">
-        <string>measure distance</string>
+        <string>测量距离</string>
        </property>
       </widget>
      </item>
@@ -47,7 +47,7 @@
           </size>
          </property>
          <property name="text">
-          <string>m</string>
+          <string>米</string>
          </property>
         </widget>
        </item>
@@ -83,7 +83,7 @@
           </size>
          </property>
          <property name="text">
-          <string>groups</string>
+          <string>组</string>
          </property>
         </widget>
        </item>
@@ -98,7 +98,7 @@
         </size>
        </property>
        <property name="text">
-        <string>spatial accuracy</string>
+        <string>空间精度</string>
        </property>
       </widget>
      </item>
@@ -144,7 +144,7 @@
           </size>
          </property>
          <property name="text">
-          <string>mm</string>
+          <string>毫米</string>
          </property>
         </widget>
        </item>
@@ -159,7 +159,7 @@
         </size>
        </property>
        <property name="text">
-        <string>refractivity</string>
+        <string>折射率</string>
        </property>
       </widget>
      </item>
@@ -192,7 +192,7 @@
         </size>
        </property>
        <property name="text">
-        <string>Light source optical power</string>
+        <string>光源光功率</string>
        </property>
       </widget>
      </item>
@@ -229,7 +229,7 @@
         </size>
        </property>
        <property name="text">
-        <string>Number of cycles of measurement</string>
+        <string>循环测量次数</string>
        </property>
       </widget>
      </item>
@@ -266,7 +266,7 @@
         </size>
        </property>
        <property name="text">
-        <string>Cyclic measurement interval</string>
+        <string>循环测量间隔</string>
        </property>
       </widget>
      </item>
@@ -288,7 +288,7 @@
           </size>
          </property>
          <property name="text">
-          <string>min</string>
+          <string>分钟</string>
          </property>
         </widget>
        </item>
@@ -303,7 +303,7 @@
         </size>
        </property>
        <property name="text">
-        <string>save path</string>
+        <string>保存路径</string>
        </property>
       </widget>
      </item>
@@ -321,7 +321,7 @@
           </size>
          </property>
          <property name="text">
-          <string>change</string>
+          <string>更改</string>
          </property>
         </widget>
        </item>
@@ -336,7 +336,7 @@
         </size>
        </property>
        <property name="text">
-        <string>Channel Number</string>
+        <string>通道数</string>
        </property>
       </widget>
      </item>
@@ -370,14 +370,14 @@
         </size>
        </property>
        <property name="text">
-        <string>Automatic splitting</string>
+        <string>自动拆分</string>
        </property>
       </widget>
      </item>
      <item row="8" column="1">
       <widget class="QCheckBox" name="checkBox">
        <property name="text">
-        <string>(It will take more time)</string>
+        <string>（耗时更长）</string>
        </property>
        <property name="checked">
         <bool>true</bool>
@@ -396,7 +396,7 @@
         </size>
        </property>
        <property name="text">
-        <string>Bits for splitting</string>
+        <string>数据分割位宽</string>
        </property>
       </widget>
      </item>
@@ -416,7 +416,7 @@
        </property>
        <item>
         <property name="text">
-         <string>16bits</string>
+         <string>16位</string>
         </property>
        </item>
       </widget>
@@ -430,7 +430,7 @@
         </size>
        </property>
        <property name="text">
-        <string>Acquisition size</string>
+        <string>采集尺寸</string>
        </property>
       </widget>
      </item>
@@ -470,7 +470,7 @@
         </size>
        </property>
        <property name="text">
-        <string>TLS status</string>
+        <string>激光器状态</string>
        </property>
       </widget>
      </item>
@@ -490,7 +490,7 @@
         </size>
        </property>
        <property name="text">
-        <string>Runing status</string>
+        <string>运行状态</string>
        </property>
       </widget>
      </item>
@@ -510,7 +510,7 @@
         </size>
        </property>
        <property name="text">
-        <string>Storage</string>
+        <string>存储</string>
        </property>
       </widget>
      </item>
@@ -543,7 +543,7 @@
         </size>
        </property>
        <property name="text">
-        <string>Select bin ...</string>
+        <string>选择 bin 文件...</string>
        </property>
       </widget>
      </item>
@@ -600,7 +600,7 @@
      <item>
       <widget class="QPushButton" name="pushButton">
        <property name="text">
-        <string>START</string>
+        <string>开始</string>
        </property>
        <property name="checkable">
         <bool>true</bool>

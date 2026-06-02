@@ -1,30 +1,19 @@
 #include "resultarea.h"
-// #include <QQuickWidget>
-#include <QHBoxLayout>
-#include <QLabel>
-// #include <QQmlContext>
-#include <QPushButton>
-#include <QTabWidget>
-#include "qmltest.h"
-#include "commio.h"
-// #include "plotFFT.h"
+#include <QVBoxLayout>
 #include "plotDirect.h"
 
 ResultArea::ResultArea(QWidget *parent)
     : QWidget{parent}
 {
-    QHBoxLayout *hbox = new QHBoxLayout(this);
-    hbox->setContentsMargins(0, 0, 0, 0);
+    auto *layout = new QVBoxLayout(this);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
 
-    directPlot = new PlotDirect();
-
-    QTabWidget *tw = new QTabWidget();
-    hbox->addWidget(tw);
-    tw->setTabPosition(QTabWidget::TabPosition::South);
-    tw->addTab(directPlot, "数据直接显示RAW");
+    directPlot = new PlotDirect(this);
+    layout->addWidget(directPlot);
 }
 
 void ResultArea::slot_test(const QString& msg)
 {
-    qDebug() << msg;
+    Q_UNUSED(msg);
 }

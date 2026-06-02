@@ -1,7 +1,7 @@
 ﻿cmake_minimum_required(VERSION 3.5)
 
 project(CtSysControlTool_qt5
-    VERSION 1.0.2
+    VERSION 1.0.3
     LANGUAGES CXX
 )
 
@@ -28,14 +28,7 @@ endif()
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(Qt5 REQUIRED COMPONENTS Widgets LinguistTools SerialPort Network QuickControls2 OpenGL)
-
-set(TS_FILES CtSysControlTool_qt5_zh_CN.ts)
-qt5_create_translation(QM_FILES ${CMAKE_SOURCE_DIR} ${TS_FILES})
-# 仅生成编译规则（从 .ts 生成 .qm）
-# qt5_add_translation(QM_FILES ${TS_FILES})
-# message(STATUS "QM_FILES = ${QM_FILES}")
-# add_custom_target(translations ALL DEPENDS ${QM_FILES})
+find_package(Qt5 REQUIRED COMPONENTS Widgets SerialPort Network QuickControls2 OpenGL)
 
 string(TIMESTAMP CMAKE_BUILD_DATE "%Y-%m-%d")
 string(TIMESTAMP CMAKE_BUILD_TIME "%H:%M:%S")
@@ -99,8 +92,6 @@ add_executable(CtSysControlTool_qt5
   plotDirect.cpp plotDirect.h
   
   res.qrc
-  # ${TS_FILES}
-  ${QM_FILES}
 )
 
 # 注入全局宏定义，告诉 QCustomPlot 启用 OpenGL 代码分支（非常关键！）
@@ -124,6 +115,14 @@ target_include_directories(CtSysControlTool_qt5
     # PRIVATE qcustomplot/
     PRIVATE carelkit/
     # PRIVATE qcustomplot/
+)
+
+# 大字体不打进 qrc；开发构建时复制到可执行文件同目录（与发布布局一致）
+add_custom_command(TARGET CtSysControlTool_qt5 POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${CMAKE_SOURCE_DIR}/res/font/HarmonyOS_SansSC_Light.ttf"
+        "$<TARGET_FILE_DIR:CtSysControlTool_qt5>/HarmonyOS_SansSC_Light.ttf"
+    COMMENT "Deploy HarmonyOS_SansSC_Light.ttf next to executable"
 )
 
 if(ENABLE_SIMU)

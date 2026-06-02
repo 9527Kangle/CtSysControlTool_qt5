@@ -5,38 +5,28 @@
 #include <QListWidget>
 #include <QLabel>
 #include <QMouseEvent>
-#include <QPushButton>
+#include <QToolButton>
 #include <QList>
 
 class PrograssBar;
 
-/// @class 记录项
-/// @todo 
 class RecordItem : public QWidget
 {
 public:
     RecordItem(const QString& msg);
 };
 
-/// @class 状态区域
 class StatusArea : public QWidget
 {
     Q_OBJECT
 public:
-    // enum StatusEnum
-    // {
-    //     StatusIdle, 
-    //     Status
-    // };
     explicit StatusArea(QWidget *parent = nullptr);
-
+    void setExpanded(bool expanded);
 
 private:
-    QListWidget *statusList;
-    // QLabel *statusIndicator;
-    // QWidget *wMax;
-    QPushButton *btnMax;
-    // QLabel *lbMax;
+    QListWidget *statusList{nullptr};
+    QToolButton *btnToggle{nullptr};
+    QLabel *headerTitle{nullptr};
     bool isMax{false};
     QList<PrograssBar*> recordList;
 
@@ -44,16 +34,16 @@ private:
     void setCurItem(int cycle, int group, int p);
     void clear();
     PrograssBar *getCurItem();
+    void updateToggleAppearance();
 
 protected:
-    void resizeEvent(QResizeEvent *event) override;
     bool eventFilter(QObject *obj, QEvent *event) override;
 
 signals:
     void clickedWhenMin(bool isMax);
 
 private slots:
-    void btnMaxClicked(bool checked);
+    void onToggleClicked(bool checked);
 };
 
 #endif // STATUSAREA_H

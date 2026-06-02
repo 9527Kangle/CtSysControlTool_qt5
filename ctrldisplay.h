@@ -3,7 +3,6 @@
 
 #include <QWidget>
 #include <QSplitter>
-// #include <QPushButton>
 
 class CtrlArea;
 class StatusArea;
@@ -17,10 +16,13 @@ public:
     void setCaluSize(double size);
 
 private:
-    CtrlArea *ctrlArea;
-    StatusArea *statusArea;
-    ResultArea *resultArea;
-    // QSplitter *splitterLeft;
+    CtrlArea *ctrlArea{nullptr};
+    StatusArea *statusArea{nullptr};
+    ResultArea *resultArea{nullptr};
+    QSplitter *splitterMain{nullptr};
+    QSplitter *splitterLeft{nullptr};
+    QList<int> savedLeftSizes_;
+    bool statusExpanded_{false};
 
     void setStatusMax(bool max);
 

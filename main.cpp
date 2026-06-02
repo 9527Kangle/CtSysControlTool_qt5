@@ -3,8 +3,6 @@
 #include "mainapp.h"
 #include "config.h"
 // #include "globalconfig.h"
-#include <QTranslator>
-#include <QLocale>
 #include <QFile>
 #include <QSettings>
 #include <QFontDatabase>
@@ -21,7 +19,6 @@
 #include "dc.h"
 #include "logBridge.h"
 
-static void loadLanguage();
 static void initSettings(bool force = false);
 
 int main(int argc, char *argv[])
@@ -31,7 +28,7 @@ int main(int argc, char *argv[])
     MainApp a(argc, argv);
 
     // 注册自定义类型，注意：类型名称必须完全匹配
-    qRegisterMetaType<CommIO::DataParserResultDirect>("DataParserResultDirect");
+    qRegisterMetaType<CommIO::DataParserResultDirectPtr>("DataParserResultDirectPtr");
 
     // 获取程序可执行文件所在的绝对路径
     QString appPath = QCoreApplication::applicationDirPath();
@@ -99,9 +96,16 @@ int main(int argc, char *argv[])
                       << "Version:    " << CMAKE_BUILD_VERSION "\n"
                       << "-----------------------------------------------\n";
 
-    /**Load font */
+    /**Load font：与可执行文件同目录，勿打进 qrc */
     #if 1
-    QString fontRes = ":/res/font/HarmonyOS_SansSC_Light.ttf";
+    static const char kAppFontFile[] = "HarmonyOS_SansSC_Light.ttf";
+    QString fontRes = QDir(QCoreApplication::applicationDirPath()).filePath(QLatin1String(kAppFontFile));
+#if defined(QT_DEBUG)
+    if (!QFile::exists(fontRes)) {
+        fontRes = QDir(QCoreApplication::applicationDirPath())
+                      .filePath(QStringLiteral("../res/font/HarmonyOS_SansSC_Light.ttf"));
+    }
+#endif
     int fontId = QFontDatabase::addApplicationFont(fontRes);
     if (-1 == fontId)
     {
@@ -135,10 +139,6 @@ int main(int argc, char *argv[])
     /**Init Settings */
     // initSettings();
 
-    /**Load language */
-    loadLanguage();
-    
-
     CommIO::setup("", "", "", "");
 
     MW w;
@@ -156,50 +156,6 @@ int main(int argc, char *argv[])
     return a.exec();
 }
 
-static void loadLanguage()
-{
-    // QSettings settings;
-    // QString _locale_name;
-    // const QStringList uiLanguages = QLocale::system().uiLanguages();
-    // for (const QString &locale : uiLanguages) {
-    //     qDebug() << locale;
-    //     const QString baseName = QString(":/i18n/CtSysControlTool_qt5_%1.ts").arg(QLocale(locale).name());
-    //     QFile f(baseName);
-    //     _locale_name = QLocale(locale).name();
-    //     if (f.exists())
-    //     {
-    //         qWarning() << "select locale: " << _locale_name;
-    //         break;
-    //     }
-    //     qWarning() << QString("TS %1 不存在!").arg(baseName);
-    // }
-    // if (!settings.contains("language"))
-    //     settings.setValue("language", _locale_name);
-    // QString localeCode = settings.value("language", _locale_name).toString();
-    QString localeCode = DC::INST()["language"].toVar().toString();
-
-    static QTranslator *appTranslator = new QTranslator(qApp);
-
-    // 尝试加载新翻译文件
-    // 文件名格式: appname_localeCode.qm
-    QString qmFileName = QString("CtSysControlTool_qt5_%1.qm").arg(localeCode);
-// QFileInfo checkFile(qmFileName);
-// qDebug() << "Current working directory:" << QDir::currentPath();
-// qDebug() << "Attempting to load file at:" << checkFile.absoluteFilePath();
-    // if (appTranslator->load(":/i18n/" + qmFileName)) {
-    if (appTranslator->load(qmFileName)) {
-        // 安装新翻译
-        qApp->installTranslator(appTranslator);
-        qDebug() << "Language switched to:" << localeCode;
-    } else {
-        // 无法找到或加载新的 QM 文件，保持当前语言环境
-        qCritical() << "Error: Could not load translation file for" << localeCode;
-        // 确保没有安装空的翻译器
-        if (appTranslator) {
-            qApp->removeTranslator(appTranslator);
-        }
-    }
-}
 #if 0
 static void initSettings(bool force)
 {

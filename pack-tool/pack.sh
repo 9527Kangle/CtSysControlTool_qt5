@@ -62,8 +62,8 @@ cp -f $ROOTDIR/app.png $RELEASE_DIR/CtSysControlTool_qt5.png
 cp -f $ROOTDIR/xdma.ko $RELEASE_DIR/
 cp -f $ROOTDIR/xdma_insmod.sh $RELEASE_DIR/
 cp -f $ROOTDIR/run.sh $RELEASE_DIR/
-cp -f $BUILD_PROJ/CtSysControlTool_qt5_zh_CN.qm $RELEASE_DIR/
 cp -f $ROOTDIR/../release_notes.txt $RELEASE_DIR/
+cp -f $ROOTDIR/../res/font/HarmonyOS_SansSC_Light.ttf $RELEASE_DIR/
 if [ -d /usr/share/applications/ ]; then
 cp -f $ROOTDIR/CtSysControlTool_run.desktop /usr/share/applications/
 fi

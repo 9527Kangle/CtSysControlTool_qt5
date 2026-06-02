@@ -29,7 +29,7 @@
    </size>
   </property>
   <property name="windowTitle">
-   <string>About</string>
+   <string>关于</string>
   </property>
   <layout class="QVBoxLayout" name="verticalLayout_3">
    <item>
@@ -93,7 +93,7 @@
        <item>
         <widget class="QLabel" name="label_17">
          <property name="text">
-          <string>CTSysControlTool</string>
+          <string>连续测量系统控制工具</string>
          </property>
         </widget>
        </item>
@@ -126,7 +126,7 @@
      <item row="0" column="2">
       <widget class="QLabel" name="label_10">
        <property name="text">
-        <string>d.x.l.</string>
+        <string>独小乐</string>
        </property>
       </widget>
      </item>
@@ -150,14 +150,14 @@
      <item row="1" column="1">
       <widget class="QLabel" name="label_12">
        <property name="text">
-        <string>Version: </string>
+        <string>版本: </string>
        </property>
       </widget>
      </item>
      <item row="0" column="1">
       <widget class="QLabel" name="label_13">
        <property name="text">
-        <string>Auther: </string>
+        <string>作者: </string>
        </property>
       </widget>
      </item>
@@ -184,7 +184,7 @@
      <item row="2" column="1">
       <widget class="QLabel" name="label_14">
        <property name="text">
-        <string>Date: </string>
+        <string>日期: </string>
        </property>
       </widget>
      </item>
@@ -230,7 +230,7 @@
        <item>
         <widget class="QLabel" name="label">
          <property name="text">
-          <string>Release notes:</string>
+          <string>发布说明:</string>
          </property>
         </widget>
        </item>

@@ -175,3 +175,74 @@ QListWidget::item:selected {
 QListWidget::item:hover {
     background-color: #ab958b;
 }
+
+/* --- 测量记录区（底部） --- */
+QWidget#statusAreaHeader {
+    background-color: #f3f3f3;
+    border-top: 1px solid #dcdcdc;
+    border-bottom: 1px solid #dcdcdc;
+}
+
+QLabel#statusAreaTitle {
+    font-weight: bold;
+    color: #005fb8;
+    background: transparent;
+}
+
+QToolButton#statusAreaToggle {
+    background-color: transparent;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    padding: 2px 8px;
+    color: #005fb8;
+}
+
+QToolButton#statusAreaToggle:hover {
+    background-color: #e8f0fa;
+    border: 1px solid #c5d9f0;
+}
+
+QToolButton#statusAreaToggle:checked {
+    background-color: #dce8f7;
+    border: 1px solid #005fb8;
+}
+
+QListWidget#statusRecordList {
+    background-color: #fafafa;
+}
+
+/* --- 六通道光谱图 --- */
+QLabel#plotToolbarHint {
+    color: #6a6a6a;
+    font-size: 13px;
+    background: transparent;
+}
+
+QToolButton#plotLinkX,
+QToolButton#plotResetView {
+    background-color: #f3f3f3;
+    border: 1px solid #d0d0d0;
+    border-radius: 3px;
+    padding: 4px 10px;
+    color: #333333;
+}
+
+QToolButton#plotLinkX:hover,
+QToolButton#plotResetView:hover {
+    background-color: #e8f0fa;
+    border-color: #005fb8;
+    color: #005fb8;
+}
+
+QToolButton#plotLinkX:checked {
+    background-color: #dce8f7;
+    border-color: #005fb8;
+    color: #005fb8;
+    font-weight: bold;
+}
+
+QLabel#plotChannelTitle {
+    font-size: 13px;
+    background: transparent;
+    padding-left: 2px;
+}

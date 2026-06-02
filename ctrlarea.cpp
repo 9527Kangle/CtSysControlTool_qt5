@@ -90,7 +90,7 @@ CtrlArea::CtrlArea(QWidget *parent)
     //     }
     // });
 
-    ui->label_5->setText(tr("READY"));
+    ui->label_5->setText(QStringLiteral("就绪"));
     ui->label_5->setStyleSheet(R"(
         background-color: gray;
     )");
@@ -100,14 +100,14 @@ CtrlArea::CtrlArea(QWidget *parent)
         btnViewSet(false); 
         if (errMsg.isEmpty())
         {
-            ui->label_5->setText(tr("COMPLETED"));
+            ui->label_5->setText(QStringLiteral("完成"));
             ui->label_5->setStyleSheet(R"(
                 background-color: green;
             )");
         }
         else
         {
-            ui->label_5->setText(QString("%1 %2").arg(tr("ABORT:")).arg(errMsg));
+            ui->label_5->setText(QStringLiteral("中止: %1").arg(errMsg));
             ui->label_5->setStyleSheet(R"(
                 background-color: red;
             )");
@@ -115,7 +115,7 @@ CtrlArea::CtrlArea(QWidget *parent)
     });
 
     connect(CommIO::INST(), &CommIO::signalStart, this, [&](bool clear){
-        ui->label_5->setText(tr("RUNNING"));
+        ui->label_5->setText(QStringLiteral("运行中"));
         ui->label_5->setStyleSheet(R"(
             background-color: yellow;
         )");
@@ -125,10 +125,10 @@ CtrlArea::CtrlArea(QWidget *parent)
     // 点击按钮选择bin文件
     // 然后调用数据解析
     connect(ui->toolButton_2, &QToolButton::clicked, this, [&](){
-        QString binFile = QFileDialog::getOpenFileName(this, tr("Select bin ..."));
+        QString binFile = QFileDialog::getOpenFileName(this, QStringLiteral("选择 bin 文件..."));
         QStringList splits;
         splits << binFile;
-        if (CommIO::INST()->commandStartSplitParse(splits, true, true))
+        if (!CommIO::INST()->commandStartSplitParse(splits, true, true))
         {
             qDebug() << "解析器忙!";
             return ;
@@ -219,19 +219,19 @@ void CtrlArea::setTLSStatus(TLS_STATUS st)
     switch (st)
     {
         case TS_ON:
-            ui->label_2->setText(tr("Power ON"));
+            ui->label_2->setText(QStringLiteral("开启"));
             ui->label_2->setStyleSheet(R"(
                 background-color: green;
             )");
             break;
         case TS_OFF:
-            ui->label_2->setText(tr("Power OFF"));
+            ui->label_2->setText(QStringLiteral("关闭"));
             ui->label_2->setStyleSheet(R"(
                 background-color: gray;
             )");
             break;
         default:
-            ui->label_2->setText(tr("Unknown"));
+            ui->label_2->setText(QStringLiteral("未知"));
             ui->label_2->setStyleSheet(R"(
                 background-color: white;
             )");
@@ -360,7 +360,7 @@ void CtrlArea::saveSettings()
 
 void CtrlArea::selectSavePath()
 {
-    QString savePath = QFileDialog::getExistingDirectory(this, tr("Select save path..."), 
+    QString savePath = QFileDialog::getExistingDirectory(this, QStringLiteral("选择保存路径..."),
         QDir::homePath(), QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);
     // qWarning() << savePath;
     if (savePath.isEmpty() || !QDir(savePath).exists())
@@ -374,7 +374,7 @@ void CtrlArea::selectSavePath()
 
 void CtrlArea::btnViewSet(bool checked)
 {
-    ui->pushButton->setText(checked ? tr("STOP") : tr("START"));
+    ui->pushButton->setText(checked ? QStringLiteral("停止") : QStringLiteral("开始"));
 
     QList<QLineEdit *> allLineEdits = this->findChildren<QLineEdit *>();
     QList<QComboBox *> allComboBoxs = this->findChildren<QComboBox *>();
@@ -398,7 +398,7 @@ void CtrlArea::btnStartClicked(bool checked)
             return ;
         }
         if (QMessageBox::StandardButton::Yes == QMessageBox::information(this, 
-            tr("Ensure"), tr("Clear history?"), 
+            QStringLiteral("确认"), QStringLiteral("清除历史记录？"),
             QMessageBox::StandardButton::Yes, QMessageBox::StandardButton::No)) {
             // 清空历史记录
             _clear = true;

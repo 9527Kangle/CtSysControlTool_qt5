@@ -10,6 +10,7 @@
 #include <QElapsedTimer>
 #include <QWaitCondition>
 #include <QMetaType>
+#include <QSharedPointer>
 #include <QDialog>
 #include <functional>
 #include <qmutex.h>
@@ -194,11 +195,19 @@ public:
         Q_TLS_SWE = 1 << 16,
     };
 
+    /// 绘图用解析结果（已降采样，keys 为波长 nm）
     struct DataParserResultDirect
     {
-        QVector<QVector<double>> keys;
+        QVector<int> sourcePointCounts;       ///< 各通道原始点数（降采样前）
+        QVector<QString> splitPaths;          ///< 各通道 .split 文件，供缩放时重采样
+        double startNm{0};
+        double stopNm{0};
+        QVector<QVector<double>> keys;        ///< 全谱概览（min-max 包络）
         QVector<QVector<double>> values;
     };
+    using DataParserResultDirectPtr = QSharedPointer<DataParserResultDirect>;
+
+    static constexpr int kPlotMaxDisplayPoints = 32768;
 
     // enum COMM_DEV : int
     // {
@@ -236,6 +245,10 @@ public:
     QString getFileName();
 
     static double voltageToDBm(double voltage, double responsivity = 0.85, double ampGain = 10000.0);
+    /// 按可见波长区间从 .split 重采样（缩放后调用，最多 kPlotMaxDisplayPoints 点）
+    static bool reparseChannelPlotRange(const DataParserResultDirectPtr &result, int channel,
+                                        double viewStartNm, double viewStopNm,
+                                        QVector<double> &keys, QVector<double> &values);
     ScpiClient *getScpiClient() { return scpiCliTLS; }
     XDMAClient *getXDMAClient() { return DACCli; };
     
@@ -336,7 +349,7 @@ signals:
     /// @param curCycle 当前轮次
     void signalFsmStep(FSM_STEP newStep, FSM_STEP oldStep, quint64 curCycle, quint64 curGroup);
 
-    void signalDataParser(DataParserResultDirect result);
+    void signalDataParser(DataParserResultDirectPtr result);
 
     /// @brief 拆分进度转发
     /// @param rate 拆分进度0-100
@@ -345,4 +358,6 @@ signals:
     void signalSplittingFinishedShare(bool succ);
 };
 
-#endif // COMMIO_HQVector<QVector<double>>
+Q_DECLARE_METATYPE(CommIO::DataParserResultDirectPtr)
+
+#endif // COMMIO_H

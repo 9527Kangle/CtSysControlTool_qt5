@@ -20,7 +20,7 @@ HalConfig::HalConfig(QWidget *parent)
     ui->setupUi(this);
 
     QStringList comList;
-    comList << tr("not selected");
+    comList << QStringLiteral("未选择");
 
     #if defined(__x86_64__) || defined(_M_X64)
     comList << "/dev/ttyV0:配套ttyV1";
@@ -324,7 +324,7 @@ HalConfig::HalConfig(QWidget *parent)
     // 网口加载
     // QString comm_netIf_TLS = settings.value("comm_netIf_TLS", "").toString();
     QStringList _nil;
-    _nil << tr("not select");
+    _nil << QStringLiteral("未选择");
     _nil << getNetInterfaces();
     ui->comboBox_5->addItems(_nil);
     ui->comboBox_5->setCurrentIndex(0); // 默认未选择
@@ -337,7 +337,7 @@ HalConfig::HalConfig(QWidget *parent)
             int savedIndex = ui->comboBox_5->findText(savedNetIf);
             if (savedIndex > 0)
             {
-                if (QMessageBox::question(this, tr("Network interface confirmation"),
+                if (QMessageBox::question(this, QStringLiteral("网口确认"),
                         QString("上次使用的网卡接口为 %1，是否继续使用？").arg(savedNetIf),
                         QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes)
                     == QMessageBox::Yes)
@@ -398,7 +398,7 @@ HalConfig::HalConfig(QWidget *parent)
 
     // 重连等待时间设置
     {
-        QLabel *labelReconnectTolerance = new QLabel(tr("Reconnect tolerance(s)"), this);
+        QLabel *labelReconnectTolerance = new QLabel(QStringLiteral("重连容忍时间(秒)"), this);
         QSpinBox *spinReconnectTolerance = new QSpinBox(this);
         spinReconnectTolerance->setRange(1, 300);
         spinReconnectTolerance->setSuffix(" s");
@@ -422,7 +422,7 @@ HalConfig::HalConfig(QWidget *parent)
     connect(ui->pushButton_2, &QPushButton::clicked, this, [&](bool)
     {
         if (QMessageBox::StandardButton::Yes == \
-            QMessageBox::warning(this, ui->pushButton_2->text(), tr("Are you ensure?"), 
+            QMessageBox::warning(this, ui->pushButton_2->text(), QStringLiteral("确定要执行吗？"), 
             QMessageBox::StandardButton::Yes, QMessageBox::StandardButton::No))
         {
             // emit signalResetAllSettings();
@@ -824,7 +824,7 @@ QStringList HalConfig::getNetInterfaces()
 void HalConfig::slotImport()
 {
     QString configFile = QFileDialog::getOpenFileName(this, 
-        tr("Select config file..."),
+        QStringLiteral("选择配置文件..."),
         QDir::homePath());
     
     if (configFile.isEmpty() || !QFile::exists(configFile))
@@ -860,7 +860,7 @@ void HalConfig::slotImport()
     }
     if (!_match_one)
     {
-        QMessageBox::warning(this, tr("warning"), tr("The file doesn't seem to be correct!"));
+        QMessageBox::warning(this, QStringLiteral("警告"), QStringLiteral("文件似乎不正确！"));
         return ;
     }
 
@@ -874,7 +874,7 @@ void HalConfig::slotImport()
 
 void HalConfig::slotExport()
 {
-    QString newConfigFile = QFileDialog::getSaveFileName(this, tr("Export config file to..."), QDir::homePath());
+    QString newConfigFile = QFileDialog::getSaveFileName(this, QStringLiteral("导出配置文件到..."), QDir::homePath());
     if (newConfigFile.isEmpty())
     {
         qWarning() << QString("Wrong path!");
@@ -889,10 +889,10 @@ void HalConfig::slotExport()
     qint64 ret = f.write(fold.readAll());
     if (ret > 0)
     {
-        QMessageBox::information(this, tr("Result"), tr("Success"));
+        QMessageBox::information(this, QStringLiteral("结果"), QStringLiteral("成功"));
     }
     else
     {
-        QMessageBox::information(this, tr("Result"), tr("Failed"));
+        QMessageBox::information(this, QStringLiteral("结果"), QStringLiteral("失败"));
     }
 }
