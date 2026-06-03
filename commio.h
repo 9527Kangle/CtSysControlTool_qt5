@@ -270,7 +270,7 @@ private:
     QString _dir;
     int curCycleCount{0};
     int curGroupCount{0};
-    QStringList curFilesFullName;
+    QStringList curFilesFullName;   ///< 本轮各组采集完成的 .dat（每轮拆分后清空）
     bool abortFlag{false};
     quint64 queryMask{0};
     bool _scpiConnected{false};          // SCPI连接状态

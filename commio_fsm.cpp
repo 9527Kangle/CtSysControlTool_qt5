@@ -445,18 +445,29 @@ void CommIO::fsm()
 
                     if ((curGroupCount + 1) >= numOfGroup)
                     {
-                        // 一轮完成，开始拆分
-                        qDebug() << "一轮完成，开始拆分";
+                        // 一轮完成，开始拆分（仅本轮 numOfGroup 个文件）
+                        qDebug() << "一轮完成，开始拆分，文件数:" << curFilesFullName.size();
                         step = DATAHANDLE_SPLITTING;
-                        // curGroupCount = 0;
 
-                        if (!thrSplitting->commandStart(curFilesFullName))
+                        QStringList filesThisCycle = curFilesFullName;
+                        if (numOfGroup > 0 && filesThisCycle.size() > numOfGroup) {
+                            qWarning() << "待拆分文件数多于本组组数，仅取最近"
+                                       << numOfGroup << "个:" << filesThisCycle.size();
+                            filesThisCycle = filesThisCycle.mid(filesThisCycle.size() - numOfGroup);
+                        }
+
+                        if (!thrSplitting->commandStart(filesThisCycle))
                         {
                             qCritical() << "拆分失败！";
                             exportCycleRecords();
                             startFlag = false;
                             step = IDLE;
                             abortMsg = "拆分失败";
+                        }
+                        else
+                        {
+                            // 列表已交给拆分线程，清空以免下一轮累积历史文件
+                            curFilesFullName.clear();
                         }
 
                         // if (thrSplitting)
@@ -522,6 +533,7 @@ void CommIO::fsm()
                 else 
                 {
                     qDebug() << "拆分成功";
+                    curFilesFullName.clear();
                     // 总轮次
                     int _cntSet = DC::INST()["numberOfCyclesOfMeasurement"].toVar().toInt();
                     if (++curCycleCount >= _cntSet)
