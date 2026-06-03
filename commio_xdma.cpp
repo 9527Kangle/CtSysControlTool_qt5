@@ -1,6 +1,7 @@
 #include "commio_xdma.h"
 #include <QSettings>
 #include <QDir>
+#include <QFileInfo>
 #include <QDebug>
 #include <QMessageBox>
 #include <cstddef>
@@ -10,8 +11,18 @@
 #include "dc.h"
 #include "commio.h"
 
+#if defined(Q_OS_UNIX)
+#include <signal.h>
+#include <unistd.h>
+#endif
+
 XDMAClient::XDMAClient() : QObject{nullptr}
 {
+#if (__XDMA_3RD)
+    xferWatchTimer = new QTimer(this);
+    xferWatchTimer->setInterval(kFileWatchIntervalMs);
+    connect(xferWatchTimer, &QTimer::timeout, this, &XDMAClient::onXferWatchTick);
+#endif
 #if (!__XDMA_3RD)
     // 内存池
     mempool = new carelkit::Mempool(300, DMA_SIZE);
@@ -167,8 +178,13 @@ bool XDMAClient::start(
     if (myProcess)
         return true;
 
-    // 创建目录
-    QFileInfo info(CommIO::INST()->getFileName());
+    storagePath = CommIO::INST()->getFileName();
+    expectedBytes = DC::INST()["acq_size"].toVar().toULongLong();
+    xferFinished.storeRelaxed(0);
+    lastFileSize = -1;
+    stableCount = 0;
+
+    QFileInfo info(storagePath);
     QString dirPath = info.path();
     QDir dir;
     if (!dir.mkpath(dirPath))
@@ -177,42 +193,36 @@ bool XDMAClient::start(
         return false;
     }
 
-    // 1. 创建进程对象
     myProcess = new QProcess(this);
 
-    // 2. 准备程序路径和参数列表
-    // ./PCIe_Kylin_Pro -b -a 80 -c 3 -r 4 -s 3 -t 2 -e 1 --storagePath="/home/li/data/1234567891.data"
+    // ./PCIe_Kylin_Pro -b -a 80 -c 3 -r 4 -s 3 -t 2 -e 1 --storagePath="..."
     QString program = QCoreApplication::applicationDirPath() + "/PCIe_Kylin_Pro";
     QStringList arguments;
     arguments << "-b"
-              << "-a" << QString::number(DC::INST()["acq_size"].toVar().toUInt() / MB)
+              << "-a" << QString::number(expectedBytes / MB)
               << "-c" << "3"
               << "-r" << QString::number(DC::INST()["DAC_REFVOL"].toVar().toUInt())
               << "-s" << QString::number(DC::INST()["DAC_SampleFreq"].toVar().toUInt())
               << "-t" << QString::number(DC::INST()["DAC_TriggerMode"].toVar().toUInt())
               << "-e" << QString::number(DC::INST()["DAC_REFCLK"].toVar().toUInt())
-              << "--storagePath=" + CommIO::INST()->getFileName();
+              << "--storagePath=" + storagePath;
 
+    connect(myProcess, &QProcess::readyReadStandardOutput, this, &XDMAClient::onProcessStdout);
+    connect(myProcess, &QProcess::readyReadStandardError, this, &XDMAClient::onProcessStderr);
+    connect(myProcess, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
+            this, &XDMAClient::onProcessFinished);
+    connect(myProcess, &QProcess::errorOccurred, this, &XDMAClient::onProcessError);
 
-    // 3. 启动程序
     myProcess->start(program, arguments);
+    if (!myProcess->waitForStarted(5000))
+    {
+        qCritical() << "PCIe_Kylin_Pro 启动失败:" << myProcess->errorString();
+        cleanupProcess();
+        finishXfer(false, QStringLiteral("PCIe_Kylin_Pro 启动失败"));
+        return false;
+    }
 
-    // 4. 获取输出
-    connect(myProcess, &QProcess::readyReadStandardOutput, [=](){
-        qDebug() << ">>PCIe_Kylin_Pro:" << myProcess->readAllStandardOutput();
-    });
-
-    connect(myProcess, &QProcess::readyReadStandardError, [=](){
-        qInfo() << ">>PCIe_Kylin_Pro:" << myProcess->readAllStandardError();
-    });
-
-    // 5. 连接完成信号
-    connect(myProcess, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished), [=](int exitCode, QProcess::ExitStatus exitStatus){
-        qDebug() << ">>PCIe_Kylin_Pro:" << "finished" << exitCode << exitStatus;
-        emit signalXferComplete(true, CommIO::INST()->getFileName());
-        delete myProcess;
-        myProcess = nullptr;
-    });
+    startXferWatch(storagePath, expectedBytes);
 #endif
     return true;
 }
@@ -242,17 +252,220 @@ bool XDMAClient::stop()
 
     
 #else
-    // 杀死进程
-    if (myProcess)
-    {
-        myProcess->kill();
-        delete myProcess;
-        myProcess = nullptr;
-    }
+    stopXferWatch();
+    forceStopProcess();
 #endif
 
     return true;
 }
+
+#if (__XDMA_3RD)
+
+void XDMAClient::startXferWatch(const QString &path, quint64 expectedSize)
+{
+    storagePath = path;
+    expectedBytes = expectedSize;
+    lastFileSize = -1;
+    stableCount = 0;
+    xferElapsed.start();
+    xferWatchTimer->start();
+}
+
+void XDMAClient::stopXferWatch()
+{
+    if (xferWatchTimer)
+        xferWatchTimer->stop();
+}
+
+void XDMAClient::onXferWatchTick()
+{
+    if (xferFinished.loadAcquire())
+        return;
+
+    const qint64 size = QFileInfo(storagePath).size();
+
+    if (expectedBytes > 0 && size >= static_cast<qint64>(expectedBytes))
+    {
+        if (size == lastFileSize)
+            ++stableCount;
+        else
+            stableCount = 1;
+        lastFileSize = size;
+
+        if (stableCount >= kFileStableChecks)
+        {
+            qInfo() << "采集文件已达目标大小且稳定，结束外部进程:" << storagePath;
+            finishXfer(true, QStringLiteral("文件大小达标"));
+            return;
+        }
+    }
+    else
+    {
+        lastFileSize = size;
+        stableCount = 0;
+    }
+
+    if (xferElapsed.elapsed() >= kXferTimeoutMs)
+    {
+        const bool complete = isOutputFileComplete();
+        qWarning() << "采集传输超时" << kXferTimeoutMs << "ms，文件"
+                   << size << "/" << expectedBytes << "字节";
+        finishXfer(complete, complete ? QStringLiteral("超时但文件完整")
+                                      : QStringLiteral("传输超时"));
+    }
+}
+
+void XDMAClient::handleXferTimeout()
+{
+    if (xferFinished.loadAcquire())
+        return;
+    if (xferElapsed.isValid() && xferElapsed.elapsed() < kXferTimeoutMs)
+        return;
+
+    onXferWatchTick();
+}
+
+bool XDMAClient::isOutputFileComplete() const
+{
+    if (storagePath.isEmpty() || expectedBytes == 0)
+        return false;
+    return QFileInfo(storagePath).size() >= static_cast<qint64>(expectedBytes);
+}
+
+void XDMAClient::finishXfer(bool succ, const QString &reason)
+{
+    if (!xferFinished.testAndSetRelaxed(0, 1))
+        return;
+
+    stopXferWatch();
+    forceStopProcess();
+
+    if (!reason.isEmpty())
+    {
+        if (succ)
+            qInfo() << "采集完成:" << reason;
+        else
+            qCritical() << "采集失败:" << reason;
+    }
+
+    emit signalXferComplete(succ, storagePath);
+}
+
+void XDMAClient::cleanupProcess()
+{
+    QProcess *proc = myProcess;
+    if (!proc)
+        return;
+    myProcess = nullptr;
+    proc->blockSignals(true);
+    proc->disconnect(this);
+    proc->deleteLater();
+}
+
+void XDMAClient::killProcessTree(qint64 pid)
+{
+    if (pid <= 0)
+        return;
+
+#if defined(Q_OS_UNIX)
+    ::kill(static_cast<pid_t>(pid), SIGTERM);
+    for (int i = 0; i < 6; ++i)
+    {
+        if (::kill(static_cast<pid_t>(pid), 0) != 0)
+            break;
+        QThread::msleep(500);
+    }
+    ::kill(static_cast<pid_t>(pid), SIGKILL);
+
+    QProcess killer;
+    killer.start(QStringLiteral("pkill"),
+                 {QStringLiteral("-TERM"), QStringLiteral("-P"), QString::number(pid)});
+    killer.waitForFinished(2000);
+    killer.start(QStringLiteral("pkill"),
+                 {QStringLiteral("-KILL"), QStringLiteral("-P"), QString::number(pid)});
+    killer.waitForFinished(2000);
+#elif defined(Q_OS_WIN)
+    QProcess::execute(QStringLiteral("taskkill"),
+                      {QStringLiteral("/T"), QStringLiteral("/F"),
+                       QStringLiteral("/PID"), QString::number(pid)});
+#endif
+}
+
+void XDMAClient::forceStopProcess()
+{
+    QProcess *proc = myProcess;
+    if (!proc)
+        return;
+
+    myProcess = nullptr;
+    proc->blockSignals(true);
+    proc->disconnect(this);
+
+    const qint64 pid = proc->processId();
+    if (proc->state() != QProcess::NotRunning)
+    {
+        proc->terminate();
+        if (!proc->waitForFinished(3000))
+            proc->kill();
+        proc->waitForFinished(1000);
+        killProcessTree(pid);
+    }
+    proc->deleteLater();
+}
+
+void XDMAClient::onProcessStdout()
+{
+    if (!myProcess)
+        return;
+    const QByteArray out = myProcess->readAllStandardOutput();
+    if (!out.isEmpty())
+        qDebug() << ">>PCIe_Kylin_Pro:" << out;
+}
+
+void XDMAClient::onProcessStderr()
+{
+    if (!myProcess)
+        return;
+    const QByteArray err = myProcess->readAllStandardError();
+    if (!err.isEmpty())
+        qInfo() << ">>PCIe_Kylin_Pro:" << err;
+}
+
+void XDMAClient::onProcessFinished(int exitCode, QProcess::ExitStatus exitStatus)
+{
+    qDebug() << ">>PCIe_Kylin_Pro: finished" << exitCode << exitStatus;
+
+    if (xferFinished.loadAcquire())
+        return;
+
+    const bool complete = isOutputFileComplete();
+    const bool ok = complete
+        || (exitStatus == QProcess::NormalExit && exitCode == 0);
+    finishXfer(ok, ok ? QString() : QStringLiteral("进程异常退出 code=%1").arg(exitCode));
+}
+
+void XDMAClient::onProcessError(QProcess::ProcessError error)
+{
+    if (error == QProcess::FailedToStart)
+        return;
+
+    if (xferFinished.loadAcquire())
+        return;
+
+    // 主动 kill 后触发的 Crashed 属于预期，文件完整则视为成功
+    if (error == QProcess::Crashed && isOutputFileComplete())
+    {
+        finishXfer(true, QStringLiteral("文件大小达标"));
+        return;
+    }
+
+    qCritical() << "PCIe_Kylin_Pro 进程错误:" << error
+                << (myProcess ? myProcess->errorString() : QString());
+
+    finishXfer(isOutputFileComplete(), QStringLiteral("进程运行错误"));
+}
+
+#endif
 
 static int __xdma_dev_read_simu(xdma_handle handle, int channel_id, char *buf, size_t size)
 {

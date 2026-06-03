@@ -403,6 +403,12 @@ void CommIO::fsm()
                 startFlag = false;
             }
 
+            if (startFlag && !restartFlag && _check_timeout_time_recorder(XDMAClient::kXferTimeoutMs))
+            {
+                qWarning() << "FSM: 数据传输超时 30s，触发强制结束";
+                DACCli->handleXferTimeout();
+            }
+
             if (!startFlag || restartFlag)
             {
                 

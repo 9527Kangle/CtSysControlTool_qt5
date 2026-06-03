@@ -5,6 +5,9 @@
 #include <QWaitCondition>
 #include <QThread>
 #include <QProcess>
+#include <QTimer>
+#include <QElapsedTimer>
+#include <QAtomicInt>
 #include <functional>
 #include "carelkit.h"
 #include "xdma.h"
@@ -63,6 +66,11 @@ public:
         quint64 channelNum = 6
     );
     bool stop();
+    /// FSM 兜底：传输阶段超时（与内部 watchdog 共用逻辑，幂等）
+    void handleXferTimeout();
+
+    static constexpr int kXferTimeoutMs = 30000;
+
     // bool set();
     QVector<QString> getSplitsRecord() {
         return splitsRecord;
@@ -70,7 +78,34 @@ public:
     bool channel6split(const QString& sourcePath, std::function<void(int)> cb = [] (int) {} );
 
 private:
+    static constexpr int kFileStableChecks = 3;
+    static constexpr int kFileWatchIntervalMs = 1000;
+
     QProcess *myProcess{nullptr};
+    QTimer *xferWatchTimer{nullptr};
+    QElapsedTimer xferElapsed;
+    QString storagePath;
+    quint64 expectedBytes{0};
+    qint64 lastFileSize{-1};
+    int stableCount{0};
+    QAtomicInt xferFinished{0};
+
+    void startXferWatch(const QString &path, quint64 expectedSize);
+    void stopXferWatch();
+    void onXferWatchTick();
+    void finishXfer(bool succ, const QString &reason = QString());
+    void cleanupProcess();
+    void forceStopProcess();
+    bool isOutputFileComplete() const;
+    static void killProcessTree(qint64 pid);
+
+private slots:
+    void onProcessStdout();
+    void onProcessStderr();
+    void onProcessFinished(int exitCode, QProcess::ExitStatus exitStatus);
+    void onProcessError(QProcess::ProcessError error);
+
+private:
     QMutex mtx;
     QWaitCondition wc;
     QThread *thr;
